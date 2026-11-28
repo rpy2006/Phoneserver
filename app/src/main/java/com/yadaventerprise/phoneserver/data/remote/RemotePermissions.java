@@ -21,11 +21,12 @@ public final class RemotePermissions {
     public static final String SETTINGS_READ = "remote.settings.read";
     public static final String SETTINGS_WRITE = "remote.settings.write";
     public static final String SERVER_CONTROL = "remote.server.control";
+    public static final String ADMIN_SESSION = "admin.session";
 
     public static final Set<String> ALL = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
             DASHBOARD, DEVICES_READ, DEVICES_WRITE, PAIRING, USERS_READ, USERS_WRITE, ROLES_READ,
             ROLES_WRITE, FILES_READ, FILES_WRITE, SHARES_WRITE, AUDIT_READ, SETTINGS_READ,
-            SETTINGS_WRITE, SERVER_CONTROL)));
+            SETTINGS_WRITE, SERVER_CONTROL, ADMIN_SESSION)));
 
     private static final Set<String> DEVICE_PERMISSIONS = Collections.unmodifiableSet(
             new LinkedHashSet<>(Arrays.asList(DASHBOARD, DEVICES_READ, FILES_READ, FILES_WRITE)));

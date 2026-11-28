@@ -6,6 +6,13 @@
 - [Root README](../README.md)
 - [Testing](development/testing.md)
 
+## Phase 12
+- Added a bundled `/admin` single-page console with responsive light/dark layouts and direct nested-route support.
+- Added cookie-based admin sessions, CSRF protection, login lockout, six admin roles, permission-filtered navigation and revocable sessions.
+- Added `/api/v1/admin/*` endpoints for overview, users, roles, sessions, audit, settings, sharing, security, backups, ads, mail and extensions.
+- Added sanitized admin audit events and route-level authorization for every admin page.
+- Added admin documentation, OpenAPI operations and regression tests.
+
 ## Phase 11
 - Added real request outcome counters, latency metrics, health scoring and network sampling.
 - Added redacted crash/startup diagnostics and a combined reliability report endpoint.

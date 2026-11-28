@@ -24,6 +24,7 @@ public class TokenPolicy {
     public static final String BACKUPS_READ = "backups.read";
     public static final String BACKUPS_WRITE = "backups.write";
     public static final String SYSTEM_READ = "system.read";
+    public static final String SYSTEM_WRITE = "system.write";
     public static final String TOKENS_MANAGE = "tokens.manage";
     public static final String MAIL_READ = "mail.read";
     public static final String MAIL_WRITE = "mail.write";
@@ -52,7 +53,7 @@ public class TokenPolicy {
             new LinkedHashSet<>(Arrays.asList(
                     PROJECTS_READ, PROJECTS_WRITE, DATABASES_READ, DATABASES_WRITE,
                     FILES_READ, FILES_WRITE, BACKUPS_READ, BACKUPS_WRITE,
-                    SYSTEM_READ, TOKENS_MANAGE, MAIL_READ, MAIL_WRITE,
+                    SYSTEM_READ, SYSTEM_WRITE, TOKENS_MANAGE, MAIL_READ, MAIL_WRITE,
                     SHARING_READ, SHARING_WRITE, ADS_READ, ADS_WRITE,
                     ANALYTICS_READ, WEBHOOKS_READ, WEBHOOKS_WRITE,
                     TASKS_READ, TASKS_WRITE, DEVICES_READ, DEVICES_WRITE,
@@ -86,6 +87,7 @@ public class TokenPolicy {
         result.add(DATABASES_READ);
         result.add(FILES_READ);
         result.add(BACKUPS_READ);
+        result.add(SYSTEM_READ);
         result.add(MAIL_READ);
         result.add(SHARING_READ);
         result.add(ADS_READ);

@@ -32,6 +32,149 @@
         }
       }
     },
+    "/admin/auth/login": {
+      "post": {
+        "operationId": "adminLogin",
+        "summary": "Public admin login; sets ps_admin_session and ps_admin_csrf cookies",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "properties": {
+                  "username": {"type": "string", "example": "admin"},
+                  "password": {"type": "string", "format": "password"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Session metadata and CSRF token"},
+          "401": {"description": "Invalid credentials"},
+          "403": {"description": "No access password configured or client locked out"}
+        }
+      }
+    },
+    "/admin/auth/logout": {
+      "post": {
+        "operationId": "adminLogout",
+        "summary": "Revoke the current admin session and clear cookies",
+        "security": [{"adminSession": [], "adminCsrf": []}],
+        "responses": {
+          "200": {"description": "Session revoked"},
+          "403": {"$ref": "#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/admin/session": {
+      "get": {
+        "operationId": "getAdminSession",
+        "summary": "Current admin user, role, permissions and expiry",
+        "security": [{"adminSession": []}],
+        "responses": {"200": {"description": "Current session"}}
+      }
+    },
+    "/admin/routes": {
+      "get": {
+        "operationId": "getAdminRoutes",
+        "summary": "Permitted admin routes and full route catalog",
+        "security": [{"adminSession": []}],
+        "responses": {"200": {"description": "Route metadata"}}
+      }
+    },
+    "/admin/overview": {
+      "get": {
+        "operationId": "getAdminOverview",
+        "summary": "Live dashboard summary",
+        "security": [{"adminSession": []}],
+        "responses": {"200": {"description": "Server, storage, reliability and security summary"}}
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "operationId": "listAdminUsers",
+        "summary": "List admin users",
+        "security": [{"adminSession": []}],
+        "responses": {"200": {"description": "Admin users"}}
+      },
+      "post": {
+        "operationId": "createAdminUser",
+        "summary": "Create an admin user",
+        "security": [{"adminSession": [], "adminCsrf": []}],
+        "responses": {"201": {"description": "Created user"}, "400": {"$ref": "#/components/responses/BadRequest"}}
+      }
+    },
+    "/admin/users/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/Id"}],
+      "get": {"summary": "Get an admin user", "security": [{"adminSession": []}], "responses": {"200": {"description": "User"}}},
+      "patch": {"summary": "Update an admin user", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Updated user"}}},
+      "put": {"summary": "Replace an admin user", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Updated user"}}},
+      "delete": {"summary": "Delete an admin user", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Deleted"}}}
+    },
+    "/admin/users/{id}/sessions": {
+      "parameters": [{"$ref": "#/components/parameters/Id"}],
+      "delete": {"summary": "Revoke all sessions for a user", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Sessions revoked"}}}
+    },
+    "/admin/roles": {
+      "get": {"summary": "List admin roles and permissions", "security": [{"adminSession": []}], "responses": {"200": {"description": "Roles"}}}
+    },
+    "/admin/sessions": {
+      "get": {"summary": "List sessions", "security": [{"adminSession": []}], "responses": {"200": {"description": "Sessions"}}}
+    },
+    "/admin/sessions/{id}/revoke": {
+      "parameters": [{"$ref": "#/components/parameters/Id"}],
+      "post": {"summary": "Revoke one session", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Session revoked"}}}
+    },
+    "/admin/audit": {
+      "get": {
+        "summary": "Read sanitized admin audit entries",
+        "security": [{"adminSession": []}],
+        "parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer", "default": 200, "maximum": 2000}}],
+        "responses": {"200": {"description": "Audit entries"}}
+      }
+    },
+    "/admin/settings": {
+      "get": {"summary": "Get server, remote and security settings", "security": [{"adminSession": []}], "responses": {"200": {"description": "Settings"}}},
+      "patch": {"summary": "Update settings", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Updated settings"}}}
+    },
+    "/admin/sharing": {
+      "get": {"summary": "List share links, access history and settings", "security": [{"adminSession": []}], "responses": {"200": {"description": "Sharing state"}}},
+      "post": {"summary": "Create a share link", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"201": {"description": "Share link and URL"}}}
+    },
+    "/admin/sharing/{id}": {
+      "parameters": [{"$ref": "#/components/parameters/Id"}],
+      "get": {"summary": "Get a share link", "security": [{"adminSession": []}], "responses": {"200": {"description": "Share link"}}},
+      "patch": {"summary": "Update a share link", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Updated share link"}}},
+      "put": {"summary": "Replace a share link", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Updated share link"}}},
+      "delete": {"summary": "Delete a share link", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Deleted"}}}
+    },
+    "/admin/sharing/{id}/rotate": {
+      "parameters": [{"$ref": "#/components/parameters/Id"}],
+      "post": {"summary": "Rotate a share token", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "Rotated share link and URL"}}}
+    },
+    "/admin/security": {
+      "get": {"summary": "List security events, blocks and settings", "security": [{"adminSession": []}], "responses": {"200": {"description": "Security state"}}}
+    },
+    "/admin/security/{ip}/unblock": {
+      "parameters": [{"name": "ip", "in": "path", "required": true, "schema": {"type": "string"}}],
+      "post": {"summary": "Unblock an IP address", "security": [{"adminSession": [], "adminCsrf": []}], "responses": {"200": {"description": "IP unblocked"}}}
+    },
+    "/admin/backups": {
+      "get": {"summary": "List backups and maintenance state", "security": [{"adminSession": []}], "responses": {"200": {"description": "Backup inventory"}}}
+    },
+    "/admin/ads": {
+      "get": {"summary": "Ad network integration status", "security": [{"adminSession": []}], "responses": {"200": {"description": "External ad network status"}}}
+    },
+    "/admin/mail": {
+      "get": {"summary": "List public mail account data", "security": [{"adminSession": []}], "responses": {"200": {"description": "Mail accounts"}}}
+    },
+    "/admin/extensions": {
+      "get": {"summary": "List developer extensions and activity", "security": [{"adminSession": []}], "responses": {"200": {"description": "Extensions"}}}
+    },
     "/": {
       "get": {
         "summary": "Authenticated endpoint index",
@@ -6193,6 +6336,18 @@
         "in": "header",
         "name": "X-Auth-Password",
         "description": "Admin access password"
+      },
+      "adminSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ps_admin_session",
+        "description": "Admin browser session created by /admin/auth/login"
+      },
+      "adminCsrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "Value of the ps_admin_csrf cookie; required for unsafe admin methods"
       }
     }
   }

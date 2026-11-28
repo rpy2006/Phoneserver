@@ -26,6 +26,8 @@ CA-signed certificate is configured.
 | Public website / `/status` | None |
 | File API / WebDAV | `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>` |
 | `/api/v1` data/storage | Access password or bearer token with the required permission/scope |
+| `/admin` HTML and assets | Admin session cookie after `POST /api/v1/admin/auth/login` |
+| `/api/v1/admin/*` | Admin session cookie plus `X-CSRF-Token` on unsafe methods |
 | `/api/pair` | Pairing code in the JSON body |
 | `/s/<token>` share links | Unpredictable token, plus optional per-link password |
 | Custom `/api/<name>` | Remote access enabled plus `X-Auth-Password`, `?pw=`, HTTP Basic, or a bearer token with `files.read`; write methods also require `files.write` |
@@ -95,8 +97,8 @@ upload limit. `LOCK`, `UNLOCK` and `PROPPATCH` return `405`.
 
 ## Expiring share links (`/s/`)
 
-Share links are managed only from the in-app **File Sharing** screen. There is
-no HTTP endpoint to create, list, edit, rotate or revoke them.
+Share links can be managed from the in-app **File Sharing** screen or through
+the authenticated `/api/v1/admin/sharing` endpoints.
 
 A share URL is `/s/<token>`, where `<token>` is `pss_` followed by 64 lowercase
 hex characters. The server stores only the SHA-256 hash of the token and returns
@@ -129,6 +131,12 @@ download limit, password hash and path containment. Share responses use
 `Cache-Control: no-store`, CSP, `nosniff` and `Referrer-Policy: no-referrer`.
 HTML/SVG files are never rendered inline. When HTTPS is off, pages display an
 explicit “not encrypted” warning and never claim the connection is secure.
+
+## Admin console
+
+`GET /admin` serves the bundled admin single-page app. Direct nested admin routes are supported; unauthenticated requests redirect to `/admin/login`. Assets are served from `/admin/assets/*` with a strict same-origin content security policy.
+
+The console uses `/api/v1/admin/*` endpoints for login, session metadata, route discovery, overview, users, roles, sessions, audit, settings, sharing, security, backups, ads, mail and extensions. See [Admin Panel overview](../admin/overview.md) and [Admin API reference](../admin/api-reference.md).
 
 ## `/api/v1` data and storage API
 

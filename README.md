@@ -18,7 +18,8 @@ PhoneServer is an Android app that turns a phone into a network file server, a s
 2. Grant storage access only for the shared-storage browsing/upload features you intend to use.
 3. Start the server from the app and open `http://<phone-ip>:8080/status`.
 4. Set an access password or issue a bearer token before exposing protected routes.
-5. Configure HTTPS and a public HTTPS origin before creating public share links.
+5. Open `/admin` to sign in with the access password and manage the phone from a browser.
+6. Configure HTTPS and a public HTTPS origin before creating public share links or publishing `/admin`.
 
 See [installation](docs/getting-started/installation.md), [configuration](docs/getting-started/configuration.md), and [security](docs/security/overview.md).
 
@@ -31,6 +32,7 @@ See [installation](docs/getting-started/installation.md), [configuration](docs/g
 - External SMTP/IMAP mail accounts with TLS/STARTTLS, Keystore-protected credentials, inbox/sent/drafts, attachments, and local search.
 - An optional ad network with its own port, encrypted JSON store, accounts, campaigns, placements, creatives, tracking, and payouts.
 - A small on-device chat surface backed by the bundled `llama_bridge` native library; only `arm64-v8a` is bundled today.
+- A bundled admin console at `/admin` with cookie sessions, role-based access, live monitoring, file/share/token/user management, audit history and a responsive light/dark UI.
 - Built-in offline developer docs with searchable navigation, an API explorer, and an OpenAPI document.
 
 Feature details live in [feature overview](docs/features/overview.md), [mail](docs/features/mail.md), [remote access](docs/features/remote-access.md), and [ad network](docs/features/ad-network.md).
@@ -79,7 +81,7 @@ Use an Android SDK and a JDK supported by the Gradle wrapper. The test environme
 ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest assembleDebug --offline
 ```
 
-Latest documented result: `315` tests, `0` failures, `0` errors, `171` skipped. The skipped HTTP/Robolectric tests require a supported x86_64 host. The build emits a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is.
+Latest documented result: `352` tests, `0` failures, `0` errors, `177` skipped. The skipped HTTP/Robolectric tests require a supported x86_64 host. The build emits a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is.
 
 See [testing](docs/development/testing.md).
 
@@ -88,6 +90,7 @@ See [testing](docs/development/testing.md).
 - [HTTP API](docs/api/http-api.md) — legacy/file/website/system routes, auth, WebDAV, sharing, and tokens.
 - [Data and storage API](docs/api/data-api.md) — `/api/v1` resource API, including mail.
 - [OpenAPI JSON](docs/api/openapi.json) — machine-readable `/api/v1` reference.
+- [Admin Panel](docs/admin/overview.md) — browser console at `/admin`, authentication, permissions and API surface.
 
 ## Architecture
 
@@ -103,6 +106,7 @@ The canonical Markdown documentation is under [`docs/`](docs/README.md):
 | Architecture | [Overview](docs/architecture/overview.md), [Storage](docs/architecture/storage.md) |
 | Features | [Overview](docs/features/overview.md), [Mail](docs/features/mail.md), [Remote access](docs/features/remote-access.md), [Ad network](docs/features/ad-network.md), [Phase 8 backup](docs/features/phase8-backup-import-export.md) |
 | API | [HTTP API](docs/api/http-api.md), [Data API](docs/api/data-api.md), [Remote API](docs/api/remote-api.md), [OpenAPI](docs/api/openapi.json) |
+| Admin Panel | [Overview](docs/admin/overview.md), [Architecture](docs/admin/architecture.md), [Authentication](docs/admin/authentication.md), [Data synchronization](docs/admin/data-synchronization.md), [Permissions](docs/admin/permissions.md), [API reference](docs/admin/api-reference.md) |
 | Security | [Overview](docs/security/overview.md), [Audit](docs/security/audit.md), [Phase 9 authorization matrix](docs/security/phase9-endpoint-authorization-matrix.md) |
 | Development | [Testing](docs/development/testing.md), [Changelog](docs/changelog.md), [Cleanup report](docs/CLEANUP_REPORT.md) |
 | Investigations | [Startup bug](docs/development/BUG_REPORT.md), [Startup fixes](docs/development/FIX_REPORT.md), [Startup tests](docs/development/TEST_REPORT.md) |

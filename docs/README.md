@@ -24,19 +24,22 @@ PhoneServer is a single-module Android app that runs an HTTP server on the devic
 - [Ad Network Manager](features/ad-network.md) — opt-in ad server, accounts, campaigns, creatives, counting, and billing.
 - [Phase 8 backup/import/export](features/phase8-backup-import-export.md) — encrypted backup packages, validation, restore, config import/export, recovery, rollback.
 - [Remote access and management](features/remote-access.md) — enable switch, HTTPS, QR pairing, roles, device monitoring, audit and file controls.
+- [Admin Panel](admin/overview.md) — bundled browser console at `/admin` with live device, storage and security management.
 
 ## API reference
 
 - [HTTP API](api/http-api.md) — file, website, stats, auth, WebDAV, sharing, tokens, and system routes.
 - [Data and storage API](api/data-api.md) — `/api/v1` JSON API for projects, databases, files, backups, tokens, mail, and `/system/*` management.
 - [Remote access API](api/remote-api.md) — `/api/v1/remote` login, pairing, RBAC, devices, files, audit and settings endpoints.
-- [OpenAPI document](api/openapi.json) — machine-readable description of the `/api/v1` surface, including remote management.
+- [OpenAPI document](api/openapi.json) — machine-readable description of the `/api/v1` surface, including remote management and admin management.
+- [Admin API reference](admin/api-reference.md) — `/api/v1/admin/*` endpoints used by the browser console.
 
 ## Security and development
 
 - [Security overview](security/overview.md) — current controls and deployment guidance.
 - [Security audit](security/audit.md) — findings, fixes, and regression notes.
 - [Phase 9 authorization matrix](security/phase9-endpoint-authorization-matrix.md) — endpoint-family evidence and remaining verification gaps.
+- [Admin architecture](admin/architecture.md), [authentication](admin/authentication.md), [permissions](admin/permissions.md) and [data synchronization](admin/data-synchronization.md).
 - [Testing](development/testing.md) — commands, test layout, and manual checks.
 - [Phase 11 report](development/PHASE11_REPORT.md) — production-readiness implementation, verification evidence and limits.
 - [Startup investigation](development/BUG_REPORT.md) — unresolved startup process-death triage.

@@ -2,6 +2,10 @@ package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
 import android.util.Log;
+import com.yadaventerprise.phoneserver.data.admin.AdminAccess;
+import com.yadaventerprise.phoneserver.data.admin.AdminCatalog;
+import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
+import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.security.AccessLogEntry;
 import com.yadaventerprise.phoneserver.data.security.AccessLogStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
@@ -35,6 +39,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -205,13 +210,13 @@ public class SimpleHttpServer {
      */
     static final int MAX_BUFFERED_API_BODY = 64 * 1024 * 1024;
 
-    static class Request {
-        String method;
-        String path;
-        boolean secure;
-        String remoteIp = "unknown";
+    public static class Request {
+        public String method;
+        public String path;
+        public boolean secure;
+        public String remoteIp = "unknown";
         Map<String, String> query = new HashMap<>();
-        Map<String, String> headers = new HashMap<>();
+        public Map<String, String> headers = new HashMap<>();
         byte[] body = new byte[0];
         /** When non-null the body was NOT buffered and must be read from here. */
         java.io.InputStream bodyStream;
@@ -221,7 +226,7 @@ public class SimpleHttpServer {
         long startedAtMillis;
         int responseStatus;
         long responseBytes;
-        String actor = "anonymous";
+        public String actor = "anonymous";
         String tokenId = "";
         boolean blocked;
         boolean quotaReserved;
@@ -554,6 +559,11 @@ public class SimpleHttpServer {
             return;
         }
 
+        if (path.equals("/admin") || path.startsWith("/admin/")) {
+            serveAdmin(req, out, path);
+            return;
+        }
+
         if (WebDavHandler.isDavPath(path)) {
             if (!ContentStore.getAllowRemoteAccess(appContext)) {
                 writeResponse(out, 403, "application/json",
@@ -642,6 +652,78 @@ public class SimpleHttpServer {
     }
 
     // ---- handlers ----
+
+    private void serveAdmin(SimpleHttpServer.Request req, OutputStream out, String path) throws IOException {
+        if (path.startsWith("/admin/assets/")) {
+            String name = path.substring("/admin/assets/".length());
+            if (name.isEmpty() || name.contains("..") || name.contains("\\")) {
+                writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            byte[] bytes = readAsset("admin/assets/" + name);
+            if (bytes == null) {
+                writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            List<KeyValue> headers = new ArrayList<>();
+            headers.add(new KeyValue("Cache-Control", "public, max-age=3600"));
+            headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
+            writeResponse(out, 200, guessMime(name), bytes, headers);
+            return;
+        }
+
+        boolean loginRoute = path.equals("/admin/login") || path.equals("/admin/login/");
+        RemoteSession session = AdminAccess.sessionFromRequest(appContext, req);
+        RemoteUser user = AdminAccess.userForSession(appContext, session);
+        if (user == null) {
+            if (loginRoute) {
+                serveAdminHtml(out);
+                return;
+            }
+            List<KeyValue> headers = new ArrayList<>();
+            headers.add(new KeyValue("Location", "/admin/login"));
+            headers.add(new KeyValue("Cache-Control", "no-store"));
+            writeResponse(out, 303, "text/plain", new byte[0], headers);
+            return;
+        }
+
+        AdminCatalog.Route route = AdminCatalog.forPath(path);
+        if (route != null && !AdminAccess.hasPermission(user, route.permission)) {
+            byte[] body = "{\"error\":\"insufficient permission\"}".getBytes(StandardCharsets.UTF_8);
+            writeResponse(out, 403, "application/json", body);
+            return;
+        }
+        serveAdminHtml(out);
+    }
+
+    private void serveAdminHtml(OutputStream out) throws IOException {
+        byte[] bytes = readAsset("admin/index.html");
+        if (bytes == null) {
+            writeResponse(out, 404, "text/plain", "Admin panel is not bundled".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        List<KeyValue> headers = new ArrayList<>();
+        headers.add(new KeyValue("Cache-Control", "no-store"));
+        headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
+        headers.add(new KeyValue("X-Frame-Options", "DENY"));
+        headers.add(new KeyValue("Referrer-Policy", "no-referrer"));
+        headers.add(new KeyValue("Content-Security-Policy",
+                "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                        + "img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; base-uri 'self'"));
+        writeResponse(out, 200, "text/html; charset=utf-8", bytes, headers);
+    }
+
+    private byte[] readAsset(String name) throws IOException {
+        try (InputStream in = appContext.getAssets().open(name)) {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[16384];
+            int read;
+            while ((read = in.read(chunk)) != -1) buffer.write(chunk, 0, read);
+            return buffer.toByteArray();
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
 
     private void serveWebsite(OutputStream out) throws IOException {
         File site = ContentStore.getWebsiteFile(appContext);

@@ -572,7 +572,7 @@ public final class SystemApi {
     }
 
     private static void requireAdmin(DataApi.Auth auth) throws DataException {
-        if (auth == null || !auth.admin) throw new DataException("administrator access required", 403);
+        DataApi.requireSystemWrite(auth);
     }
 
     private static void startService(Context context, String action) {

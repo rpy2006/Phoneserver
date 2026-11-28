@@ -3,9 +3,11 @@ package com.yadaventerprise.phoneserver.network.http;
 import android.content.Context;
 import android.util.Base64;
 import android.util.Log;
+import com.yadaventerprise.phoneserver.data.admin.AdminAccess;
 import com.yadaventerprise.phoneserver.data.database.DatabaseManager;
 import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
+import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSessionStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicy;
@@ -179,8 +181,19 @@ public final class DataApi {
             return null;
         }
 
+        if (head.equals("admin") && AdminApi.isPublicPath(parts, method)) {
+            if (!enforceRateLimit(context, req, out)) return null;
+            AdminApi.handlePublic(context, req, out, parts);
+            return null;
+        }
+
         // Everything past here is authenticated.
         if (!enforceRateLimit(context, req, out)) return null;
+        if (AdminAccess.cookie(req, AdminAccess.SESSION_COOKIE) != null
+                && !AdminAccess.isCsrfValid(req)) {
+            sendError(context, req, out, 403, "CSRF token missing or invalid");
+            return null;
+        }
         Auth auth = authenticate(context, req);
         if (auth == null) {
             sendUnauthorized(req, out, context);
@@ -197,6 +210,10 @@ public final class DataApi {
         if (head.isEmpty()) {
             requireMethod(method, "GET");
             sendIndex(req, out);
+            return concurrentTokenId;
+        }
+        if (head.equals("admin")) {
+            AdminApi.handle(context, req, out, auth, parts);
             return concurrentTokenId;
         }
         if (head.equals("system")) {
@@ -246,8 +263,11 @@ public final class DataApi {
         String tokenId;
         TokenPolicy policy;
         RemoteSession remoteSession;
+        RemoteSession adminSession;
+        RemoteUser adminUser;
 
         String ownerId() {
+            if (adminSession != null && adminUser != null) return "admin:" + adminUser.id;
             if (remoteSession != null) return remoteSession.subjectType + ":" + remoteSession.subjectId;
             if (tokenId != null && !tokenId.isEmpty()) return "token:" + tokenId;
             return admin ? "admin:local" : "";
@@ -267,6 +287,27 @@ public final class DataApi {
                 return auth;
             }
         }
+        RemoteSession adminSession = AdminAccess.sessionFromRequest(context, req);
+        if (adminSession != null) {
+            RemoteUser user = AdminAccess.userForSession(context, adminSession);
+            if (user == null) {
+                IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
+                        "admin session subject unavailable");
+                return null;
+            }
+            TokenPolicy policy = AdminAccess.policyFor(user);
+            Auth auth = new Auth();
+            auth.remoteSession = adminSession;
+            auth.adminSession = adminSession;
+            auth.adminUser = user;
+            auth.tokenId = null;
+            auth.admin = false;
+            auth.canWrite = policy.canWrite();
+            auth.policy = policy;
+            SimpleHttpServer.noteActor("admin:" + user.username, user.id);
+            return auth;
+        }
+
         if (bearer != null) {
             Records.ApiTokenRecord token = TokenStore.verify(context, bearer, req.remoteIp);
             if (token == null) {
@@ -467,6 +508,20 @@ public final class DataApi {
         if (!auth.canWrite) throw DataException.forbidden("this credential is read-only");
     }
 
+    static void requireSystemRead(Auth auth) throws DataException {
+        if (auth != null && auth.admin) return;
+        if (auth != null && auth.adminSession != null && auth.policy != null
+                && auth.policy.can(TokenPolicy.SYSTEM_READ)) return;
+        throw DataException.forbidden("system read permission required");
+    }
+
+    static void requireSystemWrite(Auth auth) throws DataException {
+        if (auth != null && auth.admin) return;
+        if (auth != null && auth.adminSession != null && auth.policy != null
+                && auth.policy.can(TokenPolicy.SYSTEM_WRITE)) return;
+        throw DataException.forbidden("system write permission required");
+    }
+
     private static void requireAdmin(Auth auth) throws DataException {
         if (!auth.admin) throw DataException.forbidden("administrator access required");
     }
@@ -485,7 +540,7 @@ public final class DataApi {
 
     private static void sendSystem(Context context, SimpleHttpServer.Request req, OutputStream out, Auth auth)
             throws Exception {
-        requireAdmin(auth);
+        requireSystemRead(auth);
         ProjectStore.GlobalStats stats = ProjectStore.globalStats(context);
         JSONObject json = new JSONObject();
         JSONObject projects = new JSONObject();
@@ -1327,7 +1382,7 @@ public final class DataApi {
 
     private static void handleTokens(Context context, SimpleHttpServer.Request req, OutputStream out,
                                      Auth auth, List<String> parts) throws Exception {
-        requireAdmin(auth);
+        requirePermission(auth, TokenPolicy.TOKENS_MANAGE);
         String method = req.method.toUpperCase(Locale.US);
         TokenPolicyStore policyStore = TokenPolicyStore.get(context);
         if (parts.size() == 1) {
@@ -1469,7 +1524,7 @@ public final class DataApi {
 
     // ---- helpers: request parsing ----
 
-    private static List<String> segments(String path) {
+    static List<String> segments(String path) {
         String rest = path.length() > BASE.length() ? path.substring(BASE.length()) : "";
         List<String> parts = new ArrayList<>();
         for (String s : rest.split("/")) {
@@ -1478,7 +1533,7 @@ public final class DataApi {
         return parts;
     }
 
-    private static String decode(String value) {
+    static String decode(String value) {
         if (value == null) return null;
         try {
             return URLDecoder.decode(value, "UTF-8");
@@ -1626,11 +1681,17 @@ public final class DataApi {
 
     static void sendJson(Context context, SimpleHttpServer.Request req, OutputStream out, int code, Object body)
             throws IOException {
-        byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-        writeRaw(out, code, statusText(code), "application/json; charset=utf-8", bytes, context, req, null);
+        sendJsonWithHeaders(context, req, out, code, body, null);
     }
 
-    private static void sendError(Context context, SimpleHttpServer.Request req, OutputStream out, int code, String message)
+    static void sendJsonWithHeaders(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                    int code, Object body, String extraHeaders) throws IOException {
+        byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+        writeRaw(out, code, statusText(code), "application/json; charset=utf-8", bytes,
+                context, req, extraHeaders);
+    }
+
+    static void sendError(Context context, SimpleHttpServer.Request req, OutputStream out, int code, String message)
             throws IOException {
         JSONObject json = new JSONObject();
         try {
@@ -1685,7 +1746,7 @@ public final class DataApi {
     }
 
     /** Writes a small in-memory response. */
-    private static void writeRaw(OutputStream out, int code, String status, String contentType, byte[] body,
+    static void writeRaw(OutputStream out, int code, String status, String contentType, byte[] body,
                                  Context context, SimpleHttpServer.Request req, String extraHeaders)
             throws IOException {
         SimpleHttpServer.noteStatus(code);
