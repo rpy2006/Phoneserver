@@ -16,8 +16,8 @@ async function init() {
   applyStoredTheme();
   try {
     state.session = await request('/admin/session');
-    showApp();
     await loadRoutes();
+    showApp();
     let path = window.location.pathname;
     if (path === '/admin/login' || path === '/admin/login/' || path === '/admin' || path === '/admin/') path = '/admin';
     navigate(path, false);
@@ -91,8 +91,8 @@ function bindGlobalEvents() {
       });
       byId('login-password').value = '';
       state.session = await request('/admin/session');
-      showApp();
       await loadRoutes();
+      showApp();
       navigate('/admin', true);
       if (state.poll) window.clearInterval(state.poll);
       state.poll = window.setInterval(refreshCurrent, 30000);

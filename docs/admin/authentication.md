@@ -23,8 +23,10 @@ Successful login returns session metadata and a CSRF token, and sets two cookies
 
 | Cookie | Scope | Purpose |
 |---|---|---|
-| `ps_admin_session` | `Path=/admin`, `HttpOnly`, `SameSite=Lax` | Hashed session token lookup value |
-| `ps_admin_csrf` | `Path=/admin`, `SameSite=Lax` | Public CSRF value mirrored in requests |
+| `ps_admin_session` | `Path=/`, `HttpOnly`, `SameSite=Lax` | Hashed session token lookup value |
+| `ps_admin_csrf` | `Path=/`, `SameSite=Lax` | Public CSRF value mirrored in requests |
+
+Both cookies use `Path=/` because the console HTML is served at `/admin` while its API is served at `/api/v1/admin`. A narrower `/admin` path would prevent the browser from sending the cookies to the API. Login and logout also expire legacy `Path=/admin` cookies left by older builds.
 
 The session cookie gets the `Secure` attribute when the request arrives over the HTTPS listener.
 

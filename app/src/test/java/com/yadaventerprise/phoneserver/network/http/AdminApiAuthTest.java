@@ -108,7 +108,9 @@ public class AdminApiAuthTest {
         assertFalse(session.isEmpty());
         assertFalse(csrf.isEmpty());
         assertTrue(login.contains("HttpOnly"));
-        assertTrue(login.contains("Path=/admin"));
+        assertTrue("cookies must reach /api/v1/admin", login.contains("Path=/"));
+        assertTrue("legacy cookies must be cleared",
+                login.contains(AdminAccess.SESSION_COOKIE + "=; Path=/admin; Max-Age=0"));
 
         Map<String, String> sessionHeaders = new HashMap<>();
         sessionHeaders.put("cookie", AdminAccess.SESSION_COOKIE + "=" + session);
@@ -123,6 +125,7 @@ public class AdminApiAuthTest {
         logoutHeaders.put(AdminAccess.CSRF_HEADER, csrf);
         String logout = call("POST", "/api/v1/admin/auth/logout", "", logoutHeaders);
         assertTrue(logout.startsWith("HTTP/1.1 200"));
+        assertTrue(logout.contains(AdminAccess.SESSION_COOKIE + "=; Path=/; Max-Age=0"));
         assertTrue(logout.contains(AdminAccess.SESSION_COOKIE + "=; Path=/admin; Max-Age=0"));
 
         String revoked = call("GET", "/api/v1/admin/session", null, sessionHeaders);

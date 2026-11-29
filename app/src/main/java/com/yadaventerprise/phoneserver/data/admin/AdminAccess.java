@@ -132,16 +132,24 @@ public final class AdminAccess {
     public static String cookieHeader(Context context, SimpleHttpServer.Request req,
                                       String sessionToken, String csrfToken, int maxAgeSeconds) {
         String secure = req != null && req.secure ? "; Secure" : "";
-        String session = SESSION_COOKIE + "=" + sessionToken + "; Path=/admin; Max-Age=" + maxAgeSeconds
+        // The console HTML is served at /admin while its API is served at
+        // /api/v1/admin. Both require these cookies, so scope them to the origin.
+        String session = SESSION_COOKIE + "=" + sessionToken + "; Path=/; Max-Age=" + maxAgeSeconds
                 + "; HttpOnly; SameSite=Lax" + secure;
-        String csrf = CSRF_COOKIE + "=" + csrfToken + "; Path=/admin; Max-Age=" + maxAgeSeconds
+        String csrf = CSRF_COOKIE + "=" + csrfToken + "; Path=/; Max-Age=" + maxAgeSeconds
                 + "; SameSite=Lax" + secure;
-        return session + "\r\nSet-Cookie: " + csrf;
+        // Clear cookies written by older builds that scoped them to /admin.
+        String clearLegacySession = SESSION_COOKIE + "=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Lax";
+        String clearLegacyCsrf = CSRF_COOKIE + "=; Path=/admin; Max-Age=0; SameSite=Lax";
+        return clearLegacySession + "\r\nSet-Cookie: " + clearLegacyCsrf
+                + "\r\nSet-Cookie: " + session + "\r\nSet-Cookie: " + csrf;
     }
 
     public static String expiredCookieHeader() {
         return SESSION_COOKIE + "=; Path=/admin; Max-Age=0; HttpOnly; SameSite=Lax\r\nSet-Cookie: "
-                + CSRF_COOKIE + "=; Path=/admin; Max-Age=0; SameSite=Lax";
+                + CSRF_COOKIE + "=; Path=/admin; Max-Age=0; SameSite=Lax\r\nSet-Cookie: "
+                + SESSION_COOKIE + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax\r\nSet-Cookie: "
+                + CSRF_COOKIE + "=; Path=/; Max-Age=0; SameSite=Lax";
     }
 
     public static String roleLabel(String role) {

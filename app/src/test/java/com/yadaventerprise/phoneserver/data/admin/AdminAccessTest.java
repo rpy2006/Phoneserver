@@ -59,15 +59,22 @@ public class AdminAccessTest {
         SimpleHttpServer.Request secure = request("GET");
         secure.secure = true;
         String headers = AdminAccess.cookieHeader(null, secure, "session-token", "csrf-token", 900);
-        assertTrue(headers.contains(AdminAccess.SESSION_COOKIE + "=session-token; Path=/admin"));
+        assertTrue(headers.contains(AdminAccess.SESSION_COOKIE + "=session-token; Path=/"));
+        assertFalse("new cookies must not be scoped to /admin",
+                headers.contains(AdminAccess.SESSION_COOKIE + "=session-token; Path=/admin"));
+        assertTrue("legacy cookies must be cleared",
+                headers.contains(AdminAccess.SESSION_COOKIE + "=; Path=/admin; Max-Age=0"));
         assertTrue(headers.contains("HttpOnly"));
         assertTrue(headers.contains("SameSite=Lax"));
         assertTrue(headers.contains("Secure"));
         assertTrue(headers.contains(AdminAccess.CSRF_COOKIE + "=csrf-token"));
-        assertFalse(headers.substring(headers.indexOf(AdminAccess.CSRF_COOKIE)).contains("HttpOnly"));
+        String newCsrfCookie = AdminAccess.CSRF_COOKIE + "=csrf-token";
+        assertFalse(headers.substring(headers.indexOf(newCsrfCookie)).contains("HttpOnly"));
 
         String expired = AdminAccess.expiredCookieHeader();
-        assertTrue(expired.contains(AdminAccess.SESSION_COOKIE + "=; Path=/admin; Max-Age=0; HttpOnly"));
+        assertTrue(expired.contains(AdminAccess.SESSION_COOKIE + "=; Path=/; Max-Age=0; HttpOnly"));
+        assertTrue(expired.contains(AdminAccess.CSRF_COOKIE + "=; Path=/; Max-Age=0"));
+        assertTrue(expired.contains(AdminAccess.SESSION_COOKIE + "=; Path=/admin; Max-Age=0"));
         assertTrue(expired.contains(AdminAccess.CSRF_COOKIE + "=; Path=/admin; Max-Age=0"));
     }
 
