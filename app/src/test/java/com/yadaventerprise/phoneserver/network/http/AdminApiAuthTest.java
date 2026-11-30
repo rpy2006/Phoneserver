@@ -118,6 +118,45 @@ public class AdminApiAuthTest {
         assertTrue(sessionResponse.startsWith("HTTP/1.1 200"));
         assertTrue(jsonBody(sessionResponse).contains("\"username\":\"admin\""));
 
+        String bootstrap = call("GET", "/api/v1/admin/bootstrap", null, sessionHeaders);
+        assertTrue(bootstrap.startsWith("HTTP/1.1 200"));
+        String bootstrapBody = jsonBody(bootstrap);
+        assertTrue(bootstrapBody.contains("\"session\""));
+        assertTrue(bootstrapBody.contains("\"routes\""));
+        assertTrue(bootstrapBody.contains("\"overview\""));
+        assertTrue(bootstrapBody.contains("\"monitor\""));
+        assertTrue(bootstrapBody.contains("\"reliability\""));
+
+        String dashboard = call("GET", "/api/v1/admin/dashboard", null, sessionHeaders);
+        assertTrue(dashboard.startsWith("HTTP/1.1 200"));
+        assertTrue(jsonBody(dashboard).contains("\"overview\""));
+
+        String websiteList = call("GET", "/api/v1/admin/website", null, sessionHeaders);
+        assertTrue(websiteList.startsWith("HTTP/1.1 200"));
+        assertTrue(jsonBody(websiteList).contains("\"files\""));
+
+        String websiteCsrfDenied = call("POST", "/api/v1/admin/website", "{}", sessionHeaders);
+        assertTrue(websiteCsrfDenied.startsWith("HTTP/1.1 403"));
+
+        Map<String, String> websiteHeaders = new HashMap<>(sessionHeaders);
+        websiteHeaders.put(AdminAccess.CSRF_HEADER, csrf);
+        String savedFile = call("POST", "/api/v1/admin/website", new JSONObject()
+                .put("name", "admin-test.txt")
+                .put("content", "website-admin-test")
+                .toString(), websiteHeaders);
+        assertTrue(savedFile.startsWith("HTTP/1.1 200"));
+
+        String readFile = call("GET", "/api/v1/admin/website/file?name=admin-test.txt", null, sessionHeaders);
+        assertTrue(readFile.startsWith("HTTP/1.1 200"));
+        assertTrue(jsonBody(readFile).contains("website-admin-test"));
+
+        String imported = call("POST", "/api/v1/admin/website/import", "", websiteHeaders);
+        assertTrue(imported.startsWith("HTTP/1.1 200"));
+        assertTrue(jsonBody(imported).contains("\"imported\""));
+
+        String deletedFile = call("DELETE", "/api/v1/admin/website/file?name=admin-test.txt", "", websiteHeaders);
+        assertTrue(deletedFile.startsWith("HTTP/1.1 200"));
+
         String csrfDenied = call("POST", "/api/v1/admin/auth/logout", "", sessionHeaders);
         assertTrue(csrfDenied.startsWith("HTTP/1.1 403"));
 

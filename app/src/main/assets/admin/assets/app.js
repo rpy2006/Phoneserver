@@ -6,6 +6,7 @@ const state = {
   current: '/admin',
   selectedProject: '',
   notifications: [],
+  bootstrap: null,
   poll: null
 };
 
@@ -15,11 +16,16 @@ async function init() {
   bindGlobalEvents();
   applyStoredTheme();
   try {
-    state.session = await request('/admin/session');
-    await loadRoutes();
+    try {
+      await applyBootstrap(await request('/admin/bootstrap'));
+    } catch (bootstrapError) {
+      state.session = await request('/admin/session');
+      await loadRoutes();
+    }
     showApp();
     let path = window.location.pathname;
     if (path === '/admin/login' || path === '/admin/login/' || path === '/admin' || path === '/admin/') path = '/admin';
+    if (path !== '/admin') state.bootstrap = null;
     navigate(path, false);
     state.poll = window.setInterval(refreshCurrent, 30000);
   } catch (error) {
@@ -90,8 +96,12 @@ function bindGlobalEvents() {
         ignoreUnauthorized: true
       });
       byId('login-password').value = '';
-      state.session = await request('/admin/session');
-      await loadRoutes();
+      try {
+        await applyBootstrap(await request('/admin/bootstrap'));
+      } catch (bootstrapError) {
+        state.session = await request('/admin/session');
+        await loadRoutes();
+      }
       showApp();
       navigate('/admin', true);
       if (state.poll) window.clearInterval(state.poll);
@@ -180,6 +190,14 @@ async function loadRoutes() {
   const data = await request('/admin/routes');
   state.routes = data.routes || [];
   state.allRoutes = data.all || state.routes;
+  renderNav();
+}
+
+function applyBootstrap(data) {
+  state.session = data.session || state.session;
+  state.routes = data.routes || [];
+  state.allRoutes = data.all || state.routes;
+  state.bootstrap = data;
   renderNav();
 }
 
@@ -370,7 +388,8 @@ function renderPage(path) {
     '/admin/automation': renderAutomation,
     '/admin/users': renderUsers,
     '/admin/settings': renderSettings,
-    '/admin/activity': renderActivity
+    '/admin/activity': renderActivity,
+    '/admin/website': renderWebsite
   };
   const renderer = renderers[path] || renderDashboard;
   renderer();
@@ -379,29 +398,37 @@ function renderPage(path) {
 async function renderDashboard() {
   setMain(pageHead('Dashboard', 'Live health and usage from this PhoneServer device.',
     actionButton('refresh-page', 'Refresh', 'secondary')) + '<div class="loading">Loading live data...</div>');
-  const results = await Promise.allSettled([
-    request('/admin/overview'),
-    request('/system/monitor'),
-    request('/system/reliability')
-  ]);
-  if (results[0].status !== 'fulfilled') {
-    setMain(pageHead('Dashboard', 'Live health and usage from this PhoneServer device.') + errorCard(results[0].reason));
+  let data;
+  try {
+    data = state.bootstrap || await request('/admin/dashboard');
+  } catch (error) {
+    setMain(pageHead('Dashboard', 'Live health and usage from this PhoneServer device.') + errorCard(error));
     return;
   }
-  const overview = results[0].value;
-  const monitor = results[1].status === 'fulfilled' ? results[1].value : null;
-  const reliability = results[2].status === 'fulfilled' ? results[2].value : null;
-  const health = overview.reliability || {};
+  state.bootstrap = null;
+  if (!data || !data.overview) {
+    const message = data && (data.dashboardError || data.overviewError)
+      ? (data.dashboardError || data.overviewError) : 'dashboard data unavailable';
+    setMain(pageHead('Dashboard', 'Live health and usage from this PhoneServer device.')
+      + errorCard(new Error(message)));
+    return;
+  }
+  const overview = data.overview;
+  const monitor = data.monitor;
+  const reliability = data.reliability;
+  const health = overview.reliability || reliability || {};
   setNotifications(health.warnings, overview.securityEventsLastHour);
   const status = health.status || (overview.serverRunning ? 'healthy' : 'offline');
   const metrics = [
     ['Server', status, overview.serverRunning ? 'Running' : 'Stopped'],
     ['Health score', (health.healthScore === undefined ? 'n/a' : health.healthScore), 'Reliability index'],
-    ['Requests', monitor && monitor.stats ? monitor.stats.requestCount : (health.requestCount || 0), 'Total handled'],
+    ['Requests', monitor && monitor.server ? monitor.server.requestCount : (health.requestCount || 0), 'Total handled'],
     ['Uptime', duration(overview.uptimeMillis), 'Current process']
   ];
   let html = pageHead('Dashboard', 'Live health and usage from this PhoneServer device.',
-    actionButton('refresh-page', 'Refresh', 'secondary') + actionButton('navigate', 'Open Server', 'primary', { path: '/admin/server' }));
+    actionButton('navigate', 'Open Website', 'primary', { path: '/admin/website' })
+    + actionButton('navigate', 'Open Server', 'secondary', { path: '/admin/server' })
+    + actionButton('refresh-page', 'Refresh', 'secondary'));
   html += '<div class="grid cols-4">';
   for (const metric of metrics) {
     html += '<section class="card"><div class="metric-label">' + esc(metric[2]) + '</div>' +
@@ -422,6 +449,10 @@ async function renderDashboard() {
     row('Backups', overview.backups || 0) +
     '</div>', 'Authoritative on-device storage');
   html += '</div>';
+  html += card('Website shortcuts', '<div class="status-list">'
+    + row('Manage site', actionButton('navigate', 'Open Website', 'secondary', { path: '/admin/website' }))
+    + row('Public site', '<a href="/" target="_blank" rel="noopener">Open /</a>')
+    + '</div>', 'Edit the site served from on-device storage.');
   html += '<div class="grid cols-2 stack-top">';
   html += card('Warnings', (health.warnings && health.warnings.length
     ? '<div class="status-list">' + health.warnings.map(function (warning) { return '<div class="status-row">' + esc(warning) + '</div>'; }).join('') + '</div>'
@@ -817,11 +848,79 @@ async function renderActivity() {
   }
 }
 
+async function renderWebsite() {
+  setMain(pageHead('Website', 'Manage the files served at / from on-device storage.',
+    actionButton('website-import', 'Import full site', 'primary') + actionButton('refresh-page', 'Refresh', 'secondary'))
+    + '<div class="loading">Loading website files...</div>');
+  try {
+    const data = await request('/admin/website');
+    const files = data.files || [];
+    let html = pageHead('Website', 'Manage the files served at / from on-device storage.',
+      actionButton('website-import', 'Import full site', 'primary')
+      + '<a class="secondary button-link" href="/" target="_blank" rel="noopener">Open site</a>'
+      + actionButton('refresh-page', 'Refresh', 'secondary'));
+    html += card('Published site', '<div class="status-list">'
+      + row('Storage', 'On-device website folder')
+      + row('Files', String(files.length))
+      + row('Public URL', '<a href="/" target="_blank" rel="noopener">/</a>')
+      + '</div>', 'The Android app and this console share this storage.');
+    html += card('Files', table(['File', 'Size', 'Modified', 'Actions'], files.map(function (file) {
+      return [
+        '<code>' + esc(file.name) + '</code>',
+        fmtBytes(file.size),
+        fmtDate(file.modified),
+        actionButton('website-edit', 'Edit', 'secondary', { name: file.name })
+        + ' ' + actionButton('website-delete', 'Delete', 'danger', { name: file.name })
+      ];
+    })), 'Text files up to 4 MB can be edited here.');
+    html += card('Editor', '<div id="website-editor"><form data-form="website-save" class="form-grid">'
+      + '<label class="full" for="website-name">File name<input id="website-name" name="name" placeholder="index.html" required></label>'
+      + '<label class="full" for="website-content">Content<textarea id="website-content" name="content" rows="16" spellcheck="false" placeholder="Select a file above, or type a new file name to create it."></textarea></label>'
+      + '<div class="form-actions full"><button class="primary" type="submit">Save file</button>'
+      + actionButton('refresh-page', 'Cancel', 'secondary') + '</div></form></div>',
+      'Saved changes are served immediately at /<file>.', '');
+    html = html.replace('<h2>Editor</h2>', '<h2 id="website-editor-title">Editor</h2>');
+    setMain(html);
+  } catch (error) {
+    setMain(pageHead('Website', 'Manage the files served at / from on-device storage.') + errorCard(error));
+  }
+}
+
 async function handleActionClicks(event) {
   const element = event.target.closest('[data-action]');
   if (!element) return;
   const action = element.dataset.action;
   try {
+    if (action === 'website-import') {
+      if (!window.confirm('Replace the website files with the bundled redesigned site?')) return;
+      setMain(pageHead('Website', 'Importing the full site...') + '<div class="loading">Importing website files...</div>');
+      const result = await request('/admin/website/import', { method: 'POST' });
+      toast('Imported ' + (result.imported || 0) + ' website files.');
+      renderPage(state.current);
+      return;
+    }
+    if (action === 'website-edit') {
+      const name = element.dataset.name;
+      const data = await request('/admin/website/file?name=' + encodeURIComponent(name));
+      const nameInput = byId('website-name');
+      const contentInput = byId('website-content');
+      if (!nameInput || !contentInput) throw new Error('Website editor is not available.');
+      nameInput.value = data.name || name;
+      contentInput.value = data.content || '';
+      nameInput.readOnly = true;
+      const title = byId('website-editor-title');
+      if (title) title.textContent = 'Editing ' + (data.name || name);
+      toast('Loaded ' + (data.name || name) + '.');
+      return;
+    }
+    if (action === 'website-delete') {
+      const name = element.dataset.name;
+      if (!window.confirm('Delete ' + name + '?')) return;
+      await request('/admin/website/file?name=' + encodeURIComponent(name), { method: 'DELETE' });
+      toast('Website file deleted.');
+      renderPage(state.current);
+      return;
+    }
     if (action === 'refresh-page') { renderPage(state.current); return; }
     if (action === 'navigate') { navigate(element.dataset.path, true); return; }
     if (action === 'logout') {
@@ -975,6 +1074,14 @@ async function handleFormSubmits(event) {
       if (!name) throw new Error('Folder path is required.');
       await request('/projects/' + encodeURIComponent(state.selectedProject) + '/folders', { method: 'POST', body: { path: name } });
       toast('Folder created.');
+    } else if (formName === 'website-save') {
+      const name = byId('website-name').value.trim();
+      if (!name) throw new Error('Choose a file name first.');
+      await request('/admin/website', { method: 'POST', body: {
+        name: name,
+        content: byId('website-content').value
+      } });
+      toast('Website file saved.');
     } else if (formName === 'file-upload') {
       const file = data.get('file');
       if (!file || !file.name) throw new Error('Choose a file first.');

@@ -342,7 +342,7 @@ public final class SystemApi {
         throw DataException.notFound("endpoint");
     }
 
-    private static JSONObject monitor(Context context) throws Exception {
+    static JSONObject monitor(Context context) throws Exception {
         JSONObject diagnostics = SystemDiagnostics.collect(context);
         JSONObject json = new JSONObject();
         json.put("generatedAt", diagnostics.get("generatedAt"));

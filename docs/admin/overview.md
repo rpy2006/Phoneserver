@@ -34,6 +34,7 @@ The console is intended for the phone owner and delegated administrators. It rea
 | `/admin/users` | Admin users, roles and sessions |
 | `/admin/settings` | Server, remote access and security settings |
 | `/admin/activity` | Administrative audit history |
+| `/admin/website` | Public website files and one-tap full-site import |
 
 Direct route loads are supported. Unauthenticated requests are redirected to `/admin/login`; authenticated users who lack the route permission receive `403`.
 

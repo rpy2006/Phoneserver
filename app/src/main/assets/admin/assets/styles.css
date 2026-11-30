@@ -107,6 +107,8 @@ textarea { min-height: 96px; resize: vertical; }
 .danger { background: rgba(181,65,65,.12); color: var(--danger); border-color: rgba(181,65,65,.28); }
 .ghost { background: transparent; border-color: var(--border); color: var(--muted); }
 .wide { width: 100%; margin-top: 12px; }
+.button-link { display: inline-flex; align-items: center; text-decoration: none; }
+.button-link:hover { text-decoration: none; }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 

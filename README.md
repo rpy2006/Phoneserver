@@ -32,7 +32,7 @@ See [installation](docs/getting-started/installation.md), [configuration](docs/g
 - External SMTP/IMAP mail accounts with TLS/STARTTLS, Keystore-protected credentials, inbox/sent/drafts, attachments, and local search.
 - An optional ad network with its own port, encrypted JSON store, accounts, campaigns, placements, creatives, tracking, and payouts.
 - A small on-device chat surface backed by the bundled `llama_bridge` native library; only `arm64-v8a` is bundled today.
-- A bundled admin console at `/admin` with cookie sessions, role-based access, live monitoring, file/share/token/user management, audit history and a responsive light/dark UI.
+- A bundled admin console at `/admin` with cookie sessions, role-based access, live monitoring, file/share/token/user/website management, one-tap full-site import, audit history and a responsive light/dark UI.
 - Built-in offline developer docs with searchable navigation, an API explorer, and an OpenAPI document.
 
 Feature details live in [feature overview](docs/features/overview.md), [mail](docs/features/mail.md), [remote access](docs/features/remote-access.md), and [ad network](docs/features/ad-network.md).

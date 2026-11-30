@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhoneServer - Turn any Android phone into a local server</title>
+  <meta name="description" content="Turn any Android phone into a network file server, mini website host, live-traffic monitor, on-device AI chat, and an optional self-hosted ad network.">
+  <link rel="stylesheet" href="claude-design.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header-content">
+      <a href="index.html" class="logo"><span class="logo-mark">PS</span><span>PhoneServer</span></a>
+      <nav class="desktop-nav" aria-label="Primary">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="guide.html" class="nav-link">Guide</a>
+        <a href="docs.html" class="nav-link">Docs</a>
+        <a href="demo.html" class="nav-link">Demo</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme">&#9681;</button>
+        <button class="menu-toggle" type="button" data-nav-toggle aria-label="Open navigation">&#9776;</button>
+      </div>
+    </div>
+    <div class="container mobile-nav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="guide.html" class="nav-link">Guide</a>
+      <a href="docs.html" class="nav-link">Docs</a>
+      <a href="demo.html" class="nav-link">Demo</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Local-first. No cloud. No dependencies.</span>
+          <h1 class="hero-title">Turn any Android phone into a <span>local server</span></h1>
+          <p class="hero-subtitle">A complete file server, website host, live monitor, on-device AI chat, and optional self-hosted ad network - running entirely from one APK on your device.</p>
+          <div class="hero-actions">
+            <a href="guide.html" class="btn btn-primary">Get started</a>
+            <a href="docs.html" class="btn btn-secondary">Read documentation</a>
+          </div>
+          <div class="hero-footer" style="margin-top:28px">
+            <span class="chip">HTTP + HTTPS</span><span class="chip">WebDAV</span><span class="chip">Admin console</span><span class="chip">AI chat</span>
+          </div>
+        </div>
+        <div class="hero-art reveal">
+          <div class="hero-art__frame">
+            <div class="hero-art__topline"><i></i><i></i><i></i></div>
+            <pre>$ curl http://&lt;phone-ip&gt;:8080/status
+{"server":"android-phone","status":"online"}
+
+$ curl http://&lt;phone-ip&gt;:8080/admin
+# Admin console</pre>
+            <div class="hero-art__caption">One device. One address. Everything under your control.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <span class="eyebrow">Built in</span>
+        <h2>Everything you need, already on your phone</h2>
+        <p class="hero-subtitle">No account, no backend, no internet required. Your device is the server.</p>
+        <div class="cards-grid">
+          <article class="card reveal"><span class="ico">&#128193;</span><h3>File server</h3><p>Browse, upload, download, rename, and organize files over HTTP or WebDAV from any browser on your network.</p></article>
+          <article class="card reveal"><span class="ico">&#127760;</span><h3>Website hosting</h3><p>Edit and host a static site from the app or the admin console. Assets are served from authoritative on-device storage.</p></article>
+          <article class="card reveal"><span class="ico">&#129302;</span><h3>On-device AI</h3><p>Run local GGUF models with a built-in chat interface. Your prompts stay on the device.</p></article>
+          <article class="card reveal"><span class="ico">&#128202;</span><h3>Live monitoring</h3><p>Real request counts, latency, storage, memory, and reliability data in the dashboard - never fabricated metrics.</p></article>
+          <article class="card reveal"><span class="ico">&#128241;</span><h3>Remote access</h3><p>Pair with other phones running PhoneServer and manage them from one place with scoped permissions.</p></article>
+          <article class="card reveal"><span class="ico">&#128226;</span><h3>Ad network</h3><p>Optional self-hosted ad server with its own dashboard, accounts, placements, and analytics.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="about-grid">
+          <div>
+            <span class="eyebrow">Quick start</span>
+            <h2>Up and running in minutes</h2>
+            <ol style="color:var(--muted)">
+              <li>Install the PhoneServer APK on your Android device.</li>
+              <li>Set an access password in the app.</li>
+              <li>Start the server from the home screen.</li>
+              <li>Open <code>http://&lt;phone-ip&gt;:8080</code> from any device on the same network.</li>
+              <li>Visit <code>/admin</code> to manage files, users, and this website.</li>
+            </ol>
+            <div class="info-box" style="margin-top:24px"><strong>Private by design.</strong> Everything runs on your phone. No cloud service and no internet connection are required.</div>
+          </div>
+          <div class="card reveal">
+            <h3>Find your device address</h3>
+            <p>The server panel in the app shows the current local IP. You can also read it from the live status endpoint.</p>
+            <button class="btn btn-secondary" type="button" data-copy="http://192.0.0.2:8080/status" style="margin-top:16px">Copy example URL</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container cta-inner">
+        <div>
+          <span class="eyebrow">Explore</span>
+          <h2>Guides, API reference, and policies</h2>
+          <p class="hero-subtitle">Everything is served locally from this device.</p>
+        </div>
+        <div class="hero-actions">
+          <a href="guide.html" class="btn btn-primary">Production guide</a>
+          <a href="API.md" class="btn btn-secondary">API reference</a>
+          <a href="privacy-policy.html" class="btn btn-secondary">Privacy</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div>
+          <a href="index.html" class="footer-logo"><span class="footer-logo-mark">PS</span><span>PhoneServer</span></a>
+          <p class="footer-desc">Turn any Android phone into a local server. No backend, no internet required.</p>
+        </div>
+        <div class="footer-section"><h4>Documentation</h4><ul class="footer-links"><li><a href="guide.html">Production Guide</a></li><li><a href="docs.html">Overview &amp; Docs</a></li><li><a href="API.md">API Reference</a></li><li><a href="architecture.md">Architecture</a></li></ul></div>
+        <div class="footer-section"><h4>Resources</h4><ul class="footer-links"><li><a href="ad-network.md">Ad Network</a></li><li><a href="security.md">Security</a></li><li><a href="testing.md">Testing</a></li><li><a href="platform-compatibility.md">Compatibility</a></li></ul></div>
+        <div class="footer-section"><h4>Legal</h4><ul class="footer-links"><li><a href="privacy-policy.html">Privacy Policy</a></li><li><a href="terms-of-service.html">Terms of Service</a></li><li><a href="cookies-policy.html">Cookies Policy</a></li><li><a href="legal.html">Legal Notice</a></li></ul></div>
+      </div>
+      <div class="footer-bottom"><p>&copy; <span data-year>2026</span> PhoneServer. All rights reserved.</p></div>
+    </div>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>

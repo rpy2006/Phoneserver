@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhoneServer - Cookies Policy</title>
+    <link rel="stylesheet" href="claude-design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <div class="logo-mark">PS</div>
+                    <span>PhoneServer</span>
+                </a>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link">Home</a>
+                    <a href="guide.html" class="nav-link">Guide</a>
+                    <a href="docs.html" class="nav-link">Docs</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+    <main style="padding: var(--space-xl) 0;">
+        <div class="container" style="max-width: 900px;">
+
+  <div class="hp-wrap">
+    <span class="hp-eyebrow">Legal · Cookies</span>
+    <h1 class="hp-h1">Cookies policy</h1>
+    <p class="hp-lead">
+      The honest version first: <strong>this site sets no cookies</strong>. What it does use is a
+      small amount of local storage in your browser for two preferences — the same strictly-necessary
+      category a cookie banner would cover, minus the cookies.
+    </p>
+    <div class="hp-meta">
+      <span><i aria-hidden="true"></i>Effective 23 October 2026</span>
+      <span>Version 1.1</span>
+      <span>Cookies set: none</span>
+    </div>
+
+    <div class="hp-toc">
+      <span class="cap">On this page</span>
+      <ol>
+        <li><a href="#short">The short version</a></li>
+        <li><a href="#what-we-use">What we store instead</a></li>
+        <li><a href="#banner">The consent banner</a></li>
+        <li><a href="#no-third-party">No third-party cookies</a></li>
+        <li><a href="#server">The local PhoneServer</a></li>
+        <li><a href="#control">Managing and withdrawing consent</a></li>
+        <li><a href="#changes">Changes and contact</a></li>
+      </ol>
+    </div>
+
+    <article class="hp-doc">
+
+      <h2 id="short">1. The short version</h2>
+      <ul>
+        <li><strong>No HTTP cookies</strong> are set by any page served here — not by the guide, the documentation, or these legal pages.</li>
+        <li><strong>No analytics, advertising or social embeds</strong> run on these pages — not even the optional ad-network tag, so there is nothing that would set a tracking cookie in the first place.</li>
+        <li><strong>Two preference values</strong> are kept in your browser's local storage, on your device only: the documentation theme and your answer to this banner.</li>
+        <li><strong>The local file server</strong> does not send <code>Set-Cookie</code> responses; session-free password headers are used instead.</li>
+        <li><strong>The optional ad server</strong> on port <code>8090</code> also sets no cookies. Its dashboard stores a bearer token and theme in local storage; delivery uses a server-side visitor hash, not a browser cookie.</li>
+      </ul>
+      <p class="hp-note">
+        <svg class="ico" aria-hidden="true"><use href="#n-shield"/></svg>
+        <span><b>Why a banner at all?</b> Local storage is treated like a strictly-necessary cookie
+        by most privacy rules, but we would rather explain it than assume. The banner records only
+        that you have seen and accepted this explanation.</span>
+      </p>
+
+      <h2 id="what-we-use">2. What we store instead</h2>
+      <div class="hp-table-wrap">
+        <table class="hp-table">
+          <thead>
+            <tr><th>Key</th><th>Where</th><th>Purpose</th><th>Until</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ps-cookie-consent</code></td>
+              <td>Local storage, this site</td>
+              <td>Remembers that you accepted the cookie notice, so it stops appearing</td>
+              <td>You clear site data</td>
+            </tr>
+            <tr>
+              <td><code>ps-theme</code></td>
+              <td>Local storage, documentation</td>
+              <td>Remembers the light/dark theme you picked in the docs top bar</td>
+              <td>You clear site data</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Neither value identifies you, is sent anywhere, or is combined with anything. They are read
+        and written by the page's own JavaScript and never leave the browser.
+      </p>
+
+      <h2 id="banner">3. The consent banner</h2>
+      <p>
+        Until you press <strong>Accept</strong>, a banner is shown at the bottom of each page. On
+        acceptance, the timestamped value above is stored locally and the banner is dismissed on
+        every page of this site. If your browser blocks local storage, the banner may reappear — it
+        is the only consequence, and the pages remain fully usable either way.
+      </p>
+
+      <h2 id="no-third-party">4. No third-party cookies</h2>
+      <p>
+        These pages load no third-party scripts, fonts, frames, pixels or widgets — the animation
+        libraries they do use (Three.js, Anime.js, Lenis) are served from this site itself. No third
+        party can set or read anything through them. There are no cookie identifiers shared across
+        sites and nothing to opt out of beyond the banner itself.
+      </p>
+
+      <h2 id="server">5. The local PhoneServer</h2>
+      <p>
+        The server you run on your phone is a different thing from this documentation site. It
+        responds to HTTP requests without issuing cookies: authentication travels in the
+        <code>X-Auth-Password</code> header (or HTTP Basic), and request metadata is kept only in
+        memory for the live dashboard counters. Anyone else on your LAN still sees ordinary HTTP
+        traffic — that network trust boundary is described in the
+        <a href="privacy-policy.html">privacy policy</a> and
+        <a href="docs.html#security">security model</a>.
+      </p>
+
+      <h3 id="adnet-dashboard" style="margin-top:34px">5.1 Optional ad-network dashboard</h3>
+      <p>
+        The Ad Network Manager is served from the same phone but on a different port, and it is a
+        separate origin in browser terms. It sets <strong>no HTTP cookies</strong>. After login it
+        keeps the session bearer token in <code>localStorage</code> under
+        <code>adnet_token</code>, and remembers the light/dark choice under
+        <code>adnet_theme</code>. Logging out or clearing site data for that origin removes them.
+        Ads served to other websites do not rely on cookies: the SDK sends a signed event token, and
+        the server derives a daily, non-reversible visitor hash from the request IP and user agent.
+        No raw IP address is written to the event log.
+      </p>
+
+      <h2 id="control">6. Managing and withdrawing consent</h2>
+      <ul>
+        <li><strong>Withdraw:</strong> clear site data / local storage for this site in your browser settings — the banner will ask again on your next visit.</li>
+        <li><strong>Block storage:</strong> most browsers let you block local storage per site; the pages still work, preferences just do not persist.</li>
+        <li><strong>Inspect:</strong> the values above are visible in your browser's developer tools under Application → Local Storage.</li>
+        <li><strong>App data:</strong> clearing or uninstalling the Android app removes everything the app stores on the device.</li>
+        <li><strong>Ad dashboard:</strong> use Log out, or clear site data for <code>http://&lt;phone-ip&gt;:8090</code>, to remove <code>adnet_token</code> and <code>adnet_theme</code>.</li>
+      </ul>
+
+      <h2 id="changes">7. Changes and contact</h2>
+      <p>
+        If this site ever gains a capability that does require cookies — an embedded service, a
+        hosted form, analytics — this page and the banner will be updated before it is enabled, with
+        a new version number and effective date. Until then, the "cookies set: none" figure at the
+        top stays true.
+      </p>
+      <p>
+        Questions go through the repository issue tracker or the distribution channel you received
+        PhoneServer from. See also the <a href="privacy-policy.html">privacy policy</a>,
+        <a href="terms-of-service.html">Terms of Service</a> and
+        <a href="legal.html">legal notice</a>.
+      </p>
+
+    </article>
+  </div>
+
+        </div>
+    </main>
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <a href="index.html" class="footer-logo">
+                        <div class="footer-logo-mark">PS</div>
+                        <span>PhoneServer</span>
+                    </a>
+                    <p class="footer-desc">Turn any Android phone into a local server.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Documentation</h4>
+                    <ul class="footer-links">
+                        <li><a href="guide.html">Guide</a></li>
+                        <li><a href="docs.html">Docs</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="privacy-policy.html">Privacy</a></li>
+                        <li><a href="terms-of-service.html">Terms</a></li>
+                        <li><a href="cookies-policy.html">Cookies</a></li>
+                        <li><a href="legal.html">Legal</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 PhoneServer</p>
+            </div>
+        </div>
+    </footer>
+    <script src="site.js"></script>
+</body>
+</html>

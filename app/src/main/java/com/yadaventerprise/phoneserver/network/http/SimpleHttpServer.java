@@ -44,6 +44,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -80,6 +81,10 @@ public class SimpleHttpServer {
     private static final int CLIENT_TIMEOUT_MS = 15_000;
     /** Maximum simultaneous client threads, so a connection flood cannot exhaust the device. */
     private static final int MAX_CLIENTS = 64;
+    /** Bundled admin files are immutable for the life of the process. */
+    private static final Map<String, byte[]> ADMIN_ASSET_CACHE = new ConcurrentHashMap<>();
+    /** Bundled website template files, used until the user edits the on-device site. */
+    private static final Map<String, byte[]> WEBSITE_ASSET_CACHE = new ConcurrentHashMap<>();
 
     private final int port;
     private final Context appContext;
@@ -120,6 +125,11 @@ public class SimpleHttpServer {
                     ? new ServerSocket(port)
                     : sslContext.getServerSocketFactory().createServerSocket(port);
             running = true;
+            try {
+                AdminApi.seedBundledWebsite(appContext);
+            } catch (Exception e) {
+                Log.w(TAG, "Could not seed bundled website", e);
+            }
             acceptThread = new Thread(this::acceptLoop, "PhoneServer-Accept");
             acceptThread.start();
             Log.i(TAG, "Server started on port " + port);
@@ -660,13 +670,13 @@ public class SimpleHttpServer {
                 writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            byte[] bytes = readAsset("admin/assets/" + name);
+            byte[] bytes = readAdminAsset("admin/assets/" + name);
             if (bytes == null) {
                 writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
                 return;
             }
             List<KeyValue> headers = new ArrayList<>();
-            headers.add(new KeyValue("Cache-Control", "public, max-age=3600"));
+            headers.add(new KeyValue("Cache-Control", "no-cache"));
             headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
             writeResponse(out, 200, guessMime(name), bytes, headers);
             return;
@@ -697,7 +707,7 @@ public class SimpleHttpServer {
     }
 
     private void serveAdminHtml(OutputStream out) throws IOException {
-        byte[] bytes = readAsset("admin/index.html");
+        byte[] bytes = readAdminAsset("admin/index.html");
         if (bytes == null) {
             writeResponse(out, 404, "text/plain", "Admin panel is not bundled".getBytes(StandardCharsets.UTF_8));
             return;
@@ -725,9 +735,27 @@ public class SimpleHttpServer {
         }
     }
 
+    private byte[] readAdminAsset(String name) throws IOException {
+        byte[] cached = ADMIN_ASSET_CACHE.get(name);
+        if (cached != null) return cached;
+        byte[] bytes = readAsset(name);
+        if (bytes != null) ADMIN_ASSET_CACHE.putIfAbsent(name, bytes);
+        return bytes;
+    }
+
+    private byte[] readBundledWebsiteAsset(String name) throws IOException {
+        byte[] cached = WEBSITE_ASSET_CACHE.get(name);
+        if (cached != null) return cached;
+        byte[] bytes = readAsset(name);
+        if (bytes != null) WEBSITE_ASSET_CACHE.putIfAbsent(name, bytes);
+        return bytes;
+    }
+
     private void serveWebsite(OutputStream out) throws IOException {
         File site = ContentStore.getWebsiteFile(appContext);
-        byte[] bytes = site.exists() ? readFile(site) : ContentStore.DEFAULT_HTML.getBytes(StandardCharsets.UTF_8);
+        byte[] bytes = site.exists() ? readFile(site) : null;
+        if (bytes == null) bytes = readBundledWebsiteAsset("website/index.html");
+        if (bytes == null) bytes = ContentStore.DEFAULT_HTML.getBytes(StandardCharsets.UTF_8);
         writeResponse(out, 200, "text/html; charset=utf-8", bytes);
     }
 
@@ -745,11 +773,17 @@ public class SimpleHttpServer {
             name = path;
         }
         File file = ContentStore.resolveSafeWebsitePath(appContext, name);
-        if (file == null || !file.exists() || !file.isFile()) {
-            return false;
+        if (file == null) return false;
+        if (file.exists() && file.isFile()) {
+            byte[] bytes = readFile(file);
+            writeResponse(out, 200, guessMime(file.getName()), bytes);
+            return true;
         }
-        byte[] bytes = readFile(file);
-        writeResponse(out, 200, guessMime(file.getName()), bytes);
+        String bundled = name.startsWith("/") ? name.substring(1) : name;
+        if (bundled.isEmpty()) return false;
+        byte[] bytes = readBundledWebsiteAsset("website/" + bundled);
+        if (bytes == null) return false;
+        writeResponse(out, 200, guessMime(bundled), bytes);
         return true;
     }
 

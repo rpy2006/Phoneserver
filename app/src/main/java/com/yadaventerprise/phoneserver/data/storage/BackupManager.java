@@ -207,6 +207,13 @@ public final class BackupManager {
 
     // ---- read ----
 
+    public static int countAll(Context context) {
+        SQLiteDatabase db = SystemDatabase.get(context).getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM backups", null)) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
     public static List<Records.BackupRecord> list(Context context, String projectId) throws DataException {
         ProjectStore.require(context, projectId);
         List<Records.BackupRecord> result = new ArrayList<>();

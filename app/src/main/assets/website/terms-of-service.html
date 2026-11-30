@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhoneServer - Terms Of Service</title>
+    <link rel="stylesheet" href="claude-design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <div class="logo-mark">PS</div>
+                    <span>PhoneServer</span>
+                </a>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link">Home</a>
+                    <a href="guide.html" class="nav-link">Guide</a>
+                    <a href="docs.html" class="nav-link">Docs</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+    <main style="padding: var(--space-xl) 0;">
+        <div class="container" style="max-width: 900px;">
+
+  <div class="hp-wrap">
+    <span class="hp-eyebrow">Legal · Terms</span>
+    <h1 class="hp-h1">Terms of Service</h1>
+    <p class="hp-lead">
+      These terms govern installing and using PhoneServer and reading the documentation that ships
+      with it. They are written for a tool you run yourself, on hardware you control, on a network
+      you choose — not for a service we operate for you.
+    </p>
+    <div class="hp-meta">
+      <span><i aria-hidden="true"></i>Effective 23 October 2026</span>
+      <span>Version 1.1</span>
+      <span>Applies to: app + documentation site</span>
+    </div>
+
+    <div class="hp-toc">
+      <span class="cap">On this page</span>
+      <ol>
+        <li><a href="#acceptance">Acceptance</a></li>
+        <li><a href="#what">What PhoneServer is</a></li>
+        <li><a href="#licence">Licence and ownership</a></li>
+        <li><a href="#acceptable-use">Acceptable use</a></li>
+        <li><a href="#your-network">Your network, your responsibility</a></li>
+        <li><a href="#security">Security expectations</a></li>
+        <li><a href="#warranty">No warranty</a></li>
+        <li><a href="#liability">Limitation of liability</a></li>
+        <li><a href="#changes">Changes and termination</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </div>
+
+    <article class="hp-doc">
+
+      <h2 id="acceptance">1. Acceptance</h2>
+      <p>
+        By installing, opening or using PhoneServer, or by reading these documentation pages, you
+        accept these terms and the <a href="privacy-policy.html">privacy policy</a> and
+        <a href="cookies-policy.html">cookies policy</a> that form part of them. If you do not
+        accept, do not use the app and do not serve these pages on your network.
+      </p>
+
+      <h2 id="what">2. What PhoneServer is</h2>
+      <p>
+        PhoneServer turns an Android device into a local HTTP server (fixed port <code>8080</code>)
+        that serves files, a small website, custom JSON endpoints and a local SQL/file data platform
+        to other devices on the <strong>same trusted network</strong>. It also includes an optional
+        self-hosted <strong>Ad Network Manager</strong> on a separate port (<code>8090</code>) with
+        its own local database, accounts and dashboard. It is a self-hosting tool: you are the
+        operator, the administrator and the data controller.
+      </p>
+      <p class="hp-note">
+        <svg class="ico" aria-hidden="true"><use href="#n-shield"/></svg>
+        <span><b>It is not a cloud service.</b> There is no hosted account, no uptime commitment,
+        no support desk and no data processing on our side — we never receive your content or your
+        credentials. Ad-network accounts exist only on your device. Everything runs under your
+        control.</span>
+      </p>
+
+      <h2 id="licence">3. Licence and ownership</h2>
+      <ul>
+        <li><strong>Your data stays yours.</strong> You retain all rights to the files, databases, websites and models you serve or store. We claim no licence to them beyond what is technically necessary to run the app on your device.</li>
+        <li><strong>Licence to use the app.</strong> You receive a personal, worldwide, royalty-free, non-exclusive licence to install and run PhoneServer for personal or internal business purposes.</li>
+        <li><strong>Redistribution.</strong> Copying, resale, or distribution of the app — original or modified — is governed by the licence text that accompanies the distribution you received (source repository or APK). Where no such text is included, redistribution is not permitted without written permission.</li>
+        <li><strong>Third-party components.</strong> Bundled open-source libraries remain under their own licences; see the <a href="legal.html">legal notice</a>.</li>
+        <li><strong>Trademarks.</strong> The PhoneServer name and marks may not be used to imply endorsement or affiliation of your own product or service.</li>
+      </ul>
+
+      <h2 id="acceptable-use">4. Acceptable use</h2>
+      <p>You agree not to use PhoneServer to:</p>
+      <ul>
+        <li>break any law, or infringe another person's privacy, publicity, copyright or other rights;</li>
+        <li>serve malware, or content that is unlawful, exploitative or harmful to minors;</li>
+        <li>interfere with, probe or disrupt any network you do not own or have permission to test;</li>
+        <li>circumvent the access controls you were asked to configure, in order to gain access to another person's device or files;</li>
+        <li>represent the project, its documentation or its security posture as your own, or remove licence and attribution notices.</li>
+        <li>publish ads that are deceptive, unlawful, or for products or services you are not allowed to advertise;</li>
+        <li>manipulate impressions, clicks, viewability or billing, or use the ad server to send unsolicited traffic to a third party;</li>
+        <li>run the ad network without the notices, consents and disclosures that your jurisdiction and the hosting site require.</li>
+      </ul>
+
+      <h2 id="your-network">5. Your network, your responsibility</h2>
+      <p>
+        PhoneServer is built for a trusted LAN. You are responsible for the network you run it on,
+        for who is allowed onto that network, and for anything you share through the server —
+        including files you would not want an unauthenticated guest to download.
+      </p>
+      <ul>
+        <li>The server speaks <strong>plain HTTP without TLS</strong>. Traffic can be read by anyone able to observe the local network.</li>
+        <li>The optional password is a shared credential, not per-user identity; anyone who has it gets the access it gates.</li>
+        <li>Exposing port 8080 or the optional ad port 8090 to the public internet — by port-forwarding, DMZ or tunnel — is outside the supported configuration and is done entirely at your own risk.</li>
+        <li>If you enable the ad network, you are responsible for the advertisers, campaigns, creative content, targeting, billing and payouts you operate, and for complying with advertising, consumer-protection and privacy law in your jurisdiction.</li>
+      </ul>
+      <p>
+        The recommended setup lives in the <a href="guide.html#hardening">hardening checklist</a>
+        of the production guide; the analysis of controls and gaps is in the
+        <a href="docs.html#security">security model</a>.
+      </p>
+
+      <h2 id="security">6. Security expectations</h2>
+      <p>
+        You are responsible for choosing a strong access password, for keeping the app updated, for
+        granting only the Android permissions you intend, and for storing the backup archives the
+        app exports. For the optional ad network, that includes the first-admin setup code, role
+        assignment, campaign/site approval and the integrity of the local billing ledger. Known
+        limitations — including plaintext credential storage and the absence of TLS — are documented
+        rather than hidden; read them before treating the device as a production host.
+      </p>
+
+      <h2 id="warranty">7. No warranty</h2>
+      <p>
+        PhoneServer and all documentation are provided <strong>"as is" and "as available"</strong>,
+        without warranties of any kind, express or implied, including merchantability, fitness for a
+        particular purpose, non-infringement, accuracy of documentation, or that the app will be
+        uninterrupted, secure or error-free. You run it at your own risk, on hardware you own.
+      </p>
+
+      <h2 id="liability">8. Limitation of liability</h2>
+      <p>
+        To the maximum extent permitted by law, neither the publisher nor any contributor is liable
+        for any indirect, incidental, special, consequential or punitive damages, or any loss of
+        data, profits, goodwill or device functionality, arising out of or related to your use of
+        the app or the documentation — even if advised of the possibility. Where liability cannot be
+        excluded, it is limited to the amount you paid for the app (zero, for the free distribution).
+      </p>
+
+      <h2 id="changes">9. Changes and termination</h2>
+      <p>
+        These terms may be revised with a new version number and effective date, published with the
+        release and the documentation; using the app after a revision means you accept it. You may
+        terminate at any time by uninstalling the app and ceasing to use the pages. Sections that
+        by their nature should survive (ownership, no warranty, liability, governing expectations)
+        survive termination.
+      </p>
+
+      <h2 id="contact">10. Contact</h2>
+      <p>
+        Questions about these terms go through the repository issue tracker or the distribution
+        channel you received PhoneServer from. Publisher identification and attributions are in the
+        <a href="legal.html">legal notice</a>; how we handle data is in the
+        <a href="privacy-policy.html">privacy policy</a>.
+      </p>
+
+    </article>
+  </div>
+
+        </div>
+    </main>
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <a href="index.html" class="footer-logo">
+                        <div class="footer-logo-mark">PS</div>
+                        <span>PhoneServer</span>
+                    </a>
+                    <p class="footer-desc">Turn any Android phone into a local server.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Documentation</h4>
+                    <ul class="footer-links">
+                        <li><a href="guide.html">Guide</a></li>
+                        <li><a href="docs.html">Docs</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="privacy-policy.html">Privacy</a></li>
+                        <li><a href="terms-of-service.html">Terms</a></li>
+                        <li><a href="cookies-policy.html">Cookies</a></li>
+                        <li><a href="legal.html">Legal</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 PhoneServer</p>
+            </div>
+        </div>
+    </footer>
+    <script src="site.js"></script>
+</body>
+</html>

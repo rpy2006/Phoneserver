@@ -18,7 +18,7 @@ public class AdminPolicyTest {
     @Test
     public void catalogContainsEveryRequestedRouteOnce() {
         List<AdminCatalog.Route> routes = AdminCatalog.all();
-        assertEquals(17, routes.size());
+        assertEquals(18, routes.size());
         Set<String> paths = new HashSet<>();
         for (AdminCatalog.Route route : routes) {
             assertTrue("duplicate route " + route.path, paths.add(route.path));
@@ -29,6 +29,7 @@ public class AdminPolicyTest {
         }
         assertEquals(routes.get(0).path, AdminCatalog.forPath("/admin/").path);
         assertEquals("/admin/users", AdminCatalog.forPath("/admin/users/").path);
+        assertEquals("/admin/website", AdminCatalog.forPath("/admin/website/").path);
         assertEquals(null, AdminCatalog.forPath("/admin/not-a-page"));
     }
 

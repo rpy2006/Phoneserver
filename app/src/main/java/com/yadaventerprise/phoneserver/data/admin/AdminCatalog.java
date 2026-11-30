@@ -53,11 +53,13 @@ public final class AdminCatalog {
     static {
         List<Route> routes = new ArrayList<>();
         routes.add(new Route("/admin", "Dashboard", "Overview", TokenPolicy.DASHBOARD_READ,
-                "/api/v1/admin/overview", true, "Live device, storage, reliability and security summary."));
+                "/api/v1/admin/bootstrap", true, "Live device, storage, reliability and security summary."));
         routes.add(new Route("/admin/server", "Server", "Operations", TokenPolicy.SYSTEM_READ,
                 "/api/v1/system/monitor", true, "Server control and live monitoring."));
         routes.add(new Route("/admin/files", "File Manager", "Operations", TokenPolicy.FILES_READ,
                 "/api/v1/projects", true, "Project files and shared storage browsing."));
+        routes.add(new Route("/admin/website", "Website", "Content", TokenPolicy.FILES_READ,
+                "/api/v1/admin/website", true, "Manage the site served at / on this device."));
         routes.add(new Route("/admin/sharing", "Sharing", "Operations", TokenPolicy.SHARING_READ,
                 "/api/v1/admin/sharing", true, "Share links, access logs and sharing settings."));
         routes.add(new Route("/admin/api", "API Explorer", "Developer", TokenPolicy.DEVELOPER_READ,

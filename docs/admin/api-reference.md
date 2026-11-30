@@ -19,6 +19,13 @@ All paths below are relative to `/api/v1`. Except where noted, requests require 
 | `POST` | `/admin/auth/logout` | Revokes session and clears cookies |
 | `GET` | `/admin/session` | Current user, role, permissions and expiry |
 | `GET` | `/admin/routes` | Permitted routes plus full route catalog |
+| `GET` | `/admin/bootstrap` | Single initial-load response: session, routes and dashboard data |
+| `GET` | `/admin/dashboard` | Dashboard refresh data in one request |
+| `GET` | `/admin/website` | List files in the on-device website folder |
+| `POST` | `/admin/website` | Create or replace a file (`name`, `content`) |
+| `POST` | `/admin/website/import` | Import all bundled website files into on-device storage |
+| `GET` | `/admin/website/file?name=...` | Read a text file for editing |
+| `DELETE` | `/admin/website/file?name=...` | Delete a website file |
 | `GET` | `/admin/overview` | Live dashboard summary |
 
 ## Users, roles, sessions and audit

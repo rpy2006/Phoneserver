@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Production Guide - PhoneServer</title>
+    <meta name="description" content="PhoneServer production guide and operator tutorial">
+    <link rel="stylesheet" href="claude-design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <div class="logo-mark">PS</div>
+                    <span>PhoneServer</span>
+                </a>
+                <nav class="nav">
+                    <a href="index.html" class="nav-link">Home</a>
+                    <a href="guide.html" class="nav-link active">Guide</a>
+                    <a href="docs.html" class="nav-link">Docs</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero" style="padding: 60px 0;">
+        <div class="container">
+            <h1 style="font-size: 42px;">Production Guide</h1>
+            <p class="hero-subtitle" style="font-size: 18px;">Operator tutorial for setting up and running PhoneServer</p>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container" style="max-width: 900px;">
+            <h2 style="margin-top: 0;">Getting Started</h2>
+
+            <h3>1. Installation</h3>
+            <ol>
+                <li>Download the PhoneServer APK</li>
+                <li>Install on your Android device (enable installation from unknown sources if needed)</li>
+                <li>Launch the app</li>
+            </ol>
+
+            <h3>2. First Setup</h3>
+            <ol>
+                <li>Open the app and go to Settings</li>
+                <li>Set an admin password for server access</li>
+                <li>Grant necessary permissions (storage access)</li>
+            </ol>
+
+            <h3>3. Start the Server</h3>
+            <ol>
+                <li>Go to the Home tab</li>
+                <li>Tap "Start Server"</li>
+                <li>Note the IP address shown (e.g., <code>192.168.1.100:8080</code>)</li>
+            </ol>
+
+            <h3>4. Connect and Use</h3>
+            <ol>
+                <li>Open a browser on any device on the same Wi-Fi network</li>
+                <li>Navigate to the IP address shown in the app</li>
+                <li>Enter your password when prompted</li>
+                <li>Browse, upload, and download files</li>
+            </ol>
+
+            <div class="info-box">
+                <strong>Tip:</strong> The server only works on your local network. Both devices must be connected to the same Wi-Fi.
+            </div>
+
+            <h2>Advanced Features</h2>
+
+            <h3>Website Hosting</h3>
+            <p>Create websites using the Website tab in the app. Upload HTML, CSS, JS files and access them via your server.</p>
+
+            <h3>On-Device AI Chat</h3>
+            <p>Download GGUF model files and use the Chat feature for local AI conversations without internet.</p>
+
+            <h3>Ad Network Manager (Optional)</h3>
+            <p>Enable the ad network from Settings → Ad Network to run your own self-hosted ad server on port 8090.</p>
+            <div class="warning-box">
+                <strong>Note:</strong> The ad network runs on a separate port and is completely optional. It does not affect the main file server.
+            </div>
+
+            <h2>Hardening & Security</h2>
+            <ul>
+                <li>Use a strong admin password</li>
+                <li>Only use on trusted local networks</li>
+                <li>Keep the app updated</li>
+                <li>Stop the server when not in use</li>
+                <li>The ad network on port 8090 has no TLS - keep it on trusted LAN only</li>
+            </ul>
+
+            <div class="btn-group" style="margin-top: var(--space-xl); justify-content: flex-start;">
+                <a href="docs.html" class="btn btn-primary">Read Full Documentation</a>
+                <a href="API.md" class="btn btn-secondary">API Reference</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <a href="index.html" class="footer-logo">
+                        <div class="footer-logo-mark">PS</div>
+                        <span>PhoneServer</span>
+                    </a>
+                    <p class="footer-desc">Turn any Android phone into a local server.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Documentation</h4>
+                    <ul class="footer-links">
+                        <li><a href="guide.html">Guide</a></li>
+                        <li><a href="docs.html">Docs</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="privacy-policy.html">Privacy</a></li>
+                        <li><a href="terms-of-service.html">Terms</a></li>
+                        <li><a href="cookies-policy.html">Cookies</a></li>
+                        <li><a href="legal.html">Legal</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 PhoneServer</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="site.js"></script>
+</body>
+</html>

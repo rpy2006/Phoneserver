@@ -18,6 +18,7 @@ import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUserStore;
+import com.yadaventerprise.phoneserver.data.reliability.ReliabilityStatus;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
 import com.yadaventerprise.phoneserver.data.security.IpBlockStore;
 import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
@@ -37,9 +38,14 @@ import com.yadaventerprise.phoneserver.data.system.DiagnosticsCenter;
 import com.yadaventerprise.phoneserver.data.tokens.TokenStore;
 import com.yadaventerprise.phoneserver.security.TokenUtil;
 import com.yadaventerprise.phoneserver.service.ServerService;
+import android.content.res.AssetManager;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -97,6 +103,16 @@ public final class AdminApi {
                 DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.DASHBOARD_READ);
                 DataApi.sendJson(context, req, out, 200, overview(context));
                 return;
+            case "bootstrap":
+                DataApi.requireMethod(method, "GET");
+                DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.DASHBOARD_READ);
+                DataApi.sendJson(context, req, out, 200, bootstrap(context, auth));
+                return;
+            case "dashboard":
+                DataApi.requireMethod(method, "GET");
+                DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.DASHBOARD_READ);
+                DataApi.sendJson(context, req, out, 200, dashboardData(context, auth));
+                return;
             case "users":
                 handleUsers(context, req, out, auth, method, parts);
                 return;
@@ -126,6 +142,9 @@ public final class AdminApi {
                 DataApi.requireMethod(method, "GET");
                 DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.BACKUPS_READ);
                 DataApi.sendJson(context, req, out, 200, backups(context));
+                return;
+            case "website":
+                handleWebsite(context, req, out, auth, method, parts);
                 return;
             case "ads":
                 DataApi.requireMethod(method, "GET");
@@ -259,14 +278,75 @@ public final class AdminApi {
         return result;
     }
 
+    private static JSONObject bootstrap(Context context, DataApi.Auth auth) throws Exception {
+        JSONObject routeData = routes(auth);
+        JSONObject json = new JSONObject();
+        json.put("session", AdminAccess.sessionJson(auth.adminSession, auth.adminUser));
+        json.put("routes", routeData.opt("routes"));
+        json.put("all", routeData.opt("all"));
+        // Dashboard data is best effort. A slow or failing diagnostic must never
+        // prevent the authenticated console shell and navigation from rendering.
+        try {
+            JSONObject dashboard = dashboardData(context, auth);
+            json.put("overview", dashboard.opt("overview"));
+            json.put("monitor", dashboard.opt("monitor"));
+            json.put("reliability", dashboard.opt("reliability"));
+            if (dashboard.has("dashboardError")) json.put("dashboardError", dashboard.opt("dashboardError"));
+            if (dashboard.has("overviewError")) json.put("overviewError", dashboard.opt("overviewError"));
+        } catch (Exception ignored) {
+            json.put("overview", JSONObject.NULL);
+            json.put("monitor", JSONObject.NULL);
+            json.put("reliability", JSONObject.NULL);
+            json.put("dashboardError", "dashboard data is temporarily unavailable");
+        }
+        return json;
+    }
+
+    private static JSONObject dashboardData(Context context, DataApi.Auth auth) throws Exception {
+        JSONObject json = new JSONObject();
+        ReliabilityStatus reliability = null;
+        try {
+            reliability = DiagnosticsCenter.collectStatus(context);
+        } catch (Exception ignored) {
+            json.put("reliabilityError", "reliability data is temporarily unavailable");
+        }
+        try {
+            json.put("overview", overview(context, reliability));
+        } catch (Exception ignored) {
+            json.put("overview", JSONObject.NULL);
+            json.put("overviewError", "overview data is temporarily unavailable");
+        }
+        try {
+            json.put("reliability", reliability == null ? JSONObject.NULL : reliability.toJson());
+        } catch (Exception ignored) {
+            json.put("reliability", JSONObject.NULL);
+            json.put("reliabilityError", "reliability data is temporarily unavailable");
+        }
+        try {
+            json.put("monitor", AdminAccess.hasPermission(auth.adminUser,
+                    com.yadaventerprise.phoneserver.data.security.TokenPolicy.SYSTEM_READ)
+                    ? SystemApi.monitor(context) : JSONObject.NULL);
+        } catch (Exception ignored) {
+            json.put("monitor", JSONObject.NULL);
+            json.put("monitorError", "monitor data is temporarily unavailable");
+        }
+        return json;
+    }
+
     private static JSONObject overview(Context context) throws Exception {
+        return overview(context, null);
+    }
+
+    private static JSONObject overview(Context context, ReliabilityStatus precomputed) throws Exception {
+        ReliabilityStatus health = precomputed != null
+                ? precomputed : DiagnosticsCenter.collectStatus(context);
         JSONObject json = new JSONObject();
         json.put("generatedAt", System.currentTimeMillis());
         json.put("serverRunning", ServerService.isServerRunning());
         json.put("httpsRunning", ServerService.isHttpsRunning());
         long uptime = ServerService.getUptimeMillis();
         json.put("uptimeMillis", uptime < 0 ? 0 : uptime);
-        json.put("reliability", DiagnosticsCenter.collectStatus(context).toJson());
+        json.put("reliability", health.toJson());
         ProjectStore.GlobalStats stats = ProjectStore.globalStats(context);
         JSONObject content = new JSONObject();
         content.put("projects", stats.projectCount);
@@ -282,16 +362,162 @@ public final class AdminApi {
         json.put("extensions", ExtensionStore.get(context).list().size());
         json.put("routeCount", AdminCatalog.all().size());
         try {
-            json.put("backups", BackupManager.list(context, null).size());
+            json.put("backups", BackupManager.countAll(context));
         } catch (Exception ignored) {
             json.put("backups", 0);
         }
         SecurityEventStore.Query query = new SecurityEventStore.Query();
         query.limit = 200;
-        json.put("securityEventsLastHour", SecurityEventStore.get(context).countSince(
-                System.currentTimeMillis() - 60L * 60L * 1000L));
+        json.put("securityEventsLastHour", health.securityEventsLastHour);
         json.put("recentSecurityEvents", securityEvents(context, query));
         return json;
+    }
+
+    private static void handleWebsite(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                      DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.FILES_READ);
+                DataApi.sendJson(context, req, out, 200, DataApi.wrap("files", websiteFiles(context)));
+                return;
+            }
+            DataApi.requireMethod(method, "POST");
+            DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.FILES_WRITE);
+            JSONObject body = DataApi.readJson(req);
+            String name = body.optString("name", "");
+            String content = body.optString("content", "");
+            File target = ContentStore.resolveSafeWebsitePath(context, name);
+            if (target == null || target.isDirectory()) throw new DataException("invalid website file name", 400);
+            File parent = target.getParentFile();
+            if (parent != null) parent.mkdirs();
+            try (OutputStream stream = new FileOutputStream(target, false)) {
+                stream.write(content.getBytes(StandardCharsets.UTF_8));
+            }
+            AdminAccess.audit(context, req, AdminAudit.FILE_CHANGED, name, "website file saved", true);
+            JSONObject result = new JSONObject();
+            result.put("name", name);
+            result.put("size", target.length());
+            DataApi.sendJson(context, req, out, 200, result);
+            return;
+        }
+        if (parts.size() == 3 && "import".equals(parts.get(2))) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.FILES_WRITE);
+            int count = importBundledWebsite(context);
+            AdminAccess.audit(context, req, AdminAudit.FILE_CHANGED, "website",
+                    "imported " + count + " bundled website files", true);
+            JSONObject result = new JSONObject();
+            result.put("imported", count);
+            DataApi.sendJson(context, req, out, 200, result);
+            return;
+        }
+        if (parts.size() == 3 && "file".equals(parts.get(2))) {
+            String name = req.query.get("name");
+            File target = name == null ? null : ContentStore.resolveSafeWebsitePath(context, name);
+            if (target == null || !target.isFile()) throw DataException.notFound("website file");
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.FILES_READ);
+                JSONObject result = new JSONObject();
+                result.put("name", name);
+                result.put("content", new String(readSmallFile(target), StandardCharsets.UTF_8));
+                DataApi.sendJson(context, req, out, 200, result);
+                return;
+            }
+            DataApi.requireMethod(method, "DELETE");
+            DataApi.requirePermission(auth, com.yadaventerprise.phoneserver.data.security.TokenPolicy.FILES_WRITE);
+            if (!target.delete()) throw new DataException("could not delete website file", 500);
+            AdminAccess.audit(context, req, AdminAudit.FILE_CHANGED, name, "website file deleted", true);
+            DataApi.sendJson(context, req, out, 200, DataApi.ok());
+            return;
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static JSONArray websiteFiles(Context context) {
+        JSONArray result = new JSONArray();
+        File root = ContentStore.getWebsiteDir(context);
+        collectWebsiteFiles(root, root, result);
+        return result;
+    }
+
+    private static void collectWebsiteFiles(File root, File dir, JSONArray result) {
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        Arrays.sort(children, (a, b) -> a.getName().compareTo(b.getName()));
+        for (File file : children) {
+            if (file.isDirectory()) { collectWebsiteFiles(root, file, result); continue; }
+            try {
+                String relative = root.toURI().relativize(file.toURI()).getPath();
+                JSONObject item = new JSONObject();
+                item.put("name", relative);
+                item.put("size", file.length());
+                item.put("modified", file.lastModified());
+                result.put(item);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static byte[] readSmallFile(File file) throws Exception {
+        if (file.length() > 4L * 1024L * 1024L) {
+            throw new DataException("website file is too large to edit in the browser", 413);
+        }
+        try (InputStream in = new java.io.FileInputStream(file);
+             java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream()) {
+            byte[] chunk = new byte[16384];
+            int read;
+            while ((read = in.read(chunk)) != -1) buffer.write(chunk, 0, read);
+            return buffer.toByteArray();
+        }
+    }
+
+    /** Copies missing bundled site files into authoritative on-device storage on first start. */
+    static int seedBundledWebsite(Context context) throws Exception {
+        File root = ContentStore.getWebsiteDir(context);
+        File[] existing = root.listFiles();
+        if (existing != null && existing.length > 0) return 0;
+        return copyBundledWebsite(context, false);
+    }
+
+    private static int importBundledWebsite(Context context) throws Exception {
+        return copyBundledWebsite(context, true);
+    }
+
+    private static int copyBundledWebsite(Context context, boolean overwrite) throws Exception {
+        AssetManager assets = context.getAssets();
+        String[] top = assets.list("website");
+        if (top == null) return 0;
+        int count = 0;
+        for (String name : top) {
+            count += copyWebsiteAsset(context, assets, "website/" + name, name, overwrite);
+        }
+        return count;
+    }
+
+    private static int copyWebsiteAsset(Context context, AssetManager assets, String assetPath,
+                                        String relative, boolean overwrite) throws Exception {
+        String[] children = assets.list(assetPath);
+        if (children != null && children.length > 0) {
+            int count = 0;
+            for (String child : children) {
+                count += copyWebsiteAsset(context, assets, assetPath + "/" + child,
+                        relative + "/" + child, overwrite);
+            }
+            return count;
+        }
+        File target = ContentStore.resolveSafeWebsitePath(context, relative);
+        if (target == null || target.isDirectory()) {
+            throw new DataException("invalid bundled website file", 400);
+        }
+        if (target.exists() && !overwrite) return 0;
+        File parent = target.getParentFile();
+        if (parent != null) parent.mkdirs();
+        try (InputStream in = assets.open(assetPath); OutputStream out = new FileOutputStream(target, false)) {
+            byte[] chunk = new byte[16384];
+            int read;
+            while ((read = in.read(chunk)) != -1) out.write(chunk, 0, read);
+        }
+        return 1;
     }
 
     private static void handleUsers(Context context, SimpleHttpServer.Request req, OutputStream out,

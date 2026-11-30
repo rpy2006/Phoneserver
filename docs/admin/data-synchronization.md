@@ -20,6 +20,8 @@ PhoneServer has one authoritative data owner: the Android app and its on-device 
 
 The console does not cache writable collections in `localStorage`, does not create background database files and does not merge divergent copies of records.
 
+The public website follows the same rule. Its files live in the app's `website/` folder, which is also used by the in-app **Edit Website** screen. The admin Website page edits and imports that folder; bundled site assets are only a first-run template/fallback and never become a competing copy of live data.
+
 ## Refresh behavior
 
 The backend has no admin WebSocket or Server-Sent Events transport. The console therefore refreshes dashboard, server, security and activity views every 30 seconds while the page is visible, and offers manual refresh buttons. Navigating to a page fetches fresh data.
