@@ -37,9 +37,9 @@
         app:headerLayout="@layout/nav_drawer_header"
         app:itemIconTint="@color/nav_drawer_item_tint"
         app:itemTextColor="@color/nav_drawer_item_tint"
-        app:itemHorizontalPadding="20dp"
-        app:itemIconPadding="20dp"
-        app:itemVerticalPadding="4dp"
+        app:itemHorizontalPadding="18dp"
+        app:itemIconPadding="18dp"
+        app:itemVerticalPadding="2dp"
         app:menu="@menu/nav_drawer_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

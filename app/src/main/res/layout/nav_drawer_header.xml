@@ -1,47 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="@color/home_surface"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
-    android:paddingTop="26dp"
-    android:paddingBottom="18dp">
-
-    <FrameLayout
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_home_icon_circle">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_server_stack" />
-    </FrameLayout>
+    android:paddingStart="16dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="18dp"
+    android:paddingBottom="12dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
         android:text="PhoneServer"
         android:textColor="@color/home_text_primary"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:textStyle="bold" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_drawer_search"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="Search menu"
+            android:src="@drawable/ic_search"
+            app:tint="@color/home_text_secondary" />
+
+        <EditText
+            android:id="@+id/drawer_search_input"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="Search menu"
+            android:imeOptions="actionSearch"
+            android:inputType="textFilter"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:textColor="@color/home_text_primary"
+            android:textColorHint="@color/home_text_secondary"
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/drawer_search_clear"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Clear menu search"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close_small"
+            android:visibility="gone"
+            app:tint="@color/home_text_secondary" />
+
+    </LinearLayout>
+
     <TextView
+        android:id="@+id/drawer_search_status"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Local server &amp; remote tools"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="6dp"
         android:textColor="@color/home_text_secondary"
-        android:textSize="13sp" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="18dp"
-        android:background="@color/home_divider" />
+        android:textSize="12sp"
+        android:visibility="gone" />
 
 </LinearLayout>

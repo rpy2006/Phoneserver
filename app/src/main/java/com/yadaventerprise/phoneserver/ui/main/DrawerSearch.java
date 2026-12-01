@@ -1,0 +1,57 @@
+package com.yadaventerprise.phoneserver.ui.main;
+
+import com.yadaventerprise.phoneserver.R;
+
+import java.util.Locale;
+
+/**
+ * Search helpers for the main navigation drawer.
+ *
+ * <p>Kept separate from {@link MainActivity} so the matching rules can be
+ * verified without booting the Android UI.</p>
+ */
+final class DrawerSearch {
+
+    private DrawerSearch() {
+    }
+
+    static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.US);
+    }
+
+    static boolean matches(String query, CharSequence title, String aliases) {
+        String needle = normalize(query);
+        if (needle.isEmpty()) return true;
+
+        String haystack = normalize(title == null ? "" : title.toString()) + " " + normalize(aliases);
+        for (String token : needle.split("\\s+")) {
+            if (!haystack.contains(token)) return false;
+        }
+        return true;
+    }
+
+    static String aliasesFor(int itemId) {
+        if (itemId == R.id.nav_drawer_home) return "start overview main";
+        if (itemId == R.id.nav_drawer_dashboard) return "overview stats status";
+        if (itemId == R.id.nav_drawer_qr) return "qr access scanner scan camera";
+        if (itemId == R.id.nav_drawer_chat) return "ai chat conversation assistant";
+        if (itemId == R.id.nav_drawer_ai) return "ai assistant bot";
+        if (itemId == R.id.nav_drawer_settings) return "server settings preferences config";
+        if (itemId == R.id.nav_drawer_security) return "security center protection shield";
+        if (itemId == R.id.nav_drawer_system) return "system management logs device";
+        if (itemId == R.id.nav_drawer_developer) return "developer platform extensions code";
+        if (itemId == R.id.nav_drawer_remote) return "remote management control devices";
+        if (itemId == R.id.nav_drawer_files) return "files file manager storage browse";
+        if (itemId == R.id.nav_drawer_sharing) return "file sharing links share";
+        if (itemId == R.id.nav_drawer_servers) return "remote servers connections hosts";
+        if (itemId == R.id.nav_drawer_projects) return "projects database storage";
+        if (itemId == R.id.nav_drawer_api) return "api endpoints editor http routes";
+        if (itemId == R.id.nav_drawer_api_docs) return "api docs documentation openapi swagger";
+        if (itemId == R.id.nav_drawer_website) return "website editor site pages web";
+        if (itemId == R.id.nav_drawer_ads) return "ad network ads monetization";
+        if (itemId == R.id.nav_drawer_mail) return "mail email inbox";
+        if (itemId == R.id.nav_drawer_dev_docs) return "developer docs documentation guide";
+        if (itemId == R.id.nav_drawer_account) return "account settings profile user";
+        return "";
+    }
+}

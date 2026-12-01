@@ -1,8 +1,19 @@
 package com.yadaventerprise.phoneserver.ui.main;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
@@ -38,6 +49,11 @@ public class MainActivity extends AppCompatActivity {
     private BottomNavigationView bottomNav;
     private DrawerLayout drawerLayout;
     private NavigationView navDrawer;
+    private EditText drawerSearchInput;
+    private ImageButton drawerSearchClear;
+    private TextView drawerSearchStatus;
+    private Menu drawerMenu;
+    private MenuItem firstVisibleDrawerItem;
     private ChatFragment chatFragment;
     private int currentPage = MainPagerAdapter.PAGE_HOME;
     private boolean suppressNavCallback = false;
@@ -54,6 +70,11 @@ public class MainActivity extends AppCompatActivity {
         bottomNav = findViewById(R.id.bottom_nav);
         drawerLayout = findViewById(R.id.drawer_layout);
         navDrawer = findViewById(R.id.nav_drawer);
+        View drawerHeader = navDrawer.getHeaderView(0);
+        drawerSearchInput = drawerHeader.findViewById(R.id.drawer_search_input);
+        drawerSearchClear = drawerHeader.findViewById(R.id.drawer_search_clear);
+        drawerSearchStatus = drawerHeader.findViewById(R.id.drawer_search_status);
+        drawerMenu = navDrawer.getMenu();
         StartupTrace.write(this, "MainActivity.onCreate:views");
 
         StartupTrace.write(this, "MainActivity.onCreate:restoreStart");
@@ -74,19 +95,8 @@ public class MainActivity extends AppCompatActivity {
         StartupTrace.write(this, "MainActivity.onCreate:bottomListenerSet");
 
         StartupTrace.write(this, "MainActivity.onCreate:drawerListenerStart");
-        navDrawer.setNavigationItemSelectedListener(item -> {
-            int id = item.getItemId();
-            int page = drawerNavIdToPage(id);
-            if (page >= 0) {
-                showPage(page);
-                item.setChecked(true);
-            } else {
-                Intent intent = drawerNavIdToIntent(id);
-                if (intent != null) startActivity(intent);
-            }
-            drawerLayout.closeDrawer(GravityCompat.START);
-            return true;
-        });
+        navDrawer.setNavigationItemSelectedListener(this::handleDrawerSelection);
+        bindDrawerSearch();
         StartupTrace.write(this, "MainActivity.onCreate:drawerListenerSet");
         StartupTrace.write(this, "MainActivity.onCreate:listeners");
 
@@ -99,6 +109,101 @@ public class MainActivity extends AppCompatActivity {
         showPage(restoredPage);
         initialPageSelection = false;
         StartupTrace.write(this, "MainActivity.onCreate:done");
+    }
+
+    private void bindDrawerSearch() {
+        if (drawerSearchInput == null) return;
+
+        drawerSearchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                applyDrawerSearch();
+            }
+        });
+        drawerSearchInput.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_SEARCH && actionId != EditorInfo.IME_ACTION_DONE) {
+                return false;
+            }
+            if (firstVisibleDrawerItem != null) handleDrawerSelection(firstVisibleDrawerItem);
+            return true;
+        });
+        drawerSearchClear.setOnClickListener(view -> {
+            drawerSearchInput.setText("");
+            drawerSearchInput.requestFocus();
+        });
+        drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerClosed(View drawerView) {
+                hideKeyboard(drawerSearchInput);
+                clearDrawerSearch();
+            }
+        });
+        applyDrawerSearch();
+    }
+
+    private void applyDrawerSearch() {
+        if (drawerMenu == null || drawerSearchInput == null) return;
+
+        String query = drawerSearchInput.getText().toString();
+        boolean searching = !DrawerSearch.normalize(query).isEmpty();
+        int visible = 0;
+        firstVisibleDrawerItem = null;
+
+        for (int index = 0; index < drawerMenu.size(); index++) {
+            MenuItem item = drawerMenu.getItem(index);
+            boolean match = DrawerSearch.matches(
+                    query, item.getTitle(), DrawerSearch.aliasesFor(item.getItemId()));
+            item.setVisible(match);
+            if (match) {
+                visible++;
+                if (firstVisibleDrawerItem == null) firstVisibleDrawerItem = item;
+            }
+        }
+
+        drawerSearchClear.setVisibility(searching ? View.VISIBLE : View.GONE);
+        drawerSearchStatus.setVisibility(searching ? View.VISIBLE : View.GONE);
+        drawerSearchStatus.setText(visible == 0
+                ? "No menu matches"
+                : visible + " result" + (visible == 1 ? "" : "s"));
+    }
+
+    private void clearDrawerSearch() {
+        if (drawerSearchInput != null && drawerSearchInput.length() > 0) {
+            drawerSearchInput.setText("");
+        }
+    }
+
+    private boolean handleDrawerSelection(MenuItem item) {
+        if (item == null) return true;
+
+        int id = item.getItemId();
+        int page = drawerNavIdToPage(id);
+        if (page >= 0) {
+            showPage(page);
+            item.setChecked(true);
+        } else {
+            Intent intent = drawerNavIdToIntent(id);
+            if (intent != null) startActivity(intent);
+        }
+        hideKeyboard(drawerSearchInput);
+        clearDrawerSearch();
+        drawerLayout.closeDrawer(GravityCompat.START);
+        return true;
+    }
+
+    private void hideKeyboard(View view) {
+        if (view == null) return;
+        InputMethodManager manager =
+                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (manager != null) manager.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
     private void showPage(int page) {
