@@ -26,8 +26,6 @@ CA-signed certificate is configured.
 | Public website / `/status` | None |
 | File API / WebDAV | `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>` |
 | `/api/v1` data/storage | Access password or bearer token with the required permission/scope |
-| `/admin` HTML and assets | Admin session cookie after `POST /api/v1/admin/auth/login` |
-| `/api/v1/admin/*` | Admin session cookie plus `X-CSRF-Token` on unsafe methods |
 | `/api/pair` | Pairing code in the JSON body |
 | `/s/<token>` share links | Unpredictable token, plus optional per-link password |
 | Custom `/api/<name>` | Remote access enabled plus `X-Auth-Password`, `?pw=`, HTTP Basic, or a bearer token with `files.read`; write methods also require `files.write` |
@@ -98,7 +96,7 @@ upload limit. `LOCK`, `UNLOCK` and `PROPPATCH` return `405`.
 ## Expiring share links (`/s/`)
 
 Share links can be managed from the in-app **File Sharing** screen or through
-the authenticated `/api/v1/admin/sharing` endpoints.
+the authenticated sharing endpoints.
 
 A share URL is `/s/<token>`, where `<token>` is `pss_` followed by 64 lowercase
 hex characters. The server stores only the SHA-256 hash of the token and returns
@@ -133,10 +131,6 @@ HTML/SVG files are never rendered inline. When HTTPS is off, pages display an
 explicit “not encrypted” warning and never claim the connection is secure.
 
 ## Admin console
-
-`GET /admin` serves the bundled admin single-page app. Direct nested admin routes are supported; unauthenticated requests redirect to `/admin/login`. Assets are served from `/admin/assets/*` with a strict same-origin content security policy.
-
-The console uses `/api/v1/admin/*` endpoints for login, session metadata, route discovery, overview, users, roles, sessions, audit, settings, sharing, security, backups, ads, mail and extensions. See [Admin Panel overview](../admin/overview.md) and [Admin API reference](../admin/api-reference.md).
 
 ## `/api/v1` data and storage API
 
@@ -285,7 +279,6 @@ Credentials are never advertised via `Access-Control-Allow-Credentials`.
 
 ### 1.6 Admin console sessions
 
-The `/api/v1/admin/*` family authenticates with the `ps_admin_session` cookie created by `POST /api/v1/admin/auth/login`. Unsafe methods must send the `ps_admin_csrf` cookie value in `X-CSRF-Token`. Bearer tokens remain valid for the rest of `/api/v1`; admin sessions are mapped to a scoped token policy derived from the signed-in admin user. See [Admin authentication](../admin/authentication.md) and the [Admin API reference](../admin/api-reference.md).
 
 ---
 

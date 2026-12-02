@@ -2,10 +2,6 @@ package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
 import android.util.Log;
-import com.yadaventerprise.phoneserver.data.admin.AdminAccess;
-import com.yadaventerprise.phoneserver.data.admin.AdminCatalog;
-import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
-import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.security.AccessLogEntry;
 import com.yadaventerprise.phoneserver.data.security.AccessLogStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
@@ -125,11 +121,6 @@ public class SimpleHttpServer {
                     ? new ServerSocket(port)
                     : sslContext.getServerSocketFactory().createServerSocket(port);
             running = true;
-            try {
-                AdminApi.seedBundledWebsite(appContext);
-            } catch (Exception e) {
-                Log.w(TAG, "Could not seed bundled website", e);
-            }
             acceptThread = new Thread(this::acceptLoop, "PhoneServer-Accept");
             acceptThread.start();
             Log.i(TAG, "Server started on port " + port);
@@ -569,11 +560,6 @@ public class SimpleHttpServer {
             return;
         }
 
-        if (path.equals("/admin") || path.startsWith("/admin/")) {
-            serveAdmin(req, out, path);
-            return;
-        }
-
         if (WebDavHandler.isDavPath(path)) {
             if (!ContentStore.getAllowRemoteAccess(appContext)) {
                 writeResponse(out, 403, "application/json",
@@ -663,66 +649,6 @@ public class SimpleHttpServer {
 
     // ---- handlers ----
 
-    private void serveAdmin(SimpleHttpServer.Request req, OutputStream out, String path) throws IOException {
-        if (path.startsWith("/admin/assets/")) {
-            String name = path.substring("/admin/assets/".length());
-            if (name.isEmpty() || name.contains("..") || name.contains("\\")) {
-                writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
-                return;
-            }
-            byte[] bytes = readAdminAsset("admin/assets/" + name);
-            if (bytes == null) {
-                writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
-                return;
-            }
-            List<KeyValue> headers = new ArrayList<>();
-            headers.add(new KeyValue("Cache-Control", "no-cache"));
-            headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
-            writeResponse(out, 200, guessMime(name), bytes, headers);
-            return;
-        }
-
-        boolean loginRoute = path.equals("/admin/login") || path.equals("/admin/login/");
-        RemoteSession session = AdminAccess.sessionFromRequest(appContext, req);
-        RemoteUser user = AdminAccess.userForSession(appContext, session);
-        if (user == null) {
-            if (loginRoute) {
-                serveAdminHtml(out);
-                return;
-            }
-            List<KeyValue> headers = new ArrayList<>();
-            headers.add(new KeyValue("Location", "/admin/login"));
-            headers.add(new KeyValue("Cache-Control", "no-store"));
-            writeResponse(out, 303, "text/plain", new byte[0], headers);
-            return;
-        }
-
-        AdminCatalog.Route route = AdminCatalog.forPath(path);
-        if (route != null && !AdminAccess.hasPermission(user, route.permission)) {
-            byte[] body = "{\"error\":\"insufficient permission\"}".getBytes(StandardCharsets.UTF_8);
-            writeResponse(out, 403, "application/json", body);
-            return;
-        }
-        serveAdminHtml(out);
-    }
-
-    private void serveAdminHtml(OutputStream out) throws IOException {
-        byte[] bytes = readAdminAsset("admin/index.html");
-        if (bytes == null) {
-            writeResponse(out, 404, "text/plain", "Admin panel is not bundled".getBytes(StandardCharsets.UTF_8));
-            return;
-        }
-        List<KeyValue> headers = new ArrayList<>();
-        headers.add(new KeyValue("Cache-Control", "no-store"));
-        headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
-        headers.add(new KeyValue("X-Frame-Options", "DENY"));
-        headers.add(new KeyValue("Referrer-Policy", "no-referrer"));
-        headers.add(new KeyValue("Content-Security-Policy",
-                "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-                        + "img-src 'self' data:; font-src 'self'; frame-ancestors 'none'; base-uri 'self'"));
-        writeResponse(out, 200, "text/html; charset=utf-8", bytes, headers);
-    }
-
     private byte[] readAsset(String name) throws IOException {
         try (InputStream in = appContext.getAssets().open(name)) {
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -733,14 +659,6 @@ public class SimpleHttpServer {
         } catch (IOException ignored) {
             return null;
         }
-    }
-
-    private byte[] readAdminAsset(String name) throws IOException {
-        byte[] cached = ADMIN_ASSET_CACHE.get(name);
-        if (cached != null) return cached;
-        byte[] bytes = readAsset(name);
-        if (bytes != null) ADMIN_ASSET_CACHE.putIfAbsent(name, bytes);
-        return bytes;
     }
 
     private byte[] readBundledWebsiteAsset(String name) throws IOException {

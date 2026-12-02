@@ -95,7 +95,6 @@ Credentials are never advertised via `Access-Control-Allow-Credentials`.
 
 ### 1.6 Admin console sessions
 
-The `/api/v1/admin/*` family authenticates with the `ps_admin_session` cookie created by `POST /api/v1/admin/auth/login`. Unsafe methods must send the `ps_admin_csrf` cookie value in `X-CSRF-Token`. Bearer tokens remain valid for the rest of `/api/v1`; admin sessions are mapped to a scoped token policy derived from the signed-in admin user. See [Admin authentication](../admin/authentication.md) and the [Admin API reference](../admin/api-reference.md).
 
 ---
 

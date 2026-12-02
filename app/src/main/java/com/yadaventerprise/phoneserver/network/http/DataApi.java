@@ -3,7 +3,6 @@ package com.yadaventerprise.phoneserver.network.http;
 import android.content.Context;
 import android.util.Base64;
 import android.util.Log;
-import com.yadaventerprise.phoneserver.data.admin.AdminAccess;
 import com.yadaventerprise.phoneserver.data.database.DatabaseManager;
 import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
@@ -181,19 +180,8 @@ public final class DataApi {
             return null;
         }
 
-        if (head.equals("admin") && AdminApi.isPublicPath(parts, method)) {
-            if (!enforceRateLimit(context, req, out)) return null;
-            AdminApi.handlePublic(context, req, out, parts);
-            return null;
-        }
-
         // Everything past here is authenticated.
         if (!enforceRateLimit(context, req, out)) return null;
-        if (AdminAccess.cookie(req, AdminAccess.SESSION_COOKIE) != null
-                && !AdminAccess.isCsrfValid(req)) {
-            sendError(context, req, out, 403, "CSRF token missing or invalid");
-            return null;
-        }
         Auth auth = authenticate(context, req);
         if (auth == null) {
             sendUnauthorized(req, out, context);
@@ -210,10 +198,6 @@ public final class DataApi {
         if (head.isEmpty()) {
             requireMethod(method, "GET");
             sendIndex(req, out);
-            return concurrentTokenId;
-        }
-        if (head.equals("admin")) {
-            AdminApi.handle(context, req, out, auth, parts);
             return concurrentTokenId;
         }
         if (head.equals("system")) {
@@ -263,11 +247,7 @@ public final class DataApi {
         String tokenId;
         TokenPolicy policy;
         RemoteSession remoteSession;
-        RemoteSession adminSession;
-        RemoteUser adminUser;
-
         String ownerId() {
-            if (adminSession != null && adminUser != null) return "admin:" + adminUser.id;
             if (remoteSession != null) return remoteSession.subjectType + ":" + remoteSession.subjectId;
             if (tokenId != null && !tokenId.isEmpty()) return "token:" + tokenId;
             return admin ? "admin:local" : "";
@@ -287,27 +267,6 @@ public final class DataApi {
                 return auth;
             }
         }
-        RemoteSession adminSession = AdminAccess.sessionFromRequest(context, req);
-        if (adminSession != null) {
-            RemoteUser user = AdminAccess.userForSession(context, adminSession);
-            if (user == null) {
-                IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
-                        "admin session subject unavailable");
-                return null;
-            }
-            TokenPolicy policy = AdminAccess.policyFor(user);
-            Auth auth = new Auth();
-            auth.remoteSession = adminSession;
-            auth.adminSession = adminSession;
-            auth.adminUser = user;
-            auth.tokenId = null;
-            auth.admin = false;
-            auth.canWrite = policy.canWrite();
-            auth.policy = policy;
-            SimpleHttpServer.noteActor("admin:" + user.username, user.id);
-            return auth;
-        }
-
         if (bearer != null) {
             Records.ApiTokenRecord token = TokenStore.verify(context, bearer, req.remoteIp);
             if (token == null) {
@@ -510,15 +469,13 @@ public final class DataApi {
 
     static void requireSystemRead(Auth auth) throws DataException {
         if (auth != null && auth.admin) return;
-        if (auth != null && auth.adminSession != null && auth.policy != null
-                && auth.policy.can(TokenPolicy.SYSTEM_READ)) return;
+        if (auth != null && auth.policy != null && auth.policy.can(TokenPolicy.SYSTEM_READ)) return;
         throw DataException.forbidden("system read permission required");
     }
 
     static void requireSystemWrite(Auth auth) throws DataException {
         if (auth != null && auth.admin) return;
-        if (auth != null && auth.adminSession != null && auth.policy != null
-                && auth.policy.can(TokenPolicy.SYSTEM_WRITE)) return;
+        if (auth != null && auth.policy != null && auth.policy.can(TokenPolicy.SYSTEM_WRITE)) return;
         throw DataException.forbidden("system write permission required");
     }
 
