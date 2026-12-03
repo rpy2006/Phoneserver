@@ -39,6 +39,7 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_settings) return "server settings preferences config";
         if (itemId == R.id.nav_drawer_security) return "security center protection shield";
         if (itemId == R.id.nav_drawer_system) return "system management logs device";
+        if (itemId == R.id.nav_drawer_watchdog) return "watchdog health monitor recovery restart uptime failures heartbeat";
         if (itemId == R.id.nav_drawer_developer) return "developer platform extensions code";
         if (itemId == R.id.nav_drawer_remote) return "remote management control devices";
         if (itemId == R.id.nav_drawer_files) return "files file manager storage browse";

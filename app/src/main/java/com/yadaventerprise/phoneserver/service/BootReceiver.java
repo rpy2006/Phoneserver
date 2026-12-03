@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 
 /** Starts the server automatically on device boot, if the user has enabled that setting. */
 public class BootReceiver extends BroadcastReceiver {
@@ -14,6 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
         BackupScheduler.scheduleNext(context);
         ScheduledTaskScheduler.scheduleNext(context);
+        WatchdogSettingsStore.get(context).get(); // ensure settings file seeded
         if (!ContentStore.getStartOnBoot(context)) {
             ContentStore.setServerDesiredRunning(context, false);
             ServerWatchdog.cancel(context);

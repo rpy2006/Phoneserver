@@ -11,6 +11,8 @@ import androidx.core.app.NotificationManagerCompat;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettings;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettingsStore;
 import com.yadaventerprise.phoneserver.data.tasks.ScheduledTask;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettings;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 import com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity;
 
 public final class SystemNotifier {
@@ -21,6 +23,7 @@ public final class SystemNotifier {
     private static final int ID_TASK = 3002;
     private static final int ID_STORAGE = 3003;
     private static final int ID_MAINTENANCE = 3004;
+    private static final int ID_WATCHDOG = 3005;
 
     private SystemNotifier() {
     }
@@ -40,6 +43,62 @@ public final class SystemNotifier {
         if (!settings.notifyServerRecovery) return;
         notify(context, CHANNEL_ALERTS, ID_SERVER, "Server recovered",
                 "PhoneServer is running again.", android.R.drawable.presence_online);
+    }
+
+    public static void watchdogFailure(Context context, String detail) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null || !notificationEnabled(app)) return;
+        notifyWatchdog(app, CHANNEL_ALERTS, "Server failure detected",
+                detail == null || detail.trim().isEmpty()
+                        ? "The watchdog found the server unhealthy." : detail,
+                android.R.drawable.stat_notify_error);
+    }
+
+    public static void watchdogRecoveryStarted(Context context, int attempt, int maxRetries) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null || !notificationEnabled(app)) return;
+        notifyWatchdog(app, CHANNEL_ALERTS, "Recovery started",
+                "Watchdog is attempting recovery (" + attempt + "/" + Math.max(1, maxRetries) + ").",
+                android.R.drawable.stat_notify_sync);
+    }
+
+    public static void watchdogRecovered(Context context) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null || !notificationEnabled(app)) return;
+        notifyWatchdog(app, CHANNEL_ROUTINE, "Server recovered",
+                "PhoneServer is healthy again.", android.R.drawable.presence_online);
+    }
+
+    public static void watchdogRecoveryFailed(Context context, String detail) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null || !notificationEnabled(app)) return;
+        notifyWatchdog(app, CHANNEL_ALERTS, "Recovery failed",
+                detail == null || detail.trim().isEmpty()
+                        ? "The watchdog could not recover the server." : detail,
+                android.R.drawable.stat_notify_error);
+    }
+
+    private static boolean notificationEnabled(Context app) {
+        WatchdogSettings settings = WatchdogSettingsStore.get(app).get();
+        return settings.notifyFailures
+                && NotificationManagerCompat.from(app).areNotificationsEnabled();
+    }
+
+    private static void notifyWatchdog(Context app, String channel, String title,
+                                       String message, int smallIcon) {
+        createChannels(app);
+        Intent open = new Intent(app, SystemManagementActivity.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent contentIntent = PendingIntent.getActivity(app, ID_WATCHDOG, open, flags);
+        Notification notification = new Notification.Builder(app, channel)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setSmallIcon(smallIcon)
+                .setContentIntent(contentIntent)
+                .setAutoCancel(true)
+                .build();
+        NotificationManagerCompat.from(app).notify(ID_WATCHDOG, notification);
     }
 
     public static void taskResult(Context context, ScheduledTask task, boolean success, String error) {

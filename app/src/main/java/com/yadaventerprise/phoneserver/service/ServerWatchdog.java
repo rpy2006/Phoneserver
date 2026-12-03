@@ -6,8 +6,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.util.Log;
-import com.yadaventerprise.phoneserver.data.system.AutomationSettings;
-import com.yadaventerprise.phoneserver.data.system.AutomationSettingsStore;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettings;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 
 public final class ServerWatchdog {
 
@@ -19,14 +19,14 @@ public final class ServerWatchdog {
 
     public static void scheduleNext(Context context) {
         Context app = context.getApplicationContext();
-        AutomationSettings settings = AutomationSettingsStore.get(app).get();
+        WatchdogSettings settings = WatchdogSettingsStore.get(app).get();
         AlarmManager alarmManager = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) return;
-        if (!settings.autoRestartEnabled) {
+        if (!settings.monitoringEnabled) {
             alarmManager.cancel(pendingIntent(app));
             return;
         }
-        long interval = Math.max(1, settings.watchdogIntervalMinutes) * 60L * 1000L;
+        long interval = WatchdogSettings.clampInterval(settings.monitoringIntervalMinutes) * 60L * 1000L;
         long next = System.currentTimeMillis() + interval;
         try {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pendingIntent(app));

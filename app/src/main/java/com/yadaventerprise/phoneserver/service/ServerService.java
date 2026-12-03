@@ -186,7 +186,10 @@ public class ServerService extends Service {
         startTimeMillis = 0;
         releaseWakeLock();
         IconSwitcher.setOnline(this, false);
-        if (userInitiated) ServerWatchdog.cancel(this);
+        if (userInitiated) {
+            ServerWatchdog.cancel(this);
+            WatchdogRecovery.cancel(this);
+        }
         if (wasRunning) {
             SystemEventStore.get(this).info("server", userInitiated
                     ? "Server stopped by user" : "Server stopped for restart");

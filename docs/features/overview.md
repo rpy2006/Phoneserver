@@ -50,6 +50,8 @@ foreground server. Monitoring uses real `ServerStats`, `DeviceStats`, storage an
 uptime values; app CPU is explicitly reported as app-process CPU because Android
 does not expose system-wide CPU without elevated privileges.
 
+The [Server Watchdog](watchdog.md) adds heartbeat health checks, bounded automatic recovery (5s/15s/30s/60s retries), failure/recovery notifications, and a native dashboard with history and manual controls.
+
 Notification channels cover server failures/recovery, task results, low storage
 and maintenance completion. Watchdog auto-restart and boot start honor Android
 background limits and are stored in app-private JSON. See

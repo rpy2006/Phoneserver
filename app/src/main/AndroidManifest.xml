@@ -99,6 +99,7 @@
         <activity android:name="com.yadaventerprise.phoneserver.ui.developer.DeveloperSandboxActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.developer.DeveloperSettingsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.system.WatchdogDashboardActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.RemoteManagementActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.RegisteredDevicesActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
@@ -152,6 +153,11 @@
 
         <receiver
             android:name="com.yadaventerprise.phoneserver.service.ServerWatchdogReceiver"
+            android:exported="false"
+            android:enabled="true" />
+
+        <receiver
+            android:name="com.yadaventerprise.phoneserver.service.WatchdogRecoveryReceiver"
             android:exported="false"
             android:enabled="true" />
 

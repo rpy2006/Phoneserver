@@ -28,6 +28,7 @@ import com.yadaventerprise.phoneserver.data.webhooks.WebhookConfig;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookHistoryEntry;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookStore;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 import com.yadaventerprise.phoneserver.service.ScheduledTaskScheduler;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.service.ServerWatchdog;
@@ -136,6 +137,7 @@ public final class SystemApi {
         AutomationSettings settings = AutomationSettingsStore.get(context).get();
         applyAutomation(DataApi.readJson(req), settings);
         AutomationSettingsStore.get(context).save(settings);
+        WatchdogSettingsStore.syncFromAutomation(context, settings);
         ContentStore.setStartOnBoot(context, DataApi.readJson(req).optBoolean("startOnBoot",
                 ContentStore.getStartOnBoot(context)));
         ServerWatchdog.scheduleNext(context);
