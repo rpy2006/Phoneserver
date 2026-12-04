@@ -25,6 +25,7 @@ Use `--offline` when the dependency cache is already populated.
   loopback HTTP server.
 - `data/tasks/` — scheduled task JSON round-trip, one-time/retry settings and interval validation.
 - `data/system/` — automation settings, sanitized/pruned system events and log sanitization.
+- `data/watchdog/` — retry/health policy boundaries and encrypted watchdog settings/state/history stores.
 - `data/sharing/` — token shape/hashing, PBKDF2 verification, link state,
   store lifecycle, download consumption and access-log queries.
 - `ads/` — encrypted ad JSON persistence and rollback, delete filters, geo
@@ -46,8 +47,8 @@ unavailable, so some Robolectric tests are skipped by design; the rest still
 run. `DataTestSupport.assumeRobolectricRuntimeSupported()` performs the same
 guard for storage tests.
 
-Latest full run: `352 tests, 0 failures, 0 errors, 177 skipped`.
-The sharing, ad-network storage, mail-core, system-management, docs-assets,
-admin-policy, admin-access, token-policy and system-write tests run in this
-suite. Admin HTTP/Robolectric tests skip on this aarch64 host by design and
-must be run on x86_64 for endpoint assertions.
+Latest full run: `346 tests, 0 failures, 0 errors, 171 skipped`.
+The sharing, ad-network storage, mail-core, system-management, watchdog,
+docs-assets, token-policy and system-write tests run in this suite. Some
+Robolectric/HTTP tests skip on this aarch64 host by design and must be run on
+x86_64 for endpoint assertions.

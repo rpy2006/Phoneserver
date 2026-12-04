@@ -12,7 +12,7 @@ PhoneServer includes an in-app watchdog that monitors local server health and ca
 ## Automatic recovery
 
 - Triggered only when the server is desired-running and monitoring detects an unhealthy/stopped state.
-- Recovery uses the existing `ServerService.ACTION_START` path; it does not create a second server instance.
+- Recovery uses the existing `ServerService` lifecycle: `ACTION_RESTART` when the process is alive but the heartbeat fails, `ACTION_START` when it is stopped. It never creates a second server instance.
 - Retry intervals are fixed: **5s, 15s, 30s, 60s**.
 - Attempts are bounded by the configured max retries (1–4). Duplicate recovery/restart loops are avoided with recovery state and alarm cancellation on user stop/disable.
 - User data is never deleted/reset by watchdog recovery.

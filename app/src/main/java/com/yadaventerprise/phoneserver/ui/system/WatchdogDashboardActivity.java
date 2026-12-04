@@ -9,7 +9,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.yadaventerprise.phoneserver.R;
-import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettings;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettingsStore;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogHistoryEntry;
@@ -153,7 +152,6 @@ public class WatchdogDashboardActivity extends AppCompatActivity {
         automation.notifyServerFailures = settings.notifyFailures;
         automation.notifyServerRecovery = settings.notifyFailures;
         AutomationSettingsStore.get(getApplicationContext()).save(automation);
-        ContentStore.setServerDesiredRunning(getApplicationContext(), ContentStore.getServerDesiredRunning(getApplicationContext()));
 
         if (settings.monitoringEnabled) ServerWatchdog.scheduleNext(getApplicationContext());
         else {

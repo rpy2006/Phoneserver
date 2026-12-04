@@ -130,11 +130,6 @@ download limit, password hash and path containment. Share responses use
 HTML/SVG files are never rendered inline. When HTTPS is off, pages display an
 explicit “not encrypted” warning and never claim the connection is secure.
 
-## Admin console
-
-
-The console uses `/api/v1/admin/*` endpoints for login, session metadata, route discovery, overview, users, roles, sessions, audit, settings, sharing, security, backups, ads, mail and extensions. See [Admin Panel overview](../admin/overview.md) and [Admin API reference](../admin/api-reference.md).
-
 ## `/api/v1` data and storage API
 
 The versioned API provides projects, SQLite databases, files, backups, tokens,

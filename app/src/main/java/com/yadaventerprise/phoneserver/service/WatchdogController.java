@@ -1,10 +1,10 @@
 package com.yadaventerprise.phoneserver.service;
 
 import android.content.Context;
-import android.util.Log;
 import android.content.Intent;
 import android.os.Build;
 import android.os.SystemClock;
+import android.util.Log;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.system.SystemLogSanitizer;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogCheckOutcome;
@@ -18,10 +18,11 @@ import com.yadaventerprise.phoneserver.data.watchdog.WatchdogState;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogStateStore;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Central watchdog check used by both the alarm receiver and manual dashboard checks. */
+/** Central watchdog check used by alarms and the manual dashboard controls. */
 public final class WatchdogController {
 
     private static final AtomicBoolean CHECK_RUNNING = new AtomicBoolean(false);
+    private static final AtomicBoolean RECOVERY_RUNNING = new AtomicBoolean(false);
 
     private WatchdogController() {
     }
@@ -43,6 +44,7 @@ public final class WatchdogController {
                 current.retryAttempt = 0;
                 stateStore.save(current);
                 ServerWatchdog.cancel(app);
+                WatchdogRecovery.cancel(app);
                 return new WatchdogCheckOutcome(current, null, false, "Monitoring disabled");
             }
 
@@ -55,6 +57,8 @@ public final class WatchdogController {
                 current.nextRetryMillis = 0;
                 current.lastError = "";
                 stateStore.save(current);
+                ServerWatchdog.cancel(app);
+                WatchdogRecovery.cancel(app);
                 return new WatchdogCheckOutcome(current, null, false, "Server is stopped by user");
             }
 
@@ -102,12 +106,12 @@ public final class WatchdogController {
                 history.append(historyEntry(WatchdogHistoryEntry.EVENT_FAILURE,
                         false, health.message, health.message, health, now, desired));
                 if (firstFailure) SystemNotifier.watchdogFailure(app, health.message);
-                if (settings.autoRecoveryEnabled && !ServerService.isServerRunning()) {
-                    startRecoveryAttempt(app, current, settings, history, 1, "Recovery started after health failure");
-                } else if (!settings.autoRecoveryEnabled) {
+
+                if (!settings.autoRecoveryEnabled) {
                     current.status = WatchdogState.STATUS_UNHEALTHY;
+                    current.lastMessage = "Unhealthy; automatic recovery is disabled";
                 } else {
-                    current.status = WatchdogState.STATUS_UNHEALTHY;
+                    maybeStartRecovery(app, current, settings, history, health, now);
                 }
             }
             stateStore.save(current);
@@ -126,12 +130,14 @@ public final class WatchdogController {
         }
     }
 
+    /** Called by the retry alarm; validates that this attempt is still due before acting. */
     public static WatchdogCheckOutcome runRecoveryAttempt(Context context, int attempt, boolean manual) {
         Context app = context.getApplicationContext();
         WatchdogStateStore stateStore = WatchdogStateStore.get(app);
         WatchdogSettings settings = WatchdogSettingsStore.get(app).get();
         WatchdogState state = stateStore.get();
         WatchdogHistoryStore history = WatchdogHistoryStore.get(app);
+
         if (!ContentStore.getServerDesiredRunning(app)) {
             state.status = WatchdogState.STATUS_STOPPED;
             state.lastMessage = "Server stopped by user";
@@ -148,88 +154,150 @@ public final class WatchdogController {
             stateStore.save(state);
             return new WatchdogCheckOutcome(state, null, true, state.lastMessage);
         }
-        if (ServerService.isServerRunning()) {
+
+        long now = System.currentTimeMillis();
+        if (!manual) {
+            if (state.nextRetryMillis <= 0 || state.nextRetryMillis > now) {
+                return new WatchdogCheckOutcome(state, null, true, "Recovery retry is not due");
+            }
+            if (attempt != state.retryAttempt + 1) {
+                return new WatchdogCheckOutcome(state, null, true, "Stale recovery retry ignored");
+            }
+        }
+
+        WatchdogHealthResult health = WatchdogHealthProbe.check();
+        if (health.healthy) {
             return runCheck(app);
         }
-        startRecoveryAttempt(app, state, settings, history, attempt, "Recovery attempt " + attempt + " started");
+        startRecoveryAttempt(app, state, settings, history, attempt,
+                "Recovery attempt " + attempt + " started", health.processRunning);
         stateStore.save(state);
-        return new WatchdogCheckOutcome(state, null, false, state.lastMessage);
+        return new WatchdogCheckOutcome(state, health, false, state.lastMessage);
+    }
+
+    private static void maybeStartRecovery(Context app, WatchdogState state,
+                                           WatchdogSettings settings,
+                                           WatchdogHistoryStore history,
+                                           WatchdogHealthResult health,
+                                           long now) {
+        int maxRetries = WatchdogSettings.clampRetries(settings.maxRetries);
+
+        if (WatchdogState.STATUS_RECOVERY_FAILED.equals(state.status)) {
+            state.lastMessage = "Recovery exhausted; waiting for a healthy heartbeat or manual restart";
+            return;
+        }
+        if (state.nextRetryMillis > now) {
+            state.status = WatchdogState.STATUS_WAITING_RETRY;
+            state.lastMessage = "Waiting for scheduled recovery retry";
+            return;
+        }
+
+        int attempt = state.retryAttempt + 1;
+        if (attempt > maxRetries) {
+            markRecoveryFailed(app, state, history, state.retryAttempt, health, maxRetries);
+            WatchdogRecovery.cancel(app);
+            return;
+        }
+        startRecoveryAttempt(app, state, settings, history, attempt,
+                "Recovery attempt " + attempt + " started", health.processRunning);
     }
 
     private static void startRecoveryAttempt(Context app, WatchdogState state,
                                              WatchdogSettings settings,
                                              WatchdogHistoryStore history,
-                                             int attempt, String reason) {
-        if (ServerService.isServerRunning()) return;
-        long now = System.currentTimeMillis();
-        state.status = WatchdogState.STATUS_RECOVERING;
-        state.retryAttempt = attempt;
-        state.recoveryAttempts++;
-        state.lastAttemptMillis = now;
-        state.nextRetryMillis = 0;
-        state.lastMessage = reason;
-        WatchdogHistoryEntry started = historyEntry(WatchdogHistoryEntry.EVENT_RECOVERY_STARTED,
-                false, reason, "", null, now, ContentStore.getServerDesiredRunning(app));
-        started.attempt = attempt;
-        started.maxRetries = settings.maxRetries;
-        history.append(started);
-        SystemNotifier.watchdogRecoveryStarted(app, attempt, settings.maxRetries);
-
-        sendStartAction(app);
-        SystemClock.sleep(1500);
-        WatchdogHealthResult after = WatchdogHealthProbe.check();
-        if (after.healthy) {
-            state.status = WatchdogState.STATUS_HEALTHY;
-            state.lastHealthyMillis = System.currentTimeMillis();
-            state.lastHeartbeatMillis = state.lastHealthyMillis;
-            state.lastRecoveryMillis = state.lastHealthyMillis;
-            state.lastMessage = "Recovered on attempt " + attempt;
-            state.lastError = "";
-            state.consecutiveFailures = 0;
-            state.retryAttempt = 0;
-            state.nextRetryMillis = 0;
-            state.successfulRecoveries++;
-            WatchdogRecovery.cancel(app);
-            history.append(historyEntry(WatchdogHistoryEntry.EVENT_RECOVERED,
-                    true, state.lastMessage, "", after, state.lastHealthyMillis, true));
-            SystemNotifier.watchdogRecovered(app);
-            return;
-        }
-
-        state.lastError = SystemLogSanitizer.sanitize(after.message);
-        state.lastLatencyMillis = after.latencyMillis;
-        if (WatchdogRetryPolicy.hasAttemptsLeft(attempt, settings.maxRetries)) {
-            long delay = WatchdogRetryPolicy.delayForAttempt(attempt);
-            state.status = WatchdogState.STATUS_WAITING_RETRY;
+                                             int attempt, String reason,
+                                             boolean serverRunning) {
+        if (!RECOVERY_RUNNING.compareAndSet(false, true)) return;
+        int maxRetries = WatchdogSettings.clampRetries(settings.maxRetries);
+        try {
+            long now = System.currentTimeMillis();
+            state.status = WatchdogState.STATUS_RECOVERING;
             state.retryAttempt = attempt;
-            state.nextRetryMillis = System.currentTimeMillis() + delay;
-            state.lastMessage = "Recovery attempt " + attempt + " failed, retrying in "
-                    + (delay / 1000) + "s";
-            WatchdogRecovery.scheduleRetry(app, attempt, settings.maxRetries);
-        } else {
-            state.status = WatchdogState.STATUS_RECOVERY_FAILED;
-            state.retryAttempt = attempt;
+            state.recoveryAttempts++;
+            state.lastAttemptMillis = now;
             state.nextRetryMillis = 0;
-            state.failedRecoveries++;
-            state.lastMessage = "Recovery failed after " + attempt + " attempts";
-            WatchdogRecovery.cancel(app);
-            WatchdogHistoryEntry failed = historyEntry(WatchdogHistoryEntry.EVENT_RECOVERY_FAILED,
-                    false, state.lastMessage, after.message, after, System.currentTimeMillis(), true);
-            failed.attempt = attempt;
-            failed.maxRetries = settings.maxRetries;
-            history.append(failed);
-            SystemNotifier.watchdogRecoveryFailed(app, state.lastMessage);
+            state.lastMessage = reason;
+            WatchdogHistoryEntry started = historyEntry(WatchdogHistoryEntry.EVENT_RECOVERY_STARTED,
+                    false, reason, "", null, now,
+                    ContentStore.getServerDesiredRunning(app));
+            started.attempt = attempt;
+            started.maxRetries = maxRetries;
+            history.append(started);
+            SystemNotifier.watchdogRecoveryStarted(app, attempt, maxRetries);
+
+            if (serverRunning) sendRestartAction(app);
+            else sendStartAction(app);
+            SystemClock.sleep(2000);
+
+            WatchdogHealthResult after = WatchdogHealthProbe.check();
+            if (after.healthy) {
+                state.status = WatchdogState.STATUS_HEALTHY;
+                state.lastHealthyMillis = System.currentTimeMillis();
+                state.lastHeartbeatMillis = state.lastHealthyMillis;
+                state.lastRecoveryMillis = state.lastHealthyMillis;
+                state.lastMessage = "Recovered on attempt " + attempt;
+                state.lastError = "";
+                state.consecutiveFailures = 0;
+                state.retryAttempt = 0;
+                state.nextRetryMillis = 0;
+                state.successfulRecoveries++;
+                WatchdogRecovery.cancel(app);
+                history.append(historyEntry(WatchdogHistoryEntry.EVENT_RECOVERED,
+                        true, state.lastMessage, "", after, state.lastHealthyMillis, true));
+                SystemNotifier.watchdogRecovered(app);
+                return;
+            }
+
+            state.lastError = SystemLogSanitizer.sanitize(after.message);
+            state.lastLatencyMillis = after.latencyMillis;
+            if (WatchdogRetryPolicy.hasAttemptsLeft(attempt, maxRetries)) {
+                long delay = WatchdogRetryPolicy.delayForAttempt(attempt);
+                state.status = WatchdogState.STATUS_WAITING_RETRY;
+                state.retryAttempt = attempt;
+                state.nextRetryMillis = System.currentTimeMillis() + delay;
+                state.lastMessage = "Recovery attempt " + attempt + " failed, retrying in "
+                        + (delay / 1000) + "s";
+                WatchdogRecovery.scheduleRetry(app, attempt, maxRetries);
+            } else {
+                markRecoveryFailed(app, state, history, attempt, after, maxRetries);
+                WatchdogRecovery.cancel(app);
+            }
+        } finally {
+            RECOVERY_RUNNING.set(false);
         }
     }
 
+    private static void markRecoveryFailed(Context app, WatchdogState state,
+                                           WatchdogHistoryStore history,
+                                           int attempt, WatchdogHealthResult health,
+                                           int maxRetries) {
+        state.status = WatchdogState.STATUS_RECOVERY_FAILED;
+        state.retryAttempt = attempt;
+        state.nextRetryMillis = 0;
+        state.failedRecoveries++;
+        state.lastMessage = "Recovery failed after " + attempt + " attempts";
+        state.lastError = health == null ? "" : SystemLogSanitizer.sanitize(health.message);
+        WatchdogHistoryEntry failed = historyEntry(WatchdogHistoryEntry.EVENT_RECOVERY_FAILED,
+                false, state.lastMessage, state.lastError, health,
+                System.currentTimeMillis(), true);
+        failed.attempt = attempt;
+        failed.maxRetries = maxRetries;
+        history.append(failed);
+        SystemNotifier.watchdogRecoveryFailed(app, state.lastError);
+    }
+
     private static void sendStartAction(Context app) {
-        Intent start = new Intent(app, ServerService.class);
-        start.setAction(ServerService.ACTION_START);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            app.startForegroundService(start);
-        } else {
-            app.startService(start);
-        }
+        Intent intent = new Intent(app, ServerService.class);
+        intent.setAction(ServerService.ACTION_START);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent);
+        else app.startService(intent);
+    }
+
+    private static void sendRestartAction(Context app) {
+        Intent intent = new Intent(app, ServerService.class);
+        intent.setAction(ServerService.ACTION_RESTART);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent);
+        else app.startService(intent);
     }
 
     private static WatchdogHistoryEntry historyEntry(String event, boolean success,

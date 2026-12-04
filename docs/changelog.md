@@ -6,6 +6,15 @@
 - [Root README](../README.md)
 - [Testing](development/testing.md)
 
+## Phase 13
+- Added a native Server Watchdog with scheduled loopback heartbeat checks, uptime/failure tracking, and bounded automatic recovery using 5s/15s/30s/60s retries.
+- Added a Watchdog dashboard with health/status, successful/failed recovery counters, recent failure history, manual health check and restart controls.
+- Added watchdog settings for monitoring, automatic recovery, check interval, retry limit and failure notifications.
+- Added failure, recovery-started, recovered and recovery-failed notifications.
+- Persisted watchdog settings/state/history as encrypted atomic JSON under `files/system/`; recovery preserves all user data.
+- Removed the bundled browser admin console and `/admin` routes; system management remains in the native app.
+- Added watchdog policy/store tests and feature documentation.
+
 ## Phase 12
 - Added a bundled `/admin` single-page console with responsive light/dark layouts and direct nested-route support.
 - Added cookie-based admin sessions, CSRF protection, login lockout, six admin roles, permission-filtered navigation and revocable sessions.

@@ -31,6 +31,9 @@ All paths are under `Context.getFilesDir()`.
 | `webhooks/webhooks.json` | Webhook URL, events, optional HMAC secret | Encrypted JSON + restrict |
 | `webhooks/webhook-history.json` | Last 200 delivery attempts | Encrypted JSON + restrict |
 | `tasks/scheduled-tasks.json` | Repeating backup/webhook tasks and last result | Encrypted JSON + restrict |
+| `system/watchdog-settings.json` | Watchdog monitoring, recovery, interval, retry and notification settings | Encrypted JSON + restrict |
+| `system/watchdog-state.json` | Watchdog status, counters, last heartbeat/failure and retry state | Encrypted JSON + restrict |
+| `system/watchdog-history.json` | Bounded newest-first watchdog history (200 entries) | Encrypted JSON + restrict |
 | `shares/links.json` | Share links, token hashes, password hashes, limits, counters | Encrypted JSON + restrict |
 | `shares/settings.json` | Default expiry, download limit, permission and password policy | Encrypted JSON + restrict |
 | `shares/access-log.jsonl` | Bounded share access/audit log (2 MB rotation) | App-private; no secrets |
