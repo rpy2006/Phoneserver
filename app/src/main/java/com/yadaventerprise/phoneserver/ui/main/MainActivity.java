@@ -38,6 +38,7 @@ import com.yadaventerprise.phoneserver.ui.servers.AccountSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
 import com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity;
 import com.yadaventerprise.phoneserver.ui.system.WatchdogDashboardActivity;
+import com.yadaventerprise.phoneserver.ui.system.ProcessManagerActivity;
 import com.yadaventerprise.phoneserver.util.StartupTrace;
 
 public class MainActivity extends AppCompatActivity {
@@ -350,6 +351,9 @@ public class MainActivity extends AppCompatActivity {
         }
         if (drawerNavId == R.id.nav_drawer_watchdog) {
             return new Intent(this, WatchdogDashboardActivity.class);
+        }
+        if (drawerNavId == R.id.nav_drawer_processes) {
+            return new Intent(this, ProcessManagerActivity.class);
         }
         if (drawerNavId == R.id.nav_drawer_developer) {
             return new Intent(this, com.yadaventerprise.phoneserver.ui.developer.DeveloperPlatformActivity.class);

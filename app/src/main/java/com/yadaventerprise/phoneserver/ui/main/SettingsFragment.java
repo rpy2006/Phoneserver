@@ -26,6 +26,7 @@ import com.yadaventerprise.phoneserver.ui.security.SecurityCenterActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AccountSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AdvancedSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.system.WatchdogDashboardActivity;
+import com.yadaventerprise.phoneserver.ui.system.ProcessManagerActivity;
 
 /** Server Settings: General info, live-toggle server controls, security, permission status, and advanced actions. */
 public class SettingsFragment extends Fragment {
@@ -114,6 +115,9 @@ public class SettingsFragment extends Fragment {
                 startActivity(new Intent(getContext(), SecurityCenterActivity.class)));
         view.findViewById(R.id.row_watchdog).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), WatchdogDashboardActivity.class)));
+
+        view.findViewById(R.id.row_process_manager).setOnClickListener(v ->
+                startActivity(new Intent(getContext(), ProcessManagerActivity.class)));
 
         view.findViewById(R.id.row_advanced_settings).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), AdvancedSettingsActivity.class)));

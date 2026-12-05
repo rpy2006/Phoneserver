@@ -6,6 +6,12 @@
 - [Root README](../README.md)
 - [Testing](development/testing.md)
 
+## Phase 14
+- Added a native Process Manager for PhoneServer-owned services, schedulers and scheduled tasks.
+- Added process/resource cards (active processes, running tasks, app CPU, device RAM) and service controls.
+- Added task search/filter, run-now/pause/resume/cancel controls, and recent execution history.
+- Prevented duplicate scheduled-task execution with a running-task guard.
+
 ## Phase 13
 - Added a native Server Watchdog with scheduled loopback heartbeat checks, uptime/failure tracking, and bounded automatic recovery using 5s/15s/30s/60s retries.
 - Added a Watchdog dashboard with health/status, successful/failed recovery counters, recent failure history, manual health check and restart controls.

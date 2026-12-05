@@ -52,6 +52,8 @@ does not expose system-wide CPU without elevated privileges.
 
 The [Server Watchdog](watchdog.md) adds heartbeat health checks, bounded automatic recovery (5s/15s/30s/60s retries), failure/recovery notifications, and a native dashboard with history and manual controls.
 
+The [Process Manager](process-manager.md) shows PhoneServer-owned services/schedulers, app CPU/RAM, and scheduled task controls (run now, pause/resume, cancel) with execution history.
+
 Notification channels cover server failures/recovery, task results, low storage
 and maintenance completion. Watchdog auto-restart and boot start honor Android
 background limits and are stored in app-private JSON. See
