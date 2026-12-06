@@ -119,6 +119,9 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.row_process_manager).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), ProcessManagerActivity.class)));
 
+        view.findViewById(R.id.row_resource_monitor).setOnClickListener(v ->
+                startActivity(new Intent(getContext(), com.yadaventerprise.phoneserver.ui.system.ResourceMonitorActivity.class)));
+
         view.findViewById(R.id.row_advanced_settings).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), AdvancedSettingsActivity.class)));
 

@@ -48,7 +48,7 @@ run. `DataTestSupport.assumeRobolectricRuntimeSupported()` performs the same
 guard for storage tests.
 
 Latest full run: `347 tests, 0 failures, 0 errors, 171 skipped`.
-The sharing, ad-network storage, mail-core, system-management, watchdog, process-manager,
+The sharing, ad-network storage, mail-core, system-management, watchdog, process-manager, resource-monitor,
 docs-assets, token-policy and system-write tests run in this suite. Some
 Robolectric/HTTP tests skip on this aarch64 host by design and must be run on
 x86_64 for endpoint assertions.

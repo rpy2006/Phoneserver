@@ -47,6 +47,10 @@
             android:icon="@drawable/ic_server_stack"
             android:title="Process Manager" />
         <item
+            android:id="@+id/nav_drawer_resources"
+            android:icon="@drawable/ic_dashboard_grid"
+            android:title="Resource Monitor" />
+        <item
             android:id="@+id/nav_drawer_developer"
             android:icon="@drawable/ic_code_docs"
             android:title="Developer Platform" />

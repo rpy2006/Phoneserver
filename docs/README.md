@@ -22,6 +22,7 @@ PhoneServer is a single-module Android app that runs an HTTP server on the devic
 - [Storage layout](architecture/storage.md) — SQLite, encrypted JSON, app-private files, and shared media.
 - [Server Watchdog](features/watchdog.md) — health monitoring, automatic recovery, dashboard and notifications.
 - [Process Manager](features/process-manager.md) — PhoneServer-owned services, workers, task controls and history.
+- [Resource Monitor](features/resource-monitor.md) — CPU/RAM/storage/battery/network metrics, charts and threshold alerts.
 - [Mail client](features/mail.md) — external SMTP/IMAP integration, local cache, and API surface.
 - [Ad Network Manager](features/ad-network.md) — opt-in ad server, accounts, campaigns, creatives, counting, and billing.
 - [Phase 8 backup/import/export](features/phase8-backup-import-export.md) — encrypted backup packages, validation, restore, config import/export, recovery, rollback.

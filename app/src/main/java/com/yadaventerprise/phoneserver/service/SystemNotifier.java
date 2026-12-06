@@ -24,6 +24,8 @@ public final class SystemNotifier {
     private static final int ID_STORAGE = 3003;
     private static final int ID_MAINTENANCE = 3004;
     private static final int ID_WATCHDOG = 3005;
+    private static final int ID_RESOURCE = 3006;
+    private static volatile long lastResourceWarnAt = 0;
 
     private SystemNotifier() {
     }
@@ -119,6 +121,15 @@ public final class SystemNotifier {
         notify(context, CHANNEL_ALERTS, ID_STORAGE, "Low storage",
                 "Only " + com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(freeBytes)
                         + " is available on the data volume.",
+                android.R.drawable.stat_sys_warning);
+    }
+
+    public static void resourceThreshold(Context context, String title, String detail) {
+        if (context == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastResourceWarnAt < 5 * 60 * 1000L) return; // avoid noisy repeats
+        lastResourceWarnAt = now;
+        notify(context, CHANNEL_ALERTS, ID_RESOURCE, title, detail,
                 android.R.drawable.stat_sys_warning);
     }
 

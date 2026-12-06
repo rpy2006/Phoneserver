@@ -54,6 +54,8 @@ The [Server Watchdog](watchdog.md) adds heartbeat health checks, bounded automat
 
 The [Process Manager](process-manager.md) shows PhoneServer-owned services/schedulers, app CPU/RAM, and scheduled task controls (run now, pause/resume, cancel) with execution history.
 
+The [Resource Monitor](resource-monitor.md) shows live CPU/memory/storage/battery/network metrics with history charts, configurable refresh, and threshold notifications.
+
 Notification channels cover server failures/recovery, task results, low storage
 and maintenance completion. Watchdog auto-restart and boot start honor Android
 background limits and are stored in app-private JSON. See

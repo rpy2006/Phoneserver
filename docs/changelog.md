@@ -6,6 +6,11 @@
 - [Root README](../README.md)
 - [Testing](development/testing.md)
 
+## Phase 15
+- Added a native Resource Monitor dashboard for CPU, memory, storage, battery/thermal and network metrics.
+- Added history charts, configurable refresh interval, threshold warnings, and bounded JSON history/settings stores.
+- Added Resource Monitor navigation entry and system notification for threshold alerts.
+
 ## Phase 14
 - Added a native Process Manager for PhoneServer-owned services, schedulers and scheduled tasks.
 - Added process/resource cards (active processes, running tasks, app CPU, device RAM) and service controls.
