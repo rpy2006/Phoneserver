@@ -11,14 +11,14 @@
     <color name="offline_red">#FF5252</color>
     <color name="divider">#262B3A</color>
 
-    <!-- Home screen redesign - light Material palette, kept separate from the
-         dark theme colors above so the rest of the app is unaffected. -->
-    <color name="home_bg">#FAFAFA</color>
-    <color name="home_surface">#FFFFFF</color>
-    <color name="home_border">#E6E8E6</color>
-    <color name="home_accent">#2E7D32</color>
-    <color name="home_accent_light">#E8F5E9</color>
-    <color name="home_text_primary">#1B1F1B</color>
-    <color name="home_text_secondary">#6E756E</color>
-    <color name="home_divider">#EDEFED</color>
+    <!-- PhoneServer home theme: warm neutral surfaces with a forest accent.
+         Kept separate from the dark legacy colors used by older screens. -->
+    <color name="home_bg">#F7F6F2</color>
+    <color name="home_surface">#FCFCFA</color>
+    <color name="home_border">#E3E4DF</color>
+    <color name="home_accent">#2F6A45</color>
+    <color name="home_accent_light">#EAF1EC</color>
+    <color name="home_text_primary">#1C201D</color>
+    <color name="home_text_secondary">#666D67</color>
+    <color name="home_divider">#E7E8E4</color>
 </resources>

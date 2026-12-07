@@ -230,11 +230,11 @@ public class ResourceMonitorActivity extends AppCompatActivity {
             net.add(n);
             if (n > maxNet) maxNet = n;
         }
-        int green = 0xFF2E7D32;
-        cpuChart.setData(cpu, 100f, green);
-        ramChart.setData(ram, 100f, green);
-        storageChart.setData(storage, 100f, green);
-        networkChart.setData(net, maxNet, green);
+        int accent = 0xFF2F6A45;
+        cpuChart.setData(cpu, 100f, accent);
+        ramChart.setData(ram, 100f, accent);
+        storageChart.setData(storage, 100f, accent);
+        networkChart.setData(net, maxNet, accent);
 
         if (history.isEmpty()) {
             historyText.setText("No history yet.");

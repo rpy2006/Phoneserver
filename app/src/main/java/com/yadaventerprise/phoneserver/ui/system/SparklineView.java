@@ -17,7 +17,7 @@ public class SparklineView extends View {
     private final Path fillPath = new Path();
     private List<Float> values = new ArrayList<Float>();
     private float maxValue = 100f;
-    private int lineColor = 0xFF2E7D32;
+    private int lineColor = 0xFF2F6A45;
 
     public SparklineView(Context context) { super(context); init(); }
     public SparklineView(Context context, AttributeSet attrs) { super(context, attrs); init(); }
@@ -28,7 +28,7 @@ public class SparklineView extends View {
         linePaint.setStrokeWidth(dp(2));
         linePaint.setColor(lineColor);
         fillPaint.setStyle(Paint.Style.FILL);
-        fillPaint.setColor(0x332E7D32);
+        fillPaint.setColor(0x332F6A45);
         gridPaint.setStyle(Paint.Style.STROKE);
         gridPaint.setStrokeWidth(dp(1));
         gridPaint.setColor(0x22000000);

@@ -83,7 +83,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="My QR"
-                android:textColor="@color/home_accent"
+                android:textColor="@color/home_text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
             <View
@@ -358,7 +358,7 @@
                         android:layout_weight="1"
                         android:layout_marginEnd="8dp"
                         android:textColor="@color/home_accent"
-                        android:text="SHARE" />
+                        android:text="Share" />
 
                     <Button
                         android:id="@+id/save_qr_button"
@@ -369,7 +369,7 @@
                         android:layout_weight="1"
                         android:backgroundTint="@color/home_accent"
                         android:textColor="@color/home_surface"
-                        android:text="SAVE QR" />
+                        android:text="Save QR" />
                 </LinearLayout>
             </LinearLayout>
 

@@ -83,7 +83,7 @@
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:text="Running"
-            android:textColor="@color/home_accent"
+            android:textColor="@color/home_text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 

@@ -40,14 +40,14 @@
                     android:layout_height="wrap_content"
                     android:text="Dashboard"
                     android:textColor="@color/home_text_primary"
-                    android:textSize="22sp"
+                    android:textSize="28sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/dashboard_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Live monitoring"
+                    android:text="Device and server status"
                     android:textColor="@color/home_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -129,9 +129,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Manage all"
-                            android:textColor="@color/home_accent"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="13sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -446,10 +445,9 @@
                                 android:id="@+id/clients_active_text"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="0 Active"
-                                android:textColor="@color/home_accent"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:text="0 active"
+                                android:textColor="@color/home_text_secondary"
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
 

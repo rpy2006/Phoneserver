@@ -17,7 +17,7 @@
             android:id="@+id/event_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/home_accent"
+            android:textColor="@color/home_text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
