@@ -19,6 +19,8 @@ import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUserStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
+import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.util.MimeTypes;
 import java.io.BufferedInputStream;
@@ -552,22 +554,88 @@ public final class RemoteApi {
                                      Caller caller, RemoteSettings settings, String method,
                                      List<String> parts) throws Exception {
         if (parts.size() != 3) throw DataException.notFound("endpoint");
-        DataApi.requireMethod(method, "POST");
-        require(context, req, caller, RemotePermissions.SERVER_CONTROL);
-        if (!settings.allowServerControl) throw DataException.forbidden("remote server control is disabled");
         String action = parts.get(2);
+        if (action.equals("status")) {
+            DataApi.requireMethod(method, "GET");
+            require(context, req, caller, RemotePermissions.DASHBOARD);
+            DataApi.sendJson(context, req, out, 200, ServerRestartManager.getStatusJson(context));
+            return;
+        }
+        DataApi.requireMethod(method, "POST");
         if (!action.equals("start") && !action.equals("stop") && !action.equals("restart")) {
             throw DataException.notFound("endpoint");
         }
+        if (action.equals("restart")) {
+            handleRemoteRestart(context, req, out, caller, settings);
+            return;
+        }
+        require(context, req, caller, RemotePermissions.SERVER_CONTROL);
+        if (!settings.allowServerControl) {
+            audit(context, req, RemoteAuditEntry.ACCESS_DENIED, caller, action,
+                    "remote server control is disabled", false);
+            throw DataException.forbidden("remote server control is disabled");
+        }
         Intent intent = new Intent(context, ServerService.class);
         if (action.equals("start")) intent.setAction(ServerService.ACTION_START);
-        else if (action.equals("stop")) intent.setAction(ServerService.ACTION_STOP);
-        else intent.setAction(ServerService.ACTION_RESTART);
+        else intent.setAction(ServerService.ACTION_STOP);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent);
         else context.startService(intent);
         audit(context, req, RemoteAuditEntry.SERVER_CONTROL, caller, action,
                 "remote server " + action + " requested", true);
         DataApi.sendJson(context, req, out, 200, DataApi.ok());
+    }
+
+    private static void handleRemoteRestart(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                            Caller caller, RemoteSettings settings) throws Exception {
+        if (!req.secure && !isLoopback(req.remoteIp)) {
+            audit(context, req, RemoteAuditEntry.ACCESS_DENIED, caller, "restart",
+                    "non-HTTPS remote restart rejected", false);
+            throw DataException.forbidden("HTTPS is required for remote server restart");
+        }
+        require(context, req, caller, RemotePermissions.SERVER_CONTROL);
+        if (!isAdminCaller(caller)) {
+            audit(context, req, RemoteAuditEntry.ACCESS_DENIED, caller, "restart",
+                    "non-admin remote restart rejected", false);
+            throw DataException.forbidden("administrator role is required to restart the server");
+        }
+        if (!settings.allowServerControl) {
+            audit(context, req, RemoteAuditEntry.ACCESS_DENIED, caller, "restart",
+                    "remote server control is disabled", false);
+            throw DataException.forbidden("remote server control is disabled");
+        }
+        if (req.body != null && req.body.length > 0) {
+            JSONObject body = DataApi.readJson(req);
+            if (body.has("confirm") && !body.optBoolean("confirm", true)) {
+                throw new DataException("restart confirmation required", 400);
+            }
+        }
+        ServerRestartManager.RequestResult result =
+                ServerRestartManager.requestRestart(context, caller.actor, "remote");
+        if (!result.accepted) {
+            audit(context, req, RemoteAuditEntry.SERVER_CONTROL, caller, "restart",
+                    result.message, false);
+            JSONObject err = new JSONObject();
+            err.put("error", result.message);
+            if (result.state != null) err.put("restart", result.state.toJson());
+            DataApi.sendJson(context, req, out, result.httpStatus, err);
+            return;
+        }
+        ServerRestartManager.dispatchServiceRestart(context, result.state);
+        audit(context, req, RemoteAuditEntry.SERVER_CONTROL, caller, "restart",
+                "remote server restart requested (" + result.state.restartId + ")", true);
+        JSONObject response = DataApi.ok();
+        response.put("message", result.message);
+        response.put("restart", result.state.toJson());
+        DataApi.sendJson(context, req, out, 200, response);
+    }
+
+    private static boolean isAdminCaller(Caller caller) {
+        if (caller == null) return false;
+        if (caller.admin) return true;
+        if (caller.user == null) return false;
+        return RemoteRole.OWNER.equals(caller.user.role)
+                || RemoteRole.ADMINISTRATOR.equals(caller.user.role)
+                || RemoteRole.SUPER_ADMIN.equals(caller.user.role);
     }
 
     private static void handleFiles(Context context, SimpleHttpServer.Request req, OutputStream out,
@@ -773,6 +841,7 @@ public final class RemoteApi {
         json.put("requireHttps", settings.requireHttps);
         json.put("remoteFilesEnabled", settings.allowRemoteFiles);
         json.put("serverControlEnabled", settings.allowServerControl);
+        json.put("restart", ServerRestartManager.getStatusJson(context));
         return json;
     }
 

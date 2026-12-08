@@ -62,8 +62,16 @@ public class ServerService extends Service {
         }
 
         startForeground(NOTIFICATION_ID, buildNotification());
-        if (ACTION_RESTART.equals(action)) stopServer(false);
         acquireWakeLock();
+        if (ACTION_RESTART.equals(action)) {
+            String restartId = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_ID);
+            String actor = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_ACTOR);
+            String source = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_SOURCE);
+            ServerRestartManager.executeAsync(this, restartId, actor, source,
+                    () -> stopServerForRestart(),
+                    this::startServer);
+            return START_STICKY;
+        }
         startServer();
         return START_STICKY;
     }
@@ -175,16 +183,26 @@ public class ServerService extends Service {
         SystemNotifier.storageWarning(this, free);
     }
 
+    private void stopServerForRestart() {
+        stopServerInternal(false, ServerRestartManager.GRACEFUL_STOP_WAIT_MS);
+    }
+
     private void stopServer(boolean userInitiated) {
+        stopServerInternal(userInitiated, userInitiated ? 1500L : 0L);
+    }
+
+    private synchronized void stopServerInternal(boolean userInitiated, long gracefulWaitMs) {
         boolean wasRunning = isServerRunning();
         AdNetworkManager.stop(this);
-        if (server != null) server.stopGracefully(userInitiated ? 1500L : 0L);
+        if (server != null) server.stopGracefully(gracefulWaitMs);
         if (secureServer != null) {
-            secureServer.stopGracefully(userInitiated ? 1500L : 0L);
+            secureServer.stopGracefully(gracefulWaitMs);
             secureServer = null;
         }
         startTimeMillis = 0;
-        releaseWakeLock();
+        if (userInitiated) {
+            releaseWakeLock();
+        }
         IconSwitcher.setOnline(this, false);
         if (userInitiated) {
             ServerWatchdog.cancel(this);

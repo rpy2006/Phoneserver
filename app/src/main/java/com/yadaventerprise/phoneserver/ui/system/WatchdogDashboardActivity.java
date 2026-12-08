@@ -1,5 +1,6 @@
 package com.yadaventerprise.phoneserver.ui.system;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,12 +12,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettings;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettingsStore;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartStore;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogHistoryEntry;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogHistoryStore;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettings;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogState;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogStateStore;
+import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.service.ServerWatchdog;
 import com.yadaventerprise.phoneserver.service.WatchdogController;
@@ -72,6 +76,7 @@ public class WatchdogDashboardActivity extends AppCompatActivity {
         new Thread(() -> {
             WatchdogSettings settings = WatchdogSettingsStore.get(getApplicationContext()).get();
             WatchdogState state = WatchdogStateStore.get(getApplicationContext()).get();
+            ServerRestartState restartState = ServerRestartStore.get(getApplicationContext()).get();
             List<WatchdogHistoryEntry> history = WatchdogHistoryStore.get(getApplicationContext()).list(20);
             boolean running = ServerService.isServerRunning();
             long uptime = ServerService.getUptimeMillis();
@@ -94,6 +99,12 @@ public class WatchdogDashboardActivity extends AppCompatActivity {
                 if (state.lastLatencyMillis > 0) detail.append("\nHeartbeat latency: ").append(state.lastLatencyMillis).append(" ms");
                 if (state.lastFailureMillis > 0) detail.append("\nLast failure: ").append(formatTime(state.lastFailureMillis));
                 if (state.nextRetryMillis > 0) detail.append("\nNext retry: ").append(formatTime(state.nextRetryMillis));
+                if (restartState.inProgress) {
+                    detail.append("\nRestart status: ").append(restartState.progressMessage);
+                } else if (restartState.lastRestartCompletedMillis > 0) {
+                    detail.append("\nLast restart: ").append(formatTime(restartState.lastRestartCompletedMillis))
+                            .append(restartState.lastRestartSuccess ? " (success)" : " (failed)");
+                }
                 if (state.lastMessage != null && !state.lastMessage.isEmpty()) detail.append("\n\n").append(state.lastMessage);
                 if (state.lastError != null && !state.lastError.isEmpty() && !state.lastError.equals(state.lastMessage)) {
                     detail.append("\nError: ").append(state.lastError);
@@ -117,16 +128,27 @@ public class WatchdogDashboardActivity extends AppCompatActivity {
     }
 
     private void restartServer() {
-        Toast.makeText(this, "Restart requested", Toast.LENGTH_SHORT).show();
-        Intent intent = new Intent(this, ServerService.class);
-        intent.setAction(ServerService.ACTION_RESTART);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent);
-        } else {
-            startService(intent);
+        if (ServerRestartManager.isRestartInProgress(this)) {
+            Toast.makeText(this, "A server restart is already in progress", Toast.LENGTH_SHORT).show();
+            return;
         }
-        statusDetail.setText("Restart command sent…");
-        statusDetail.postDelayed(this::refresh, 2000);
+        new AlertDialog.Builder(this)
+                .setTitle("Restart PhoneServer?")
+                .setMessage("PhoneServer will stop accepting new requests, finish active operations, release ports, and restart safely.")
+                .setPositiveButton("Restart Server", (d, w) -> {
+                    ServerRestartManager.RequestResult result = ServerRestartManager.requestRestart(
+                            getApplicationContext(), "local:watchdog", "watchdog");
+                    if (!result.accepted) {
+                        Toast.makeText(this, result.message, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    ServerRestartManager.dispatchServiceRestart(getApplicationContext(), result.state);
+                    Toast.makeText(this, "Safe restart initiated", Toast.LENGTH_SHORT).show();
+                    statusDetail.setText("Safe restart in progress…");
+                    statusDetail.postDelayed(this::refresh, 2000);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void save() {

@@ -1,5 +1,6 @@
 package com.yadaventerprise.phoneserver.ui.dashboard;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -12,6 +13,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -21,9 +23,12 @@ import com.yadaventerprise.phoneserver.data.servers.ServerProfileStore;
 import com.yadaventerprise.phoneserver.data.stats.DeviceStats;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.data.system.DiagnosticsCenter;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartStore;
 import com.yadaventerprise.phoneserver.data.stats.StatsSnapshot;
 import com.yadaventerprise.phoneserver.model.ServerProfile;
 import com.yadaventerprise.phoneserver.network.remote.RemoteApiClient;
+import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.ui.files.FilesActivity;
 import com.yadaventerprise.phoneserver.ui.files.RemoteBrowseActivity;
@@ -31,7 +36,9 @@ import com.yadaventerprise.phoneserver.ui.main.MainActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
 import com.yadaventerprise.phoneserver.util.NetworkUtils;
+import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -56,11 +63,15 @@ public class DashboardFragment extends Fragment {
         View root;
         TextView name, address, statusPill, uptime;
         TextView cpuValue, ramValue, trafficValue, clientsValue, requestsValue, updownValue;
+        TextView restartStatusText;
         SparklineView cpuSparkline, ramSparkline, trafficSparkline;
-        Button secondaryButton, primaryButton;
+        Button secondaryButton, primaryButton, restartButton;
 
         boolean isLocal;
         ServerProfile profile;
+        volatile boolean restarting;
+        long lastRestartAtMillis;
+        String lastRestartSummary = "";
 
         List<Float> cpuHistory = new ArrayList<>();
         List<Float> ramHistory = new ArrayList<>();
@@ -187,6 +198,7 @@ public class DashboardFragment extends Fragment {
         local.secondaryButton.setOnClickListener(v -> toggleLocalServer());
         local.primaryButton.setText("Manage");
         local.primaryButton.setOnClickListener(v -> startActivity(new Intent(getContext(), FilesActivity.class)));
+        local.restartButton.setOnClickListener(v -> confirmRestart(local));
         cardHolders.add(local);
         refs.serversContainer.addView(local.root);
 
@@ -207,6 +219,7 @@ public class DashboardFragment extends Fragment {
                 intent.putExtra("path", "");
                 startActivity(intent);
             });
+            remote.restartButton.setOnClickListener(v -> confirmRestart(remote));
             cardHolders.add(remote);
             refs.serversContainer.addView(remote.root);
         }
@@ -231,6 +244,8 @@ public class DashboardFragment extends Fragment {
         holder.trafficSparkline = root.findViewById(R.id.card_traffic_sparkline);
         holder.secondaryButton = root.findViewById(R.id.card_secondary_button);
         holder.primaryButton = root.findViewById(R.id.card_primary_button);
+        holder.restartButton = root.findViewById(R.id.card_restart_button);
+        holder.restartStatusText = root.findViewById(R.id.card_restart_status);
         return holder;
     }
 
@@ -264,6 +279,19 @@ public class DashboardFragment extends Fragment {
     private void pollLocal(ServerCardHolder holder) {
         boolean running = ServerService.isServerRunning();
         holder.online = running;
+        Context ctx = getContext();
+        if (ctx != null) {
+            ServerRestartState restartState = ServerRestartStore.get(ctx).get();
+            updateRestartStatusView(holder, restartState.inProgress,
+                    restartState.progressMessage, restartState.lastRestartCompletedMillis,
+                    restartState.lastRestartSuccess, restartState.lastRestartError);
+        }
+
+        if (holder.restarting) {
+            holder.statusPill.setText("Restarting…");
+            if (ctx != null) holder.statusPill.setTextColor(ctx.getColor(R.color.home_accent));
+            return;
+        }
 
         if (!running) {
             holder.address.setText("Not running");
@@ -333,8 +361,10 @@ public class DashboardFragment extends Fragment {
                     Context context = getContext();
                     if (context == null) return;
                     holder.online = true;
-                    holder.statusPill.setText("Running");
-                    holder.statusPill.setTextColor(context.getColor(R.color.home_accent));
+                    if (!holder.restarting) {
+                        holder.statusPill.setText("Running");
+                        holder.statusPill.setTextColor(context.getColor(R.color.home_accent));
+                    }
                     holder.secondaryButton.setText("Edit");
 
                     holder.snapshotRequestCount = snap.requestCount;
@@ -356,9 +386,11 @@ public class DashboardFragment extends Fragment {
                     Context context = getContext();
                     if (context == null) return;
                     holder.online = false;
-                    holder.statusPill.setText("Offline");
-                    holder.statusPill.setTextColor(context.getColor(R.color.offline_red));
-                    holder.uptime.setText("");
+                    if (!holder.restarting) {
+                        holder.statusPill.setText("Offline");
+                        holder.statusPill.setTextColor(context.getColor(R.color.offline_red));
+                        holder.uptime.setText("");
+                    }
                     renderAggregates();
                 });
             } catch (Throwable ignored) {
@@ -606,5 +638,242 @@ public class DashboardFragment extends Fragment {
 
     private void showAddServerDialog() {
         startActivity(new Intent(getContext(), AddServerActivity.class));
+    }
+
+    private void confirmRestart(ServerCardHolder holder) {
+        Context context = getContext();
+        if (context == null || holder == null) return;
+        if (holder.restarting) {
+            Toast.makeText(context, "A restart is already in progress", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!holder.isLocal && !RemoteApiClient.isHttpsRequiredForRemoteRestart(holder.profile)) {
+            new AlertDialog.Builder(context)
+                    .setTitle("HTTPS required")
+                    .setMessage("Remote server restart requires HTTPS. Edit this server profile to use HTTPS before restarting remotely.")
+                    .setPositiveButton("Edit Server", (d, w) ->
+                            startActivity(new Intent(context, ServersListActivity.class)))
+                    .setNegativeButton("Close", null)
+                    .show();
+            return;
+        }
+        String target = holder.isLocal ? "Local Server"
+                : (holder.profile != null && holder.profile.name != null && !holder.profile.name.isEmpty()
+                        ? holder.profile.name : "Remote Server");
+        String message = holder.isLocal
+                ? "PhoneServer will stop accepting new requests, finish active operations, release ports, and restart safely without rebooting your phone."
+                : "Send a secure HTTPS restart command to " + target + "? Active connections will finish briefly and this dashboard will automatically reconnect.";
+        new AlertDialog.Builder(context)
+                .setTitle("Restart " + target + "?")
+                .setMessage(message)
+                .setPositiveButton("Restart Server", (d, w) -> {
+                    if (holder.isLocal) performLocalRestart(holder);
+                    else performRemoteRestart(holder);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void performLocalRestart(ServerCardHolder holder) {
+        Context context = getContext();
+        if (context == null) return;
+        Context app = context.getApplicationContext();
+        ServerRestartManager.RequestResult result =
+                ServerRestartManager.requestRestart(app, "local:dashboard", "local");
+        if (!result.accepted) {
+            Toast.makeText(context, result.message, Toast.LENGTH_LONG).show();
+            return;
+        }
+        holder.restarting = true;
+        holder.restartButton.setEnabled(false);
+        holder.restartButton.setText("Restarting…");
+        holder.statusPill.setText("Restarting…");
+        updateRestartStatusView(holder, true, "Stopping new requests and active operations…",
+                holder.lastRestartAtMillis, true, "");
+        ServerRestartManager.dispatchServiceRestart(app, result.state);
+        pollLocalRestartProgress(holder, System.currentTimeMillis() + 15_000L);
+    }
+
+    private void pollLocalRestartProgress(ServerCardHolder holder, long deadline) {
+        handler.postDelayed(() -> {
+            if (!isAdded() || getContext() == null || refs == null) return;
+            Context context = getContext();
+            ServerRestartState state = ServerRestartStore.get(context).get();
+            if (state.inProgress && System.currentTimeMillis() < deadline) {
+                updateRestartStatusView(holder, true, state.progressMessage,
+                        state.lastRestartCompletedMillis, state.lastRestartSuccess, state.lastRestartError);
+                pollLocalRestartProgress(holder, deadline);
+                return;
+            }
+            holder.restarting = false;
+            holder.restartButton.setEnabled(true);
+            holder.restartButton.setText("Restart Server");
+            boolean ok = !state.inProgress && state.lastRestartSuccess && ServerService.isServerRunning();
+            holder.lastRestartAtMillis = state.lastRestartCompletedMillis;
+            updateRestartStatusView(holder, false, state.progressMessage,
+                    state.lastRestartCompletedMillis, ok, state.lastRestartError);
+            pollLocal(holder);
+            if (ok) {
+                Toast.makeText(context, "Local server restarted and verified healthy", Toast.LENGTH_SHORT).show();
+            } else {
+                String err = state.lastRestartError == null || state.lastRestartError.isEmpty()
+                        ? "Server did not pass health verification after restart." : state.lastRestartError;
+                Toast.makeText(context, "Restart failed: " + err, Toast.LENGTH_LONG).show();
+                showRecoveryDialog("Local Server", err, null);
+            }
+        }, 400);
+    }
+
+    private void performRemoteRestart(ServerCardHolder holder) {
+        Context context = getContext();
+        if (context == null || holder.profile == null) return;
+        holder.restarting = true;
+        holder.restartButton.setEnabled(false);
+        holder.restartButton.setText("Restarting…");
+        holder.statusPill.setText("Restarting…");
+        holder.statusPill.setTextColor(context.getColor(R.color.home_accent));
+        updateRestartStatusView(holder, true, "Sending authenticated HTTPS restart request…",
+                holder.lastRestartAtMillis, true, "");
+
+        final ServerProfile profile = holder.profile;
+        new Thread(() -> {
+            try {
+                RemoteApiClient.RemoteRestartStatus initial = RemoteApiClient.restartServer(profile);
+                handler.post(() -> {
+                    if (!isAdded() || refs == null) return;
+                    updateRestartStatusView(holder, true,
+                            initial.progressMessage.isEmpty()
+                                    ? "Restarting remote server; waiting to reconnect…"
+                                    : initial.progressMessage,
+                            holder.lastRestartAtMillis, true, "");
+                });
+
+                RemoteApiClient.RemoteRestartStatus reconnected = RemoteApiClient.awaitReconnect(
+                        profile, 25_000L, 1_000L, (phase, detail) -> handler.post(() -> {
+                            if (!isAdded() || refs == null) return;
+                            updateRestartStatusView(holder, true, detail,
+                                    holder.lastRestartAtMillis, true, "");
+                        }));
+
+                handler.post(() -> {
+                    if (!isAdded() || getContext() == null || refs == null) return;
+                    holder.restarting = false;
+                    holder.restartButton.setEnabled(true);
+                    holder.restartButton.setText("Restart Server");
+                    long completedAt = reconnected.lastRestartCompletedMillis > 0
+                            ? reconnected.lastRestartCompletedMillis : System.currentTimeMillis();
+                    holder.lastRestartAtMillis = completedAt;
+                    updateRestartStatusView(holder, false, "Restarted and reconnected",
+                            completedAt, true, "");
+                    Toast.makeText(getContext(),
+                            profile.name + " restarted and reconnected", Toast.LENGTH_SHORT).show();
+                    pollRemote(holder);
+                });
+            } catch (RemoteApiClient.ApiException e) {
+                String msg = e.getMessage() == null ? "Remote restart failed" : e.getMessage();
+                handler.post(() -> {
+                    if (!isAdded() || getContext() == null || refs == null) return;
+                    holder.restarting = false;
+                    holder.restartButton.setEnabled(true);
+                    holder.restartButton.setText("Restart Server");
+                    updateRestartStatusView(holder, false, "",
+                            holder.lastRestartAtMillis, false, msg);
+                    Toast.makeText(getContext(), "Restart failed: " + msg, Toast.LENGTH_LONG).show();
+                    showRecoveryDialog(profile.name, msg, () -> retryReconnect(holder));
+                });
+            }
+        }).start();
+    }
+
+    private void retryReconnect(ServerCardHolder holder) {
+        Context context = getContext();
+        if (context == null || holder.profile == null || holder.restarting) return;
+        holder.restarting = true;
+        holder.restartButton.setEnabled(false);
+        holder.restartButton.setText("Reconnecting…");
+        updateRestartStatusView(holder, true, "Retrying connection…",
+                holder.lastRestartAtMillis, true, "");
+        final ServerProfile profile = holder.profile;
+        new Thread(() -> {
+            try {
+                RemoteApiClient.RemoteRestartStatus reconnected = RemoteApiClient.awaitReconnect(
+                        profile, 20_000L, 1_000L, (phase, detail) -> handler.post(() -> {
+                            if (!isAdded() || refs == null) return;
+                            updateRestartStatusView(holder, true, detail,
+                                    holder.lastRestartAtMillis, true, "");
+                        }));
+                handler.post(() -> {
+                    if (!isAdded() || getContext() == null || refs == null) return;
+                    holder.restarting = false;
+                    holder.restartButton.setEnabled(true);
+                    holder.restartButton.setText("Restart Server");
+                    long completedAt = reconnected.lastRestartCompletedMillis > 0
+                            ? reconnected.lastRestartCompletedMillis : System.currentTimeMillis();
+                    holder.lastRestartAtMillis = completedAt;
+                    updateRestartStatusView(holder, false, "Reconnected", completedAt, true, "");
+                    Toast.makeText(getContext(), profile.name + " is back online", Toast.LENGTH_SHORT).show();
+                    pollRemote(holder);
+                });
+            } catch (RemoteApiClient.ApiException e) {
+                String msg = e.getMessage() == null ? "Could not reconnect" : e.getMessage();
+                handler.post(() -> {
+                    if (!isAdded() || getContext() == null || refs == null) return;
+                    holder.restarting = false;
+                    holder.restartButton.setEnabled(true);
+                    holder.restartButton.setText("Restart Server");
+                    updateRestartStatusView(holder, false, "", holder.lastRestartAtMillis, false, msg);
+                    showRecoveryDialog(profile.name, msg, () -> retryReconnect(holder));
+                });
+            }
+        }).start();
+    }
+
+    private void updateRestartStatusView(ServerCardHolder holder, boolean inProgress, String progress,
+                                         long lastRestartAt, boolean lastSuccess, String lastError) {
+        if (holder.restartStatusText == null) return;
+        Context context = getContext();
+        if (context == null) return;
+        if (inProgress) {
+            holder.restartStatusText.setVisibility(View.VISIBLE);
+            holder.restartStatusText.setTextColor(context.getColor(R.color.home_accent));
+            holder.restartStatusText.setText(progress == null || progress.isEmpty()
+                    ? "Restart in progress…" : progress);
+            return;
+        }
+        if (lastError != null && !lastError.isEmpty() && !lastSuccess) {
+            holder.restartStatusText.setVisibility(View.VISIBLE);
+            holder.restartStatusText.setTextColor(context.getColor(R.color.offline_red));
+            StringBuilder sb = new StringBuilder("Last restart failed: ").append(lastError);
+            if (lastRestartAt > 0) {
+                sb.append(" (").append(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(lastRestartAt))).append(")");
+            }
+            holder.restartStatusText.setText(sb.toString());
+            return;
+        }
+        if (lastRestartAt > 0) {
+            holder.restartStatusText.setVisibility(View.VISIBLE);
+            holder.restartStatusText.setTextColor(context.getColor(R.color.home_text_secondary));
+            holder.restartStatusText.setText("Last restart: "
+                    + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(lastRestartAt)));
+            return;
+        }
+        holder.restartStatusText.setVisibility(View.GONE);
+    }
+
+    private void showRecoveryDialog(String serverName, String error, Runnable retryAction) {
+        Context context = getContext();
+        if (context == null) return;
+        String recovery = error + "\n\nRecovery steps:\n"
+                + "• Check that both devices are on the same network/Wi-Fi.\n"
+                + "• Verify the target device's IP, HTTPS port, and admin credentials.\n"
+                + "• Open PhoneServer on the target device and check Watchdog Dashboard.";
+        AlertDialog.Builder builder = new AlertDialog.Builder(context)
+                .setTitle(serverName + " recovery needed")
+                .setMessage(recovery)
+                .setNegativeButton("Close", null);
+        if (retryAction != null) {
+            builder.setPositiveButton("Retry Reconnect", (d, w) -> retryAction.run());
+        }
+        builder.show();
     }
 }

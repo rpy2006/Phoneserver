@@ -47,6 +47,20 @@ public final class SystemNotifier {
                 "PhoneServer is running again.", android.R.drawable.presence_online);
     }
 
+    public static void serverRestarted(Context context, boolean success, String detail) {
+        if (context == null) return;
+        AutomationSettings settings = AutomationSettingsStore.get(context).get();
+        if (success && !settings.notifyServerRecovery) return;
+        if (!success && !settings.notifyServerFailures) return;
+        String title = success ? "Server restarted" : "Server restart failed";
+        String body = success
+                ? "PhoneServer restarted safely and passed health verification."
+                : (detail == null || detail.trim().isEmpty()
+                        ? "PhoneServer failed health verification after restart." : detail);
+        notify(context, success ? CHANNEL_ROUTINE : CHANNEL_ALERTS, ID_SERVER, title, body,
+                success ? android.R.drawable.presence_online : android.R.drawable.stat_notify_error);
+    }
+
     public static void watchdogFailure(Context context, String detail) {
         Context app = context == null ? null : context.getApplicationContext();
         if (app == null || !notificationEnabled(app)) return;

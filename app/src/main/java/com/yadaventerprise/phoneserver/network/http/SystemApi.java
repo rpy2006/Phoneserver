@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.os.Build;
 import androidx.core.app.NotificationManagerCompat;
 import com.yadaventerprise.phoneserver.data.reliability.DiagnosticRedactor;
+import com.yadaventerprise.phoneserver.data.remote.RemoteAuditEntry;
+import com.yadaventerprise.phoneserver.data.remote.RemoteAuditStore;
 import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
 import com.yadaventerprise.phoneserver.data.security.SecurityEventStore;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicy;
@@ -30,6 +32,7 @@ import com.yadaventerprise.phoneserver.data.webhooks.WebhookHistoryEntry;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookStore;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 import com.yadaventerprise.phoneserver.service.ScheduledTaskScheduler;
+import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.service.ServerWatchdog;
 import java.io.OutputStream;
@@ -60,9 +63,43 @@ public final class SystemApi {
         String section = parts.size() > 1 ? parts.get(1) : "";
         if (section.isEmpty()) throw DataException.notFound("endpoint");
 
+        if (section.equals("restart") && "GET".equals(method)) {
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            DataApi.sendJson(context, req, out, 200, ServerRestartManager.getStatusJson(context));
+            return;
+        }
         if (section.equals("start") || section.equals("stop") || section.equals("restart")) {
             DataApi.requireMethod(method, "POST");
             requireAdmin(auth);
+            if (section.equals("restart")) {
+                if (req.body != null && req.body.length > 0) {
+                    JSONObject body = DataApi.readJson(req);
+                    if (body.has("confirm") && !body.optBoolean("confirm", true)) {
+                        throw new DataException("restart confirmation required", 400);
+                    }
+                }
+                String actor = auth.ownerId();
+                ServerRestartManager.RequestResult result =
+                        ServerRestartManager.requestRestart(context, actor, "system");
+                if (!result.accepted) {
+                    RemoteAuditStore.get(context).append(RemoteAuditEntry.SERVER_CONTROL,
+                            actor, "restart", req.remoteIp, result.message, false);
+                    JSONObject err = new JSONObject();
+                    err.put("error", result.message);
+                    if (result.state != null) err.put("restart", result.state.toJson());
+                    DataApi.sendJson(context, req, out, result.httpStatus, err);
+                    return;
+                }
+                ServerRestartManager.dispatchServiceRestart(context, result.state);
+                RemoteAuditStore.get(context).append(RemoteAuditEntry.SERVER_CONTROL,
+                        actor, "restart", req.remoteIp,
+                        "system server restart requested (" + result.state.restartId + ")", true);
+                JSONObject response = DataApi.ok();
+                response.put("message", result.message);
+                response.put("restart", result.state.toJson());
+                DataApi.sendJson(context, req, out, 200, response);
+                return;
+            }
             startService(context, section);
             DataApi.sendJson(context, req, out, 200, DataApi.ok());
             return;

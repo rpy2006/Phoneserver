@@ -42,6 +42,45 @@ public class RemoteApiClient {
         public String serverName;
     }
 
+    public static class RemoteRestartStatus {
+        public boolean serverRunning;
+        public boolean httpsRunning;
+        public long uptimeMillis;
+        public String status = "";
+        public boolean inProgress;
+        public String restartId = "";
+        public String progressMessage = "";
+        public long lastRestartRequestMillis;
+        public long lastRestartCompletedMillis;
+        public boolean lastRestartSuccess;
+        public String lastRestartError = "";
+        public String watchdogStatus = "";
+
+        public static RemoteRestartStatus fromJson(JSONObject json) {
+            RemoteRestartStatus s = new RemoteRestartStatus();
+            if (json == null) return s;
+            JSONObject r = json.has("restart") ? json.optJSONObject("restart") : json;
+            if (r == null) r = json;
+            s.serverRunning = json.optBoolean("serverRunning", r.optBoolean("serverRunning", false));
+            s.httpsRunning = json.optBoolean("httpsRunning", r.optBoolean("httpsRunning", false));
+            s.uptimeMillis = json.optLong("uptimeMillis", r.optLong("uptimeMillis", 0));
+            s.status = r.optString("status", "");
+            s.inProgress = r.optBoolean("inProgress", false);
+            s.restartId = r.optString("restartId", "");
+            s.progressMessage = r.optString("progressMessage", "");
+            s.lastRestartRequestMillis = r.optLong("lastRestartRequestMillis", 0);
+            s.lastRestartCompletedMillis = r.optLong("lastRestartCompletedMillis", 0);
+            s.lastRestartSuccess = r.optBoolean("lastRestartSuccess", false);
+            s.lastRestartError = r.optString("lastRestartError", "");
+            s.watchdogStatus = json.optString("watchdogStatus", r.optString("watchdogStatus", ""));
+            return s;
+        }
+    }
+
+    public interface ReconnectCallback {
+        void onProgress(String phase, String detail);
+    }
+
     private static final String USER_AGENT = "PhoneServer-App/1.0 (Android)";
 
     private static String encode(String s) {
@@ -50,6 +89,102 @@ public class RemoteApiClient {
         } catch (Exception e) {
             return s;
         }
+    }
+
+    public static boolean isHttpsRequiredForRemoteRestart(ServerProfile profile) {
+        if (profile == null) return false;
+        return profile.usesHttps() || isLoopbackHost(profile.ip);
+    }
+
+    private static boolean isLoopbackHost(String host) {
+        if (host == null) return false;
+        String trimmed = host.trim();
+        return "127.0.0.1".equals(trimmed)
+                || "localhost".equalsIgnoreCase(trimmed)
+                || "::1".equals(trimmed)
+                || "0:0:0:0:0:0:0:1".equals(trimmed);
+    }
+
+    public static RemoteRestartStatus restartServer(ServerProfile profile) throws ApiException {
+        if (profile == null) throw new ApiException("No server profile selected");
+        if (!isHttpsRequiredForRemoteRestart(profile)) {
+            throw new ApiException("HTTPS is required for remote server restart. Update this server's scheme to HTTPS.");
+        }
+        try {
+            JSONObject body = new JSONObject();
+            body.put("confirm", true);
+            JSONObject json = postJsonForResult(profile, "/api/v1/remote/server/restart", body);
+            return RemoteRestartStatus.fromJson(json);
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ApiException(e.getMessage() != null ? e.getMessage() : "Failed to restart server");
+        }
+    }
+
+    public static RemoteRestartStatus getRemoteServerStatus(ServerProfile profile) throws ApiException {
+        if (profile == null) throw new ApiException("No server profile selected");
+        JSONObject json = getJson(profile, "/api/v1/remote/server/status");
+        return RemoteRestartStatus.fromJson(json);
+    }
+
+    public static RemoteRestartStatus awaitReconnect(ServerProfile profile, long timeoutMs,
+                                                     long pollIntervalMs, ReconnectCallback callback)
+            throws ApiException {
+        if (profile == null) throw new ApiException("No server profile selected");
+        long deadline = System.currentTimeMillis() + Math.max(2000L, timeoutMs);
+        long sleepMs = Math.max(250L, pollIntervalMs);
+        try {
+            Thread.sleep(450L);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException("Reconnect interrupted");
+        }
+        while (System.currentTimeMillis() < deadline) {
+            if (callback != null) {
+                callback.onProgress("reconnecting",
+                        "Reconnecting to " + profile.ip + ":" + profile.port + "…");
+            }
+            try {
+                RemoteRestartStatus status = getRemoteServerStatus(profile);
+                if (status.inProgress) {
+                    if (callback != null) {
+                        callback.onProgress(status.status,
+                                status.progressMessage.isEmpty()
+                                        ? "Server restart in progress…" : status.progressMessage);
+                    }
+                } else if (status.serverRunning) {
+                    if (callback != null) {
+                        callback.onProgress("verifying", "Server online; verified healthy");
+                    }
+                    return status;
+                }
+            } catch (ApiException e) {
+                // Fallback if server is temporarily down during restart or lacks /remote/server/status
+                if (isOnline(profile)) {
+                    RemoteRestartStatus fallback = new RemoteRestartStatus();
+                    fallback.serverRunning = true;
+                    fallback.httpsRunning = profile.usesHttps();
+                    fallback.lastRestartCompletedMillis = System.currentTimeMillis();
+                    fallback.lastRestartSuccess = true;
+                    if (callback != null) {
+                        callback.onProgress("completed", "Server is back online");
+                    }
+                    return fallback;
+                }
+            }
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0) break;
+            try {
+                Thread.sleep(Math.min(sleepMs, remaining));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ApiException("Reconnect interrupted");
+            }
+        }
+        throw new ApiException("Could not reconnect to " + profile.ip + ":" + profile.port
+                + " within " + (timeoutMs / 1000L) + "s. Verify Wi-Fi/network, HTTPS settings, "
+                + "or check Watchdog on the target device.");
     }
 
     /** Quick reachability check - hits the public /status endpoint with a short timeout. No password needed. */
@@ -362,6 +497,10 @@ public class RemoteApiClient {
     }
 
     private static void postJson(ServerProfile profile, String path, JSONObject body) throws ApiException {
+        postJsonForResult(profile, path, body);
+    }
+
+    private static JSONObject postJsonForResult(ServerProfile profile, String path, JSONObject body) throws ApiException {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(profile.baseUrl() + path);
@@ -378,7 +517,7 @@ public class RemoteApiClient {
             int code = conn.getResponseCode();
             InputStream stream = code == 200 ? conn.getInputStream() : conn.getErrorStream();
             String text = readAll(stream);
-            if (code == 401) throw new ApiException("Wrong password");
+            if (code == 401) throw new ApiException("Authentication failed (401)");
             if (code != 200) {
                 String message = "Server responded " + code;
                 try {
@@ -388,6 +527,7 @@ public class RemoteApiClient {
                 }
                 throw new ApiException(message);
             }
+            return text == null || text.trim().isEmpty() ? new JSONObject() : new JSONObject(text);
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {

@@ -27,6 +27,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import javax.net.ssl.SSLContext;
@@ -34,12 +35,14 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.Collections;
 import java.util.Date;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import org.json.JSONArray;
@@ -86,6 +89,7 @@ public class SimpleHttpServer {
     private final Context appContext;
     private final SSLContext sslContext;
     private final Semaphore clientSlots = new Semaphore(MAX_CLIENTS);
+    private final Set<Socket> activeSockets = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private ServerSocket serverSocket;
     private Thread acceptThread;
     private volatile boolean running = false;
@@ -110,7 +114,7 @@ public class SimpleHttpServer {
     }
 
     public int getPort() {
-        return port;
+        return serverSocket != null && serverSocket.isBound() ? serverSocket.getLocalPort() : port;
     }
 
     public synchronized boolean start() {
@@ -118,16 +122,25 @@ public class SimpleHttpServer {
         lastStartError = "";
         try {
             serverSocket = sslContext == null
-                    ? new ServerSocket(port)
-                    : sslContext.getServerSocketFactory().createServerSocket(port);
+                    ? new ServerSocket()
+                    : sslContext.getServerSocketFactory().createServerSocket();
+            serverSocket.setReuseAddress(true);
+            serverSocket.bind(new InetSocketAddress(port));
             running = true;
             acceptThread = new Thread(this::acceptLoop, "PhoneServer-Accept");
             acceptThread.start();
-            Log.i(TAG, "Server started on port " + port);
+            Log.i(TAG, "Server started on port " + getPort());
             return true;
         } catch (IOException e) {
             lastStartError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             Log.e(TAG, "Failed to start server", e);
+            if (serverSocket != null) {
+                try {
+                    serverSocket.close();
+                } catch (IOException ignored) {
+                }
+                serverSocket = null;
+            }
             running = false;
             return false;
         }
@@ -151,14 +164,22 @@ public class SimpleHttpServer {
             if (serverSocket != null) serverSocket.close();
         } catch (IOException ignored) {
         }
+        serverSocket = null;
         long deadline = System.currentTimeMillis() + Math.max(0, waitMillis);
-        while (waitMillis > 0 && clientSlots.availablePermits() < MAX_CLIENTS
-                && System.currentTimeMillis() < deadline) {
+        while (waitMillis > 0 && clientSlots.availablePermits() < MAX_CLIENTS) {
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0) break;
             try {
-                wait(50);
+                wait(Math.min(50, remaining));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
+            }
+        }
+        for (Socket active : new ArrayList<>(activeSockets)) {
+            try {
+                active.close();
+            } catch (IOException ignored) {
             }
         }
         if (acceptThread != null) acceptThread.interrupt();
@@ -404,6 +425,7 @@ public class SimpleHttpServer {
         Request req = null;
         CountingOutputStream out = null;
         long started = System.currentTimeMillis();
+        activeSockets.add(socket);
         try (Socket s = socket) {
             s.setSoTimeout(CLIENT_TIMEOUT_MS);
             InputStream in = s.getInputStream();
@@ -437,7 +459,11 @@ public class SimpleHttpServer {
                     System.currentTimeMillis() - started);
             logAccess(req, out, started);
             CURRENT_REQUEST.remove();
+            activeSockets.remove(socket);
             clientSlots.release();
+            synchronized (this) {
+                notifyAll();
+            }
         }
     }
 

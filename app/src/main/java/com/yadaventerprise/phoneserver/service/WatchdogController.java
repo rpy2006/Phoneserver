@@ -62,6 +62,13 @@ public final class WatchdogController {
                 return new WatchdogCheckOutcome(current, null, false, "Server is stopped by user");
             }
 
+            if (ServerRestartManager.isRestartInProgress(app)) {
+                current.status = WatchdogState.STATUS_RECOVERING;
+                current.lastMessage = "Server restart in progress";
+                stateStore.save(current);
+                return new WatchdogCheckOutcome(current, null, true, "Server restart in progress");
+            }
+
             WatchdogHealthResult health = WatchdogHealthProbe.check();
             long now = System.currentTimeMillis();
             current.lastCheckMillis = now;
@@ -163,6 +170,13 @@ public final class WatchdogController {
             if (attempt != state.retryAttempt + 1) {
                 return new WatchdogCheckOutcome(state, null, true, "Stale recovery retry ignored");
             }
+        }
+
+        if (ServerRestartManager.isRestartInProgress(app)) {
+            state.status = WatchdogState.STATUS_RECOVERING;
+            state.lastMessage = "Server restart in progress";
+            stateStore.save(state);
+            return new WatchdogCheckOutcome(state, null, true, "Server restart in progress");
         }
 
         WatchdogHealthResult health = WatchdogHealthProbe.check();

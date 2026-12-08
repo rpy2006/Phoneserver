@@ -85,6 +85,15 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/card_restart_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/home_text_secondary"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <!-- CPU / RAM / Traffic mini stats -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -277,5 +286,15 @@
             android:textColor="@color/home_surface"
             android:text="Manage" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/card_restart_button"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Restart Server"
+        android:textColor="@color/home_accent"
+        app:strokeColor="@color/home_accent" />
 
 </LinearLayout>
