@@ -15,6 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
         BackupScheduler.scheduleNext(context);
         ScheduledTaskScheduler.scheduleNext(context);
+        MaintenanceScheduler.scheduleNext(context);
         WatchdogSettingsStore.get(context).get(); // ensure settings file seeded
         if (!ContentStore.getStartOnBoot(context)) {
             ContentStore.setServerDesiredRunning(context, false);

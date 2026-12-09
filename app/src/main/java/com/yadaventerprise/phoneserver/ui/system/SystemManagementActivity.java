@@ -23,10 +23,12 @@ import com.yadaventerprise.phoneserver.data.system.MaintenanceReport;
 import com.yadaventerprise.phoneserver.data.system.SystemDiagnostics;
 import com.yadaventerprise.phoneserver.data.system.SystemLogCollector;
 import com.yadaventerprise.phoneserver.data.system.SystemMaintenance;
+import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.service.ServerWatchdog;
 import com.yadaventerprise.phoneserver.ui.security.TasksActivity;
 import com.yadaventerprise.phoneserver.ui.security.WebhookActivity;
+import com.yadaventerprise.phoneserver.ui.maintenance.MaintenanceActivity;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
@@ -44,6 +46,8 @@ public class SystemManagementActivity extends AppCompatActivity {
     private TextView maintenanceText;
     private TextView logText;
     private TextView runDiagnosticsButton;
+    private TextView restartButton;
+    private TextView restartStatusText;
     private Switch autoRestartSwitch;
     private Switch startOnBootSwitch;
     private Switch notifyFailuresSwitch;
@@ -116,6 +120,7 @@ public class SystemManagementActivity extends AppCompatActivity {
 
     private void refreshAll() {
         refreshStatus();
+        refreshRestartStatus();
         loadAutomation();
         refreshMaintenance();
         loadLogs();
@@ -427,8 +432,103 @@ public class SystemManagementActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
         else startService(intent);
         Toast.makeText(this, "Server command sent", Toast.LENGTH_SHORT).show();
-        handler.postDelayed(this::refreshStatus, 900);
+        handler.postDelayed(this::refreshAll, 900);
     }
+
+    private void confirmRestart() {
+        if (ServerRestartManager.isRestartInProgress(getApplicationContext())) {
+            Toast.makeText(this, "A restart is already in progress", Toast.LENGTH_SHORT).show();
+            refreshRestartStatus();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Restart PhoneServer?")
+                .setMessage("This will stop accepting new requests, finish active work safely, then restart the server service. The Android device will not restart. If the web dashboard disconnects, it will reconnect automatically when the server is healthy again.")
+                .setPositiveButton("Restart server", (d, w) -> runSafeRestart())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void runSafeRestart() {
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            ServerRestartManager.RequestResult result =
+                    ServerRestartManager.requestRestart(app, "local-admin", "local");
+            if (!result.accepted) {
+                final String message = result.message;
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                    refreshRestartStatus();
+                });
+                return;
+            }
+            ServerRestartManager.dispatchServiceRestart(app, result.state);
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                Toast.makeText(this, "Restart started. Reconnecting when the server is healthy…", Toast.LENGTH_SHORT).show();
+                refreshRestartStatus();
+                handler.postDelayed(this::refreshAll, 1200);
+                handler.postDelayed(this::refreshAll, 3000);
+            });
+        }).start();
+    }
+
+    private void refreshRestartStatus() {
+        if (restartStatusText == null) return;
+        new Thread(() -> {
+            String textValue;
+            boolean inProgressValue;
+            try {
+                JSONObject json = ServerRestartManager.getStatusJson(getApplicationContext());
+                String status = json.optString("status", "idle");
+                inProgressValue = json.optBoolean("inProgress", false)
+                        || "stopping".equals(status) || "restarting".equals(status) || "verifying".equals(status);
+                long last = json.optLong("lastRestartCompletedMillis", 0);
+                String lastText = last > 0
+                        ? DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(last))
+                        : "never";
+                String outcome;
+                if (last <= 0) outcome = "No restart recorded";
+                else outcome = (json.optBoolean("lastRestartSuccess", false) ? "Last restart succeeded" : "Last restart failed");
+                String actor = json.optString("lastRestartActor", "");
+                String source = json.optString("lastRestartSource", "");
+                String who = (!actor.isEmpty() || !source.isEmpty()) ? (" by " + source + (actor.isEmpty() ? "" : " / " + actor)) : "";
+                String err = json.optString("lastRestartError", "");
+                String progress = json.optString("progressMessage", "");
+                textValue = "Restart: " + status + (progress.isEmpty() ? "" : " — " + progress)
+                        + "\n" + outcome + who + " · " + lastText
+                        + (err.isEmpty() ? "" : "\nError: " + err)
+                        + "\nRemote restart requires HTTPS and an admin credential. Local restart is available here.";
+            } catch (Exception e) {
+                inProgressValue = false;
+                textValue = "Restart status unavailable.";
+            }
+            final String text = textValue;
+            final boolean inProgress = inProgressValue;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                restartStatusText.setText(text);
+                if (restartButton != null) {
+                    restartButton.setEnabled(!inProgress);
+                    restartButton.setAlpha(inProgress ? 0.5f : 1f);
+                    restartButton.setText(inProgress ? "Restarting…" : "Restart");
+                }
+                if (inProgress) {
+                    handler.removeCallbacks(restartPoll);
+                    handler.postDelayed(restartPoll, 1500);
+                }
+            });
+        }).start();
+    }
+
+    private final Runnable restartPoll = new Runnable() {
+        @Override public void run() {
+            if (isFinishing()) return;
+            refreshRestartStatus();
+            refreshStatus();
+        }
+    };
 
     public static void open(Context context) {
         context.startActivity(new Intent(context, SystemManagementActivity.class));

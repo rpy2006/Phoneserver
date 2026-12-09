@@ -147,11 +147,43 @@ public final class SystemNotifier {
                 android.R.drawable.stat_sys_warning);
     }
 
+    public static void maintenanceStarted(Context context, String taskName) {
+        if (context == null) return;
+        String name = (taskName == null || taskName.trim().isEmpty()) ? "Maintenance task" : taskName.trim();
+        notify(context, CHANNEL_ROUTINE, ID_MAINTENANCE, "Maintenance started",
+                name + " is running.", android.R.drawable.ic_popup_sync);
+    }
+
     public static void maintenanceFinished(Context context, int issueCount) {
         if (context == null) return;
         notify(context, CHANNEL_ROUTINE, ID_MAINTENANCE, "Maintenance finished",
                 issueCount == 0 ? "No issues were found." : issueCount + " issue(s) were found.",
                 android.R.drawable.ic_dialog_info);
+    }
+
+    public static void maintenanceFinished(Context context, String taskName, boolean success,
+                                           String details, String error) {
+        if (context == null) return;
+        String name = (taskName == null || taskName.trim().isEmpty()) ? "Maintenance task" : taskName.trim();
+        String title = success ? "Maintenance completed" : "Maintenance failed";
+        String body;
+        if (success) {
+            body = name + " completed" + ((details == null || details.trim().isEmpty()) ? "." : ": " + details);
+        } else {
+            body = name + " failed" + ((error == null || error.trim().isEmpty()) ? "." : ": " + error);
+        }
+        notify(context, success ? CHANNEL_ROUTINE : CHANNEL_ALERTS, ID_MAINTENANCE, title, body,
+                success ? android.R.drawable.ic_dialog_info : android.R.drawable.stat_notify_error);
+    }
+
+    public static void backupVerificationResult(Context context, boolean ok, int valid, int invalid) {
+        if (context == null) return;
+        String title = ok ? "Backup verification passed" : "Backup verification found issues";
+        String body = ok
+                ? valid + " backup(s) verified successfully."
+                : invalid + " invalid backup(s) found (" + valid + " valid).";
+        notify(context, ok ? CHANNEL_ROUTINE : CHANNEL_ALERTS, ID_MAINTENANCE, title, body,
+                ok ? android.R.drawable.ic_dialog_info : android.R.drawable.stat_notify_error);
     }
 
     private static void notify(Context context, String channel, int id, String title,

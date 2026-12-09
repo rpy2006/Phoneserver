@@ -6,6 +6,9 @@ import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.security.SecurityPaths;
 import com.yadaventerprise.phoneserver.data.storage.BackupManager;
 import com.yadaventerprise.phoneserver.data.storage.ProjectStore;
+import com.yadaventerprise.phoneserver.data.sharing.ShareStore;
+import com.yadaventerprise.phoneserver.data.stats.ServerStats;
+import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.service.SystemNotifier;
 import java.io.File;
@@ -30,6 +33,10 @@ public final class SystemMaintenance {
     }
 
     public static MaintenanceReport cleanTempFiles(Context context) {
+        return cleanTempFiles(context, true);
+    }
+
+    public static MaintenanceReport cleanTempFiles(Context context, boolean notify) {
         Context app = context.getApplicationContext();
         MaintenanceReport report = new MaintenanceReport();
         report.generatedAt = System.currentTimeMillis();
@@ -46,19 +53,25 @@ public final class SystemMaintenance {
         report.validBackups = after.validBackups;
         report.invalidBackups = after.invalidBackups;
         report.logBytes = after.logBytes;
-        JSONObject data = new JSONObject();
-        try {
-            data.put("removedFiles", report.removedFiles);
-            data.put("removedBytes", report.removedBytes);
-            data.put("issueCount", report.issueCount());
-        } catch (Exception ignored) {
+        if (notify) {
+            JSONObject data = new JSONObject();
+            try {
+                data.put("removedFiles", report.removedFiles);
+                data.put("removedBytes", report.removedBytes);
+                data.put("issueCount", report.issueCount());
+            } catch (Exception ignored) {
+            }
+            WebhookDispatcher.emit(app, WebhookDispatcher.EVENT_MAINTENANCE_COMPLETED, data);
+            SystemNotifier.maintenanceFinished(app, report.issueCount());
         }
-        WebhookDispatcher.emit(app, WebhookDispatcher.EVENT_MAINTENANCE_COMPLETED, data);
-        SystemNotifier.maintenanceFinished(app, report.issueCount());
         return report;
     }
 
     public static MaintenanceReport verifyBackups(Context context) {
+        return verifyBackups(context, true);
+    }
+
+    public static MaintenanceReport verifyBackups(Context context, boolean notify) {
         Context app = context.getApplicationContext();
         MaintenanceReport report = new MaintenanceReport();
         report.generatedAt = System.currentTimeMillis();
@@ -66,15 +79,93 @@ public final class SystemMaintenance {
         report.logBytes = logBytes(app);
         SystemEventStore.get(app).info("maintenance", "Verified " + report.backupsChecked + " backup(s); "
                 + report.invalidBackups + " invalid");
-        JSONObject data = new JSONObject();
-        try {
-            data.put("backupsChecked", report.backupsChecked);
-            data.put("validBackups", report.validBackups);
-            data.put("invalidBackups", report.invalidBackups);
-        } catch (Exception ignored) {
+        if (notify) {
+            JSONObject data = new JSONObject();
+            try {
+                data.put("backupsChecked", report.backupsChecked);
+                data.put("validBackups", report.validBackups);
+                data.put("invalidBackups", report.invalidBackups);
+            } catch (Exception ignored) {
+            }
+            WebhookDispatcher.emit(app, WebhookDispatcher.EVENT_MAINTENANCE_COMPLETED, data);
+            SystemNotifier.maintenanceFinished(app, report.invalidBackups);
         }
-        WebhookDispatcher.emit(app, WebhookDispatcher.EVENT_MAINTENANCE_COMPLETED, data);
-        SystemNotifier.maintenanceFinished(app, report.invalidBackups);
+        return report;
+    }
+
+    public static MaintenanceReport removeExpiredSharingLinks(Context context) {
+        Context app = context.getApplicationContext();
+        MaintenanceReport report = new MaintenanceReport();
+        report.generatedAt = System.currentTimeMillis();
+        try {
+            report.expiredShareLinksRemoved = ShareStore.get(app).removeExpired(System.currentTimeMillis());
+        } catch (Exception e) {
+            report.issues.add("Could not remove expired sharing links");
+        }
+        SystemEventStore.get(app).info("maintenance", "Removed " + report.expiredShareLinksRemoved + " expired sharing link(s)");
+        return report;
+    }
+
+    public static MaintenanceReport cleanOldLogs(Context context) {
+        Context app = context.getApplicationContext();
+        MaintenanceReport report = new MaintenanceReport();
+        report.generatedAt = System.currentTimeMillis();
+        pruneOldLogs(app);
+        report.logBytes = logBytes(app);
+        return report;
+    }
+
+    public static MaintenanceReport checkStorageUsage(Context context) {
+        Context app = context.getApplicationContext();
+        MaintenanceReport report = new MaintenanceReport();
+        report.generatedAt = System.currentTimeMillis();
+        File root = ContentStore.getDataRoot(app);
+        long total = root.getTotalSpace();
+        long free = root.getUsableSpace();
+        long used = Math.max(0, total - free);
+        report.storageTotalBytes = total;
+        report.storageFreeBytes = free;
+        report.storageUsedPercent = total > 0 ? (int) ((used * 100L) / total) : 0;
+        if (free > 0 && free < 100L * 1024L * 1024L) {
+            report.issues.add("Low storage: " + ServerStats.formatBytes(free) + " free");
+        }
+        return report;
+    }
+
+    public static MaintenanceReport runHealthChecks(Context context) {
+        Context app = context.getApplicationContext();
+        MaintenanceReport report = new MaintenanceReport();
+        report.generatedAt = System.currentTimeMillis();
+        try {
+            org.json.JSONObject diag = SystemDiagnostics.collect(app);
+            org.json.JSONArray checks = diag.optJSONArray("checks");
+            if (checks != null) {
+                for (int i = 0; i < checks.length(); i++) {
+                    org.json.JSONObject c = checks.optJSONObject(i);
+                    if (c != null && !c.optBoolean("ok", true)) {
+                        report.issues.add(c.optString("name") + ": " + c.optString("detail"));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            report.issues.add("Health check failed to run");
+        }
+        return report;
+    }
+
+    public static MaintenanceReport checkJsonData(Context context) {
+        Context app = context.getApplicationContext();
+        MaintenanceReport report = new MaintenanceReport();
+        report.generatedAt = System.currentTimeMillis();
+        checkJson(app, report);
+        // Also validate backup manifests / task/webhook JSON stores explicitly
+        checkFile(new File(app.getFilesDir(), "system/maintenance-tasks.json"), true, report);
+        checkFile(new File(app.getFilesDir(), "system/maintenance-history.json"), true, report);
+        checkFile(new File(app.getFilesDir(), "system/restart-state.json"), false, report);
+        checkFile(new File(app.getFilesDir(), "system/watchdog-state.json"), false, report);
+        checkFile(new File(app.getFilesDir(), "system/watchdog-settings.json"), false, report);
+        checkFile(new File(app.getFilesDir(), "system/watchdog-history.json"), true, report);
+        report.logBytes = logBytes(app);
         return report;
     }
 

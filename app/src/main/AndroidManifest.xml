@@ -179,5 +179,6 @@
         </provider>
 
         <receiver android:name="com.yadaventerprise.phoneserver.service.ScheduledTaskReceiver" android:exported="false" />
+        <receiver android:name="com.yadaventerprise.phoneserver.service.MaintenanceAlarmReceiver" android:exported="false" />
     </application>
 </manifest>

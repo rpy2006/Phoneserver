@@ -242,6 +242,23 @@ public final class ShareStore {
         }
     }
 
+    public int removeExpired(long now) {
+        synchronized (lock) {
+            ensureLoaded();
+            int removed = 0;
+            for (int i = cached.size() - 1; i >= 0; i--) {
+                ShareLink link = cached.get(i);
+                if (link == null) continue;
+                if (link.revoked || link.isExpired(now)) {
+                    cached.remove(i);
+                    removed++;
+                }
+            }
+            if (removed > 0) persist();
+            return removed;
+        }
+    }
+
     public static final class Created {
         public final ShareLink link;
         public final String token;

@@ -110,6 +110,7 @@ public class ServerService extends Service {
         AdNetworkManager.startIfEnabled(this);
         BackupScheduler.scheduleNext(this);
         ScheduledTaskScheduler.scheduleNext(this);
+        MaintenanceScheduler.scheduleNext(this);
         ServerWatchdog.scheduleNext(this);
     }
 
