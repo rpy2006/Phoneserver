@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -29,6 +30,9 @@ import com.yadaventerprise.phoneserver.service.ServerWatchdog;
 import com.yadaventerprise.phoneserver.ui.security.TasksActivity;
 import com.yadaventerprise.phoneserver.ui.security.WebhookActivity;
 import com.yadaventerprise.phoneserver.ui.maintenance.MaintenanceActivity;
+import com.yadaventerprise.phoneserver.ui.health.HealthScoreActivity;
+import com.yadaventerprise.phoneserver.data.health.HealthScore;
+import com.yadaventerprise.phoneserver.data.health.HealthScoreStore;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
@@ -67,6 +71,19 @@ public class SystemManagementActivity extends AppCompatActivity {
 
         statusText = findViewById(R.id.status_text);
         checksText = findViewById(R.id.checks_text);
+        TextView healthScoreSummary = findViewById(R.id.health_score_summary);
+        View healthScoreButton = findViewById(R.id.health_score_button);
+        if (healthScoreButton != null) {
+            healthScoreButton.setOnClickListener(v -> startActivity(new Intent(this, HealthScoreActivity.class)));
+        }
+        if (healthScoreSummary != null) {
+            new Thread(() -> {
+                HealthScore latest = HealthScoreStore.get(getApplicationContext()).latest();
+                final String text = latest == null ? "Health score: not calculated yet"
+                        : "Health score: " + latest.overallScore + "/100 (" + latest.status + ")";
+                runOnUiThread(() -> { if (!isFinishing()) healthScoreSummary.setText(text); });
+            }).start();
+        }
         diagnosticsText = findViewById(R.id.diagnostics_text);
         maintenanceText = findViewById(R.id.maintenance_text);
         logText = findViewById(R.id.log_text);
