@@ -16,6 +16,8 @@ import com.yadaventerprise.phoneserver.data.stats.DeviceStats;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.data.files.TrashStore;
+import com.yadaventerprise.phoneserver.data.files.TrashEntry;
 import com.yadaventerprise.phoneserver.model.ApiEndpointConfig;
 import com.yadaventerprise.phoneserver.model.KeyValue;
 import com.yadaventerprise.phoneserver.security.PathGuard;
@@ -835,20 +837,30 @@ public class SimpleHttpServer {
         try {
             JSONObject json = new JSONObject(new String(body, StandardCharsets.UTF_8));
             String path = json.optString("path", "");
+            boolean permanent = json.optBoolean("permanent", false);
             File target = ContentStore.resolveSafePath(appContext, path);
             if (target == null || !target.exists()) {
                 writeResponse(out, 404, "application/json", "{\"error\":\"not found\"}".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            boolean ok = deleteRecursive(target);
+            boolean ok;
+            if (permanent) {
+                ok = deleteRecursive(target);
+            } else {
+                TrashStore.get(appContext).movePublicPathToTrash(appContext, path);
+                ok = true;
+            }
             writeResponse(out, ok ? 200 : 500, "application/json",
-                    (ok ? "{\"status\":\"ok\"}" : "{\"error\":\"delete failed\"}").getBytes(StandardCharsets.UTF_8));
+                    (ok ? "{\"status\":\"ok\",\"recycled\":true}" : "{\"error\":\"delete failed\"}").getBytes(StandardCharsets.UTF_8));
+        } catch (DataException e) {
+            writeResponse(out, e.httpStatus(), "application/json", ("{\"error\":\"" + e.getMessage().replace("\"","'") + "\"}").getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             writeResponse(out, 400, "application/json", "{\"error\":\"bad request\"}".getBytes(StandardCharsets.UTF_8));
         }
     }
 
     private boolean deleteRecursive(File file) {
+        if (file == null || !file.exists()) return true;
         if (file.isDirectory()) {
             File[] children = file.listFiles();
             if (children != null) {

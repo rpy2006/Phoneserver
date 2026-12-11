@@ -28,6 +28,8 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.yadaventerprise.phoneserver.data.files.TrashStore;
+
 
 public class FilesActivity extends AppCompatActivity {
 
@@ -72,6 +74,8 @@ public class FilesActivity extends AppCompatActivity {
 
         findViewById(R.id.add_button).setOnClickListener(v -> showAddMenu());
         findViewById(R.id.up_button).setOnClickListener(v -> navigateUp());
+        View bin = findViewById(R.id.recycle_bin_button);
+        if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
 
         refreshList();
     }
@@ -257,15 +261,42 @@ public class FilesActivity extends AppCompatActivity {
 
     private void deleteFile(File file) {
         new AlertDialog.Builder(this)
-                .setTitle("Delete " + file.getName() + "?")
-                .setMessage(file.isDirectory() ? "This deletes the folder and everything inside it." : "This cannot be undone.")
-                .setPositiveButton("Delete", (d, w) -> {
-                    boolean ok = deleteRecursive(file);
-                    Toast.makeText(this, ok ? "Deleted" : "Could not delete", Toast.LENGTH_SHORT).show();
-                    refreshList();
+                .setTitle("Move to recycle bin?")
+                .setMessage(file.getName() + " will be moved to the recycle bin. You can restore it later.")
+                .setPositiveButton("Move to bin", (d, w) -> {
+                    final String rel = relativePath(file);
+                    new Thread(() -> {
+                        String msg;
+                        boolean ok = true;
+                        try {
+                            TrashStore.get(FilesActivity.this).movePublicPathToTrash(FilesActivity.this, rel);
+                            msg = "Moved to recycle bin";
+                        } catch (Exception e) {
+                            ok = false;
+                            msg = e.getMessage() == null ? "Move to recycle bin failed" : e.getMessage();
+                        }
+                        final String fmsg = msg;
+                        final boolean fok = ok;
+                        runOnUiThread(() -> {
+                            Toast.makeText(FilesActivity.this, fmsg, Toast.LENGTH_SHORT).show();
+                            if (fok) refreshList();
+                        });
+                    }).start();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private String relativePath(File file) {
+        File root = ContentStore.getPublicFilesDir(this);
+        String rootPath = root.getAbsolutePath();
+        String p = file.getAbsolutePath();
+        if (p.startsWith(rootPath)) {
+            String rel = p.substring(rootPath.length());
+            if (rel.startsWith(File.separator)) rel = rel.substring(1);
+            return rel;
+        }
+        return file.getName();
     }
 
     private boolean deleteRecursive(File file) {
