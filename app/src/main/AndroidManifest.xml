@@ -65,6 +65,8 @@
         <activity android:name="com.yadaventerprise.phoneserver.ui.files.WebsiteFilesActivity" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.files.FilesActivity" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.files.RecycleBinActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.files.VersionHistoryActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.files.DuplicateFilesActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.api.ApiEditorActivity" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.api.ApiEndpointEditorActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.servers.ServersListActivity" android:exported="false" />

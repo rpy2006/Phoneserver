@@ -928,6 +928,12 @@ public class SimpleHttpServer {
             writeResponse(out, 400, "application/json", "{\"error\":\"invalid file name\"}".getBytes(StandardCharsets.UTF_8));
             return;
         }
+        if (destFile.exists() && destFile.isFile()) {
+            String rel = relativePublicPath(destFile);
+            if (rel != null) {
+                try { com.yadaventerprise.phoneserver.data.files.FileVersionStore.get(appContext).snapshotPublicFile(appContext, destFile, rel, "before-upload-overwrite"); } catch (Exception ignored) {}
+            }
+        }
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(destFile)) {
             fos.write(parsed.bytes);
         }
@@ -1013,17 +1019,78 @@ public class SimpleHttpServer {
             writeResponse(out, 404, "text/plain", "File not found".getBytes(StandardCharsets.UTF_8));
             return;
         }
-        byte[] bytes = readFile(file);
-        writeResponse(out, 200, guessMime(file.getName()), bytes);
+        serveFileWithRange(out, req, file, guessMime(file.getName()), file.getName(), false);
         JSONObject data = new JSONObject();
         try {
             data.put("name", file.getName());
-            data.put("size", bytes.length);
+            data.put("size", file.length());
             data.put("ip", req == null ? "unknown" : req.remoteIp);
             data.put("source", "website");
         } catch (Exception ignored) {
         }
         WebhookDispatcher.emit(appContext, WebhookDispatcher.EVENT_FILE_DOWNLOADED, data);
+    }
+
+    private void serveFileWithRange(OutputStream out, Request req, File file, String contentType, String downloadName, boolean attachment) throws IOException {
+        long length = file.length();
+        long start = 0;
+        long end = length - 1;
+        int code = 200;
+        String range = req == null ? null : req.headers.get("range");
+        if (range != null && range.startsWith("bytes=")) {
+            String spec = range.substring("bytes=".length()).trim();
+            int dash = spec.indexOf('-');
+            try {
+                if (dash > 0) {
+                    start = Long.parseLong(spec.substring(0, dash).trim());
+                    String endPart = spec.substring(dash + 1).trim();
+                    if (!endPart.isEmpty()) end = Long.parseLong(endPart);
+                } else if (dash == 0) {
+                    long suffix = Long.parseLong(spec.substring(1).trim());
+                    start = Math.max(0, length - suffix);
+                }
+            } catch (NumberFormatException e) { start = 0; end = length - 1; }
+            if (start > end || start >= length) {
+                noteStatus(416);
+                String headers = "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + length + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                out.write(headers.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                return;
+            }
+            if (end >= length) end = length - 1;
+            code = 206;
+        }
+        long contentLength = end - start + 1;
+        noteStatus(code);
+        StringBuilder headers = new StringBuilder();
+        headers.append("HTTP/1.1 ").append(code).append(' ').append(code == 206 ? "Partial Content" : "OK").append("\r\n");
+        headers.append("Content-Type: ").append(contentType == null ? "application/octet-stream" : contentType).append("\r\n");
+        headers.append("Content-Length: ").append(contentLength).append("\r\n");
+        headers.append("Accept-Ranges: bytes\r\n");
+        headers.append("X-Content-Type-Options: nosniff\r\n");
+        if (code == 206) headers.append("Content-Range: bytes ").append(start).append('-').append(end).append('/').append(length).append("\r\n");
+        headers.append("Content-Disposition: ").append(attachment ? "attachment" : "inline").append("; filename=\"").append(safeHeaderName(downloadName)).append("\"\r\n");
+        String cors = corsHeaderLine(); if (!cors.isEmpty()) headers.append(cors);
+        headers.append("Connection: close\r\n\r\n");
+        out.write(headers.toString().getBytes(StandardCharsets.UTF_8));
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
+            raf.seek(start);
+            byte[] buffer = new byte[8192];
+            long remaining = contentLength;
+            while (remaining > 0) {
+                int toRead = (int) Math.min(buffer.length, remaining);
+                int r = raf.read(buffer, 0, toRead);
+                if (r == -1) break;
+                out.write(buffer, 0, r);
+                remaining -= r;
+            }
+        }
+        out.flush();
+    }
+
+    private static String safeHeaderName(String name) {
+        if (name == null || name.trim().isEmpty()) return "download";
+        return name.replace("\\", "_").replace("\"", "_").replace("\r", "_").replace("\n", "_");
     }
 
     private void serveCustomApi(OutputStream out, String path, String method) throws IOException {
@@ -1151,6 +1218,20 @@ public class SimpleHttpServer {
         out.write(headers.toString().getBytes(StandardCharsets.UTF_8));
         out.write(body);
         out.flush();
+    }
+
+    private String relativePublicPath(File file) {
+        try {
+            File root = ContentStore.getPublicFilesDir(appContext);
+            String rootPath = root.getCanonicalPath();
+            String p = file.getCanonicalPath();
+            if (p.equals(rootPath)) return "";
+            if (p.startsWith(rootPath + File.separator)) {
+                return p.substring(rootPath.length() + 1).replace(File.separatorChar, '/');
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private byte[] readFile(File file) throws IOException {

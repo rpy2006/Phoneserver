@@ -2,6 +2,8 @@ package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.data.files.TrashStore;
+import com.yadaventerprise.phoneserver.network.http.DataException;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.util.MimeTypes;
 import java.io.ByteArrayOutputStream;
@@ -157,21 +159,54 @@ public final class WebDavHandler {
             return;
         }
         long length = target.length();
-        String type = MimeTypes.guess(target.getName());
-        String headers = "HTTP/1.1 200 OK\r\n"
-                + "Content-Type: " + type + "\r\n"
-                + "Content-Length: " + length + "\r\n"
-                + "Last-Modified: " + rfc1123(target.lastModified()) + "\r\n"
-                + "ETag: " + etag(target) + "\r\n"
-                + "Accept-Ranges: bytes\r\n"
-                + "Connection: close\r\n\r\n";
-        SimpleHttpServer.noteStatus(200);
-        out.write(headers.getBytes(StandardCharsets.UTF_8));
+        long start = 0;
+        long end = length - 1;
+        int code = 200;
+        String range = req.headers.get("range");
+        if (range != null && range.startsWith("bytes=")) {
+            String spec = range.substring("bytes=".length()).trim();
+            int dash = spec.indexOf('-');
+            try {
+                if (dash > 0) {
+                    start = Long.parseLong(spec.substring(0, dash).trim());
+                    String endPart = spec.substring(dash + 1).trim();
+                    if (!endPart.isEmpty()) end = Long.parseLong(endPart);
+                } else if (dash == 0) {
+                    long suffix = Long.parseLong(spec.substring(1).trim());
+                    start = Math.max(0, length - suffix);
+                }
+            } catch (NumberFormatException ignored) { start = 0; end = length - 1; }
+            if (start > end || start >= length) {
+                send(context, out, 416, "text/plain", new byte[0], "Content-Range: bytes */" + length);
+                return;
+            }
+            if (end >= length) end = length - 1;
+            code = 206;
+        }
+        long contentLength = end - start + 1;
+        StringBuilder headers = new StringBuilder();
+        headers.append("HTTP/1.1 ").append(code).append(code == 206 ? " Partial Content\r\n" : " OK\r\n");
+        headers.append("Content-Type: ").append(MimeTypes.guess(target.getName())).append("\r\n");
+        headers.append("Content-Length: ").append(contentLength).append("\r\n");
+        headers.append("Accept-Ranges: bytes\r\n");
+        headers.append("ETag: ").append(etag(target)).append("\r\n");
+        headers.append("Last-Modified: ").append(rfc1123(target.lastModified())).append("\r\n");
+        if (code == 206) headers.append("Content-Range: bytes ").append(start).append('-').append(end).append('/').append(length).append("\r\n");
+        headers.append("Connection: close\r\n\r\n");
+        SimpleHttpServer.noteStatus(code);
+        out.write(headers.toString().getBytes(StandardCharsets.UTF_8));
         if (!head) {
-            try (FileInputStream in = new FileInputStream(target)) {
+            try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(target, "r")) {
+                raf.seek(start);
                 byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                long remaining = contentLength;
+                while (remaining > 0) {
+                    int toRead = (int) Math.min(buffer.length, remaining);
+                    int r = raf.read(buffer, 0, toRead);
+                    if (r == -1) break;
+                    out.write(buffer, 0, r);
+                    remaining -= r;
+                }
             }
         }
         out.flush();
@@ -214,10 +249,21 @@ public final class WebDavHandler {
                 send(context, out, 413, "text/plain", "File is too large".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            if (target.exists() && !target.delete()) {
-                temp.delete();
-                send(context, out, 500, "text/plain", "Could not replace file".getBytes(StandardCharsets.UTF_8));
-                return;
+            if (target.exists()) {
+                String rel = relativePath(req.path);
+                try {
+                    if (rel != null && !rel.isEmpty()) {
+                        TrashStore.get(context).movePublicPathToTrash(context, rel);
+                    } else if (!target.delete()) {
+                        temp.delete();
+                        send(context, out, 500, "text/plain", "Could not replace file".getBytes(StandardCharsets.UTF_8));
+                        return;
+                    }
+                } catch (DataException e) {
+                    temp.delete();
+                    send(context, out, e.httpStatus(), "text/plain", e.getMessage().getBytes(StandardCharsets.UTF_8));
+                    return;
+                }
             }
             if (!temp.renameTo(target)) {
                 temp.delete();
@@ -263,9 +309,19 @@ public final class WebDavHandler {
             send(context, out, 404, "text/plain", "Not Found".getBytes(StandardCharsets.UTF_8));
             return;
         }
-        boolean deleted = deleteRecursive(target);
-        send(context, out, deleted ? 204 : 500, "text/plain",
-                deleted ? new byte[0] : "Could not delete".getBytes(StandardCharsets.UTF_8));
+        boolean permanent = "1".equals(req.query.get("permanent")) || "true".equalsIgnoreCase(req.query.get("permanent"));
+        try {
+            if (permanent) {
+                boolean deleted = deleteRecursive(target);
+                send(context, out, deleted ? 204 : 500, "text/plain",
+                        deleted ? new byte[0] : "Could not delete".getBytes(StandardCharsets.UTF_8));
+            } else {
+                TrashStore.get(context).movePublicPathToTrash(context, relative);
+                send(context, out, 204, "text/plain", new byte[0]);
+            }
+        } catch (DataException e) {
+            send(context, out, e.httpStatus(), "text/plain", e.getMessage().getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private static void mkcol(Context context, SimpleHttpServer.Request req, OutputStream out)

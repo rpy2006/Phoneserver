@@ -37,7 +37,10 @@ public class RecycleBinAdapter extends RecyclerView.Adapter<RecycleBinAdapter.VH
     public void onBindViewHolder(@NonNull VH h, int position) {
         final TrashEntry e = items.get(position);
         h.name.setText(e.originalName == null || e.originalName.isEmpty() ? "(unknown)" : e.originalName);
-        String meta = (e.originalPath == null ? "" : e.originalPath) + " • " + ServerStats.formatBytes(e.sizeBytes) + " • Deleted " + RecycleBinActivity.formatDate(e.deletedAt);
+        String origin = TrashEntry.SOURCE_PROJECT.equals(e.source)
+                ? ("Project file" + (e.originalPath == null || e.originalPath.isEmpty() ? "" : " • " + e.originalPath))
+                : (e.originalPath == null ? "" : e.originalPath);
+        String meta = origin + " • " + ServerStats.formatBytes(e.sizeBytes) + " • Deleted " + RecycleBinActivity.formatDate(e.deletedAt);
         h.meta.setText(meta);
         h.restore.setOnClickListener(v -> listener.onRestore(e));
         h.delete.setOnClickListener(v -> listener.onDeleteForever(e));

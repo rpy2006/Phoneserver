@@ -24,7 +24,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.storage.FileStore;
+import com.yadaventerprise.phoneserver.data.files.TrashStore;
+
 import com.yadaventerprise.phoneserver.network.http.DataException;
+import com.yadaventerprise.phoneserver.util.FileTypeUtils;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -93,6 +96,8 @@ public class ProjectFilesActivity extends AppCompatActivity {
         });
         findViewById(R.id.new_folder_button).setOnClickListener(v -> showCreateFolderDialog());
         findViewById(R.id.upload_button).setOnClickListener(v -> uploadLauncher.launch("*/*"));
+        View bin = findViewById(R.id.recycle_bin_button);
+        if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
         findViewById(R.id.fab_upload).setOnClickListener(v -> uploadLauncher.launch("*/*"));
 
         if (projectId == null) {
@@ -188,13 +193,23 @@ public class ProjectFilesActivity extends AppCompatActivity {
 
     private void showFileMenu(View anchor, Records.FileRecord file) {
         PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Preview / open");
+        menu.getMenu().add("Version history");
         menu.getMenu().add("Share");
         menu.getMenu().add("Rename");
         menu.getMenu().add("Move");
         menu.getMenu().add("Delete");
         menu.setOnMenuItemClickListener(item -> {
             String title = item.getTitle().toString();
-            if (title.equals("Share")) {
+            if (title.equals("Preview / open")) {
+                previewFile(file);
+            } else if (title.equals("Version history")) {
+                Intent i = new Intent(this, VersionHistoryActivity.class);
+                i.putExtra(VersionHistoryActivity.EXTRA_PROJECT_ID, projectId);
+                i.putExtra(VersionHistoryActivity.EXTRA_FILE_ID, file.id);
+                i.putExtra(VersionHistoryActivity.EXTRA_FILE_NAME, file.originalName);
+                startActivity(i);
+            } else if (title.equals("Share")) {
                 shareFile(file);
             } else if (title.equals("Rename")) {
                 showRenameDialog(file);
@@ -223,6 +238,51 @@ public class ProjectFilesActivity extends AppCompatActivity {
             return true;
         });
         menu.show();
+    }
+
+    private void previewFile(Records.FileRecord file) {
+        new Thread(() -> {
+            String err = null;
+            File content = null;
+            try { content = FileStore.contentFile(this, file); }
+            catch (Exception e) { err = e.getMessage(); }
+            final File f = content; final String msg = err;
+            handler.post(() -> {
+                if (msg != null) { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); return; }
+                openLocalFile(f, file.originalName, file.mimeType);
+            });
+        }).start();
+    }
+
+    private void openLocalFile(File file, String name, String mime) {
+        FileTypeUtils.Kind kind = FileTypeUtils.classify(name);
+        try {
+            switch (kind) {
+                case IMAGE:
+                    startActivity(new Intent(this, ImageViewerActivity.class).putExtra(ImageViewerActivity.EXTRA_PATH, file.getAbsolutePath()));
+                    return;
+                case VIDEO:
+                    startActivity(new Intent(this, VideoPlayerActivity.class).putExtra(VideoPlayerActivity.EXTRA_PATH, file.getAbsolutePath()));
+                    return;
+                case AUDIO:
+                    startActivity(new Intent(this, MusicPlayerActivity.class).putExtra(MusicPlayerActivity.EXTRA_PATH, file.getAbsolutePath()));
+                    return;
+                case TEXT:
+                    startActivity(new Intent(this, TextFileViewerActivity.class).putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath()));
+                    return;
+                case PDF:
+                    startActivity(new Intent(this, PdfViewerActivity.class).putExtra(PdfViewerActivity.EXTRA_PATH, file.getAbsolutePath()));
+                    return;
+                default:
+                    Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+                    Intent intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(uri, mime == null ? FileTypeUtils.guessMime(name) : mime);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(intent, "Open file"));
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Cannot open file: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void shareFile(Records.FileRecord file) {
@@ -329,10 +389,10 @@ public class ProjectFilesActivity extends AppCompatActivity {
 
     private void confirmDeleteFile(Records.FileRecord file) {
         new AlertDialog.Builder(this)
-                .setTitle("Delete '" + file.originalName + "'?")
-                .setMessage("This cannot be undone.")
-                .setPositiveButton("Delete", (d, w) ->
-                        runFileOperation(() -> FileStore.delete(this, projectId, file.id), "File deleted"))
+                .setTitle("Move to recycle bin?")
+                .setMessage(file.originalName + " will be moved to the recycle bin. You can restore it later.")
+                .setPositiveButton("Move to bin", (d, w) ->
+                        runFileOperation(() -> TrashStore.get(this).moveProjectFileToTrash(this, projectId, file.id), "Moved to recycle bin"))
                 .setNegativeButton("Cancel", null)
                 .show();
     }

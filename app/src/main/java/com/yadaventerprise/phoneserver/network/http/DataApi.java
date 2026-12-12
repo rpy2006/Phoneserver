@@ -1011,7 +1011,12 @@ public final class DataApi {
             }
             if (method.equals("DELETE")) {
                 requireWrite(auth, TokenPolicy.FILES_WRITE);
-                FileStore.delete(context, projectId, fileId);
+                boolean permanent = "1".equals(req.query.get("permanent")) || "true".equalsIgnoreCase(req.query.get("permanent"));
+                if (permanent) {
+                    FileStore.delete(context, projectId, fileId);
+                } else {
+                    com.yadaventerprise.phoneserver.data.files.TrashStore.get(context).moveProjectFileToTrash(context, projectId, fileId);
+                }
                 sendJson(context, req, out, 200, ok());
                 return;
             }
@@ -1027,6 +1032,51 @@ public final class DataApi {
             boolean attachment = !inline || !MimeTypes.isInlineSafe(record.mimeType);
             serveDownload(context, req, out, content, record.mimeType, record.originalName, attachment);
             return;
+        }
+        if (action.equals("versions")) {
+            com.yadaventerprise.phoneserver.data.files.FileVersionStore vs = com.yadaventerprise.phoneserver.data.files.FileVersionStore.get(context);
+            if (parts.size() == 5 && method.equals("GET")) {
+                requirePermission(auth, TokenPolicy.FILES_READ);
+                // ensure file exists
+                FileStore.require(context, projectId, fileId);
+                org.json.JSONArray arr = new org.json.JSONArray();
+                for (com.yadaventerprise.phoneserver.data.files.FileVersion v : vs.listProjectVersions(projectId, fileId)) {
+                    org.json.JSONObject o = v.toJson();
+                    o.put("downloadPath", BASE + "/projects/" + projectId + "/files/" + fileId + "/versions/" + v.id + "/download");
+                    arr.put(o);
+                }
+                sendJson(context, req, out, 200, wrap("versions", arr));
+                return;
+            }
+            if (parts.size() == 7) {
+                String versionId = decode(parts.get(5));
+                String vaction = parts.get(6);
+                if (vaction.equals("download") && method.equals("GET")) {
+                    requirePermission(auth, TokenPolicy.FILES_READ);
+                    com.yadaventerprise.phoneserver.data.files.FileVersion v = vs.get(versionId);
+                    if (!projectId.equals(v.projectId) || !fileId.equals(v.fileId)) throw DataException.notFound("file version");
+                    serveDownload(context, req, out, vs.contentFile(versionId), v.mimeType, v.originalName, true);
+                    return;
+                }
+                if (vaction.equals("restore") && method.equals("POST")) {
+                    requireWrite(auth, TokenPolicy.FILES_WRITE);
+                    com.yadaventerprise.phoneserver.data.files.FileVersion v = vs.get(versionId);
+                    if (!projectId.equals(v.projectId) || !fileId.equals(v.fileId)) throw DataException.notFound("file version");
+                    vs.restoreProjectVersion(context, versionId);
+                    sendJson(context, req, out, 200, ok());
+                    return;
+                }
+            }
+            if (parts.size() == 6 && method.equals("DELETE")) {
+                requireWrite(auth, TokenPolicy.FILES_WRITE);
+                String versionId = decode(parts.get(5));
+                com.yadaventerprise.phoneserver.data.files.FileVersion v = vs.get(versionId);
+                if (!projectId.equals(v.projectId) || !fileId.equals(v.fileId)) throw DataException.notFound("file version");
+                vs.deleteVersion(versionId);
+                sendJson(context, req, out, 200, ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
         }
         throw DataException.notFound("endpoint");
     }

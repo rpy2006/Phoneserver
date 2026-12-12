@@ -56,11 +56,39 @@ public class RecycleBinActivity extends AppCompatActivity implements RecycleBinA
 
     @Override
     public void onRestore(TrashEntry entry) {
+        new Thread(() -> {
+            try {
+                final TrashStore.RestoreConflict conflict = TrashStore.get(this).conflictForRestore(this, entry.id);
+                runOnUiThread(() -> showRestoreDialog(entry, conflict));
+            } catch (Exception e) {
+                final String msg = e.getMessage() == null ? "Could not check restore target" : e.getMessage();
+                runOnUiThread(() -> Toast.makeText(RecycleBinActivity.this, msg, Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void showRestoreDialog(TrashEntry entry, TrashStore.RestoreConflict conflict) {
+        if (conflict != null && conflict.exists) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Restore conflict")
+                    .setMessage("A file already exists at the original location.\n\n" + conflict.destinationPath + "\n\nChoose how to restore \"" + entry.originalName + "\".")
+                    .setPositiveButton("Keep both", (d, w) -> runAction(() -> {
+                        TrashStore.get(RecycleBinActivity.this).restore(RecycleBinActivity.this, entry.id, TrashStore.RESTORE_KEEP_BOTH);
+                        return "Restored (kept both versions)";
+                    }))
+                    .setNeutralButton("Replace (keep existing in bin)", (d, w) -> runAction(() -> {
+                        TrashStore.get(RecycleBinActivity.this).restore(RecycleBinActivity.this, entry.id, TrashStore.RESTORE_REPLACE);
+                        return "Restored (replaced existing file)";
+                    }))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle("Restore file?")
-                .setMessage(entry.originalName + " will be restored to its original location. If a file already exists there, the restored copy gets a new name.")
+                .setMessage(entry.originalName + " will be restored to its original location.")
                 .setPositiveButton("Restore", (d, w) -> runAction(() -> {
-                    TrashStore.get(RecycleBinActivity.this).restorePublicFile(RecycleBinActivity.this, entry.id);
+                    TrashStore.get(RecycleBinActivity.this).restore(RecycleBinActivity.this, entry.id, TrashStore.RESTORE_KEEP_BOTH);
                     return "Restored";
                 }))
                 .setNegativeButton("Cancel", null)

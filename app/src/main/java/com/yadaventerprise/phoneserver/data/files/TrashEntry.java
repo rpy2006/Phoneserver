@@ -20,6 +20,9 @@ public class TrashEntry {
     public long deletedAt;
     public String versionOf = ""; // original file id for project file versions/recycle metadata
     public String fileId = ""; // original project file id
+    public String description = "";
+    public String tags = "";
+
 
     public JSONObject toJson() throws Exception {
         JSONObject j = new JSONObject();
@@ -36,6 +39,8 @@ public class TrashEntry {
         j.put("deletedAt", deletedAt);
         j.put("versionOf", versionOf == null ? "" : versionOf);
         j.put("fileId", fileId == null ? "" : fileId);
+        j.put("description", description == null ? "" : description);
+        j.put("tags", tags == null ? "" : tags);
         return j;
     }
 
@@ -55,6 +60,8 @@ public class TrashEntry {
         e.deletedAt = j.optLong("deletedAt", 0);
         e.versionOf = j.optString("versionOf", "");
         e.fileId = j.optString("fileId", "");
+        e.description = j.optString("description", "");
+        e.tags = j.optString("tags", "");
         return e;
     }
 }

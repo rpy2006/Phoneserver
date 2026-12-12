@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/home_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="8dp">
+        <ImageView android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back_arrow" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/version_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Version history" android:textColor="@color/text_primary" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/version_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/version_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="No previous versions yet. Versions are saved automatically when a file is replaced." android:textColor="@color/home_text_secondary" android:padding="20dp" android:visibility="gone" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/recycler_versions" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:paddingStart="16dp" android:paddingEnd="16dp" android:clipToPadding="false" />
+</LinearLayout>

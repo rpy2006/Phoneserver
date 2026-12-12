@@ -76,6 +76,8 @@ public class FilesActivity extends AppCompatActivity {
         findViewById(R.id.up_button).setOnClickListener(v -> navigateUp());
         View bin = findViewById(R.id.recycle_bin_button);
         if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
+        View dup = findViewById(R.id.duplicates_button);
+        if (dup != null) dup.setOnClickListener(v -> startActivity(new Intent(this, DuplicateFilesActivity.class)));
 
         refreshList();
     }
@@ -151,19 +153,29 @@ public class FilesActivity extends AppCompatActivity {
             return;
         }
         File dest = new File(dir, name);
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             OutputStream out = new FileOutputStream(dest)) {
-            if (in == null) throw new IOException("Could not open file");
-            byte[] buffer = new byte[8192];
-            int len;
-            while ((len = in.read(buffer)) != -1) {
-                out.write(buffer, 0, len);
+        try {
+            if (dest.exists() && dest.isFile()) {
+                String root = ContentStore.getPublicFilesDir(this).getAbsolutePath();
+                String p = dest.getAbsolutePath();
+                String rel = p.startsWith(root) ? p.substring(root.length()) : dest.getName();
+                if (rel.startsWith(File.separator)) rel = rel.substring(1);
+                String relNorm = rel.replace(File.separatorChar, '/');
+                try { com.yadaventerprise.phoneserver.data.files.FileVersionStore.get(this).snapshotPublicFile(this, dest, relNorm, "before-upload-overwrite"); } catch (Exception ignored) {}
             }
-            Toast.makeText(this, "Added " + name, Toast.LENGTH_SHORT).show();
-        } catch (IOException e) {
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 OutputStream out = new FileOutputStream(dest)) {
+                if (in == null) throw new IOException("Could not open file");
+                byte[] buffer = new byte[8192];
+                int len;
+                while ((len = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, len);
+                }
+                Toast.makeText(this, "Added " + name, Toast.LENGTH_SHORT).show();
+            }
+            ContentStore.scanFile(this, dest);
+        } catch (Exception e) {
             Toast.makeText(this, "Failed to add file: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
-        ContentStore.scanFile(this, dest);
         refreshList();
     }
 

@@ -52,6 +52,14 @@ public final class FileStore {
                                             String originalName, String mimeType, InputStream input,
                                             long declaredLength, String description, String tags)
             throws DataException {
+        return uploadInternal(context, projectId, folderPath, originalName, mimeType, input, declaredLength, description, tags, true);
+    }
+
+    public static Records.FileRecord uploadInternal(Context context, String projectId, String folderPath,
+                                            String originalName, String mimeType, InputStream input,
+                                            long declaredLength, String description, String tags,
+                                            boolean overwriteKeepVersion)
+            throws DataException {
         Records.ProjectRecord project = ProjectStore.require(context, projectId);
         StorageLayout layout = ContentStoreBridge.layout(context);
 
@@ -78,7 +86,8 @@ public final class FileStore {
 
         ensureFolder(context, projectId, folder);
 
-        String storageKey = StorageLayout.generateId();
+        Records.FileRecord existing = findByName(context, projectId, folder, safeName);
+        String storageKey = existing != null ? existing.storageKey : StorageLayout.generateId();
         File temp = layout.newTempFile("upload");
         long written = 0;
         String checksum;
@@ -92,7 +101,8 @@ public final class FileStore {
                     if (written > maxUpload) {
                         throw DataException.tooLarge("file exceeds the upload limit");
                     }
-                    if (quota > 0 && current.bytes + written > quota) {
+                    long projected = current.bytes - (existing != null ? existing.sizeBytes : 0) + written;
+                    if (quota > 0 && projected > quota) {
                         throw DataException.tooLarge("project file quota exceeded");
                     }
                     digest.update(buffer, 0, read);
@@ -113,6 +123,17 @@ public final class FileStore {
 
         File dest = layout.contentFile(projectId, storageKey);
         StorageLayout.ensure(dest.getParentFile());
+        if (existing != null && overwriteKeepVersion) {
+            try {
+                com.yadaventerprise.phoneserver.data.files.FileVersionStore.get(context).snapshotProjectFile(context, existing, "before-upload-overwrite");
+            } catch (Exception e) {
+                //noinspection ResultOfMethodCallIgnored
+                temp.delete();
+                if (e instanceof DataException) throw (DataException) e;
+                throw new DataException("could not preserve existing file version", 500);
+            }
+        }
+        // Replace content atomically-ish: write to dest via temp move/copy.
         if (!temp.renameTo(dest)) {
             try (InputStream in = new FileInputStream(temp); OutputStream out = new FileOutputStream(dest)) {
                 byte[] buffer = new byte[BUFFER_SIZE];
@@ -121,15 +142,23 @@ public final class FileStore {
             } catch (IOException e) {
                 //noinspection ResultOfMethodCallIgnored
                 temp.delete();
-                //noinspection ResultOfMethodCallIgnored
-                dest.delete();
                 throw new DataException("upload failed while finalising file", 500);
             }
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
+        } else {
+            // renameTo succeeded; temp already moved
         }
 
         long now = System.currentTimeMillis();
+        if (existing != null) {
+            updateMetaAndContent(context, existing.id, folder, safeName, mime, written, checksum, description, tags, now);
+            ProjectStore.touch(context, projectId);
+            ProjectStore.logOperation(context, projectId, "file.replace",
+                    safeName + " (" + written + " bytes)");
+            return require(context, projectId, existing.id);
+        }
+
         Records.FileRecord record = new Records.FileRecord();
         record.id = StorageLayout.generateId();
         record.projectId = projectId;
@@ -330,7 +359,7 @@ public final class FileStore {
 
     // ---- helpers ----
 
-    private static void ensureFolder(Context context, String projectId, String folder) {
+    public static void ensureFolder(Context context, String projectId, String folder) throws DataException {
         if (folder == null || folder.isEmpty()) return;
         ContentValues values = new ContentValues();
         values.put("id", StorageLayout.generateId());
@@ -372,6 +401,32 @@ public final class FileStore {
         values.put("updated_at", System.currentTimeMillis());
         SystemDatabase.get(context).getWritableDatabase()
                 .update("files", values, "id=?", new String[]{record.id});
+    }
+
+    private static void updateMetaAndContent(Context context, String fileId, String folder, String name,
+                                             String mime, long sizeBytes, String checksum,
+                                             String description, String tags, long updatedAt) {
+        ContentValues values = new ContentValues();
+        values.put("folder_path", folder);
+        values.put("original_name", name);
+        if (mime != null) values.put("mime_type", mime);
+        values.put("size_bytes", sizeBytes);
+        values.put("checksum", checksum);
+        if (description != null) values.put("description", description.trim());
+        if (tags != null) values.put("tags", tags.trim());
+        values.put("updated_at", updatedAt);
+        SystemDatabase.get(context).getWritableDatabase().update("files", values, "id=?", new String[]{fileId});
+    }
+
+    private static Records.FileRecord findByName(Context context, String projectId, String folder, String name) {
+        SQLiteDatabase db = SystemDatabase.get(context).getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id,project_id,original_name,storage_key,folder_path,mime_type,size_bytes,checksum,description,tags,created_at,updated_at FROM files WHERE project_id=? AND folder_path=? AND original_name=? LIMIT 1",
+                new String[]{projectId, folder == null ? "" : folder, name})) {
+            if (c.moveToFirst()) return fromCursor(c);
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 
     private static Records.FileRecord fromCursor(Cursor c) {

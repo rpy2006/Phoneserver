@@ -8,6 +8,15 @@ import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.storage.StorageLayout;
 import com.yadaventerprise.phoneserver.network.http.DataException;
 import com.yadaventerprise.phoneserver.security.PathGuard;
+import com.yadaventerprise.phoneserver.data.storage.ContentStoreBridge;
+import com.yadaventerprise.phoneserver.data.storage.FileStore;
+import com.yadaventerprise.phoneserver.data.database.Records;
+import com.yadaventerprise.phoneserver.data.database.SystemDatabase;
+import com.yadaventerprise.phoneserver.data.storage.ProjectStore;
+import android.content.ContentValues;
+import android.database.sqlite.SQLiteDatabase;
+
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -93,7 +102,78 @@ public final class TrashStore {
         }
     }
 
-    public void restorePublicFile(Context context, String id) throws DataException {
+    public TrashEntry moveProjectFileToTrash(Context context, String projectId, String fileId) throws DataException {
+        Records.FileRecord record = FileStore.require(context, projectId, fileId);
+        File src = FileStore.contentFile(context, record);
+        synchronized (lock) {
+            List<TrashEntry> all = readAll();
+            TrashEntry e = new TrashEntry();
+            e.id = StorageLayout.generateId();
+            e.source = TrashEntry.SOURCE_PROJECT;
+            e.projectId = projectId;
+            e.fileId = record.id;
+            e.originalFolder = record.folderPath == null ? "" : record.folderPath;
+            e.originalName = record.originalName;
+            e.originalPath = (e.originalFolder.isEmpty() ? "" : (e.originalFolder + "/")) + e.originalName;
+            e.sizeBytes = record.sizeBytes;
+            e.mimeType = record.mimeType;
+            e.checksum = record.checksum == null ? "" : record.checksum;
+            e.deletedAt = System.currentTimeMillis();
+            e.trashFileName = e.id + "_" + PathGuard.sanitizeFileName(record.originalName);
+            e.description = record.description == null ? "" : record.description;
+            e.tags = record.tags == null ? "" : record.tags;
+            File dest = new File(trashDir, e.trashFileName);
+            StorageLayout.ensure(trashDir);
+            if (!src.renameTo(dest)) {
+                copyFile(src, dest);
+                if (!src.delete()) {
+                    if (dest.exists()) dest.delete();
+                    throw new DataException("could not move project file to recycle bin", 500);
+                }
+            }
+            SystemDatabase.get(context).getWritableDatabase().delete("files", "id=?", new String[]{record.id});
+            ProjectStore.logOperation(context, projectId, "file.trash", record.originalName);
+            all.add(e);
+            writeAll(all);
+            return e;
+        }
+    }
+
+    public static class RestoreConflict {
+        public final boolean exists;
+        public final String destinationPath;
+        public RestoreConflict(boolean exists, String destinationPath) { this.exists = exists; this.destinationPath = destinationPath; }
+    }
+
+    public RestoreConflict conflictForRestore(Context context, String id) throws DataException {
+        synchronized (lock) {
+            for (TrashEntry e : readAll()) {
+                if (id != null && id.equals(e.id)) {
+                    if (TrashEntry.SOURCE_PROJECT.equals(e.source)) {
+                        String folder = e.originalFolder == null ? "" : e.originalFolder;
+                        String safeFolder = PathGuard.normalizeRelative(folder);
+                        String name = PathGuard.sanitizeFileName(e.originalName == null ? "restored" : e.originalName);
+                        boolean exists = safeFolder != null && projectNameExists(context, e.projectId, safeFolder, name);
+                        String dest = (safeFolder == null || safeFolder.isEmpty() ? "" : safeFolder + "/") + name;
+                        return new RestoreConflict(exists, dest);
+                    } else {
+                        File dest = ContentStore.resolveSafePath(context, e.originalPath);
+                        return new RestoreConflict(dest != null && dest.exists(), e.originalPath);
+                    }
+                }
+            }
+        }
+        throw DataException.notFound("recycle bin item");
+    }
+
+    public static final int RESTORE_KEEP_BOTH = 0;
+    public static final int RESTORE_REPLACE = 1;
+
+    public void restore(Context context, String id) throws DataException {
+        restore(context, id, RESTORE_KEEP_BOTH);
+    }
+
+    public void restore(Context context, String id, int conflictMode) throws DataException {
         synchronized (lock) {
             List<TrashEntry> all = readAll();
             TrashEntry found = null;
@@ -101,20 +181,100 @@ public final class TrashStore {
             if (found == null) throw DataException.notFound("recycle bin item");
             File src = new File(trashDir, found.trashFileName);
             if (!src.exists()) throw new DataException("recycle bin content is missing", 410);
-            File dest = ContentStore.resolveSafePath(context, found.originalPath);
-            if (dest == null) throw new DataException("invalid original path", 400);
-            File parent = dest.getParentFile();
-            if (parent != null && !parent.exists()) parent.mkdirs();
-            if (dest.exists()) {
-                dest = uniqueName(dest);
-            }
-            if (!src.renameTo(dest)) {
-                if (src.isDirectory()) copyDir(src, dest); else copyFile(src, dest);
-                if (!deleteRecursive(src)) throw new DataException("could not restore item", 500);
+
+            if (TrashEntry.SOURCE_PROJECT.equals(found.source)) {
+                restoreProjectEntry(context, found, src, conflictMode);
+            } else {
+                restorePublicEntry(context, found, src, conflictMode);
             }
             removeById(all, id);
             writeAll(all);
         }
+    }
+
+    private void restorePublicEntry(Context context, TrashEntry found, File src, int conflictMode) throws DataException {
+        File dest = ContentStore.resolveSafePath(context, found.originalPath);
+        if (dest == null) throw new DataException("invalid original path", 400);
+        File parent = dest.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        if (dest.exists()) {
+            if (conflictMode == RESTORE_REPLACE) {
+                if (dest.isDirectory()) {
+                    // never replace a directory silently with a file; keep both
+                    dest = uniqueName(dest);
+                } else {
+                    // move existing to trash as a safety backup then replace
+                    moveExistingPublicToTrash(context, dest);
+                }
+            } else {
+                dest = uniqueName(dest);
+            }
+        }
+        if (!src.renameTo(dest)) {
+            if (src.isDirectory()) copyDir(src, dest); else copyFile(src, dest);
+            if (!deleteRecursive(src)) throw new DataException("could not restore item", 500);
+        }
+    }
+
+    private void restoreProjectEntry(Context context, TrashEntry found, File src, int conflictMode) throws DataException {
+        String folder = found.originalFolder == null ? "" : found.originalFolder;
+        String safeFolder = PathGuard.normalizeRelative(folder);
+        if (safeFolder == null) throw new DataException("invalid original folder", 400);
+        FileStore.ensureFolder(context, found.projectId, safeFolder);
+
+        String name = PathGuard.sanitizeFileName(found.originalName == null ? "restored" : found.originalName);
+        Records.FileRecord existing = findProjectFile(context, found.projectId, safeFolder, name);
+        if (existing != null) {
+            if (conflictMode == RESTORE_REPLACE) {
+                // Preserve existing by moving it to recycle bin before replacing.
+                moveExistingProjectFileToTrashLocked(context, existing);
+            } else {
+                name = uniqueProjectName(context, found.projectId, safeFolder, name);
+            }
+        }
+
+        StorageLayout layout = ContentStoreBridge.layout(context);
+        String storageKey = StorageLayout.generateId();
+        File dest = layout.contentFile(found.projectId, storageKey);
+        StorageLayout.ensure(dest.getParentFile());
+        if (!src.renameTo(dest)) {
+            copyFile(src, dest);
+            if (!src.delete()) {
+                if (dest.exists()) dest.delete();
+                throw new DataException("could not restore project file", 500);
+            }
+        }
+
+        Records.FileRecord record = new Records.FileRecord();
+        record.id = StorageLayout.generateId();
+        record.projectId = found.projectId;
+        record.originalName = name;
+        record.storageKey = storageKey;
+        record.folderPath = safeFolder;
+        record.mimeType = found.mimeType == null ? "application/octet-stream" : found.mimeType;
+        record.sizeBytes = dest.length();
+        record.checksum = found.checksum;
+        record.description = found.description == null ? "" : found.description;
+        record.tags = found.tags == null ? "" : found.tags;
+        long now = System.currentTimeMillis();
+        record.createdAt = now;
+        record.updatedAt = now;
+
+        ContentValues values = new ContentValues();
+        values.put("id", record.id);
+        values.put("project_id", record.projectId);
+        values.put("original_name", record.originalName);
+        values.put("storage_key", record.storageKey);
+        values.put("folder_path", record.folderPath);
+        values.put("mime_type", record.mimeType);
+        values.put("size_bytes", record.sizeBytes);
+        values.put("checksum", record.checksum);
+        values.put("description", record.description);
+        values.put("tags", record.tags);
+        values.put("created_at", record.createdAt);
+        values.put("updated_at", record.updatedAt);
+        SystemDatabase.get(context).getWritableDatabase().insertOrThrow("files", null, values);
+        ProjectStore.logOperation(context, found.projectId, "file.restore", record.originalName);
     }
 
     public void deletePermanently(String id) throws DataException {
@@ -183,6 +343,100 @@ public final class TrashStore {
         for (int i = list.size() - 1; i >= 0; i--) {
             if (id != null && id.equals(list.get(i).id)) list.remove(i);
         }
+    }
+
+    private static String uniqueProjectName(Context context, String projectId, String folder, String name) {
+        String base = name;
+        String ext = "";
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) { base = name.substring(0, dot); ext = name.substring(dot); }
+        String candidate = name;
+        for (int i = 1; i < 10000; i++) {
+            if (!projectNameExists(context, projectId, folder, candidate)) return candidate;
+            candidate = base + " (restored " + i + ")" + ext;
+        }
+        return base + " (restored " + System.currentTimeMillis() + ")" + ext;
+    }
+
+    private static boolean projectNameExists(Context context, String projectId, String folder, String name) {
+        return findProjectFile(context, projectId, folder, name) != null;
+    }
+
+    private static Records.FileRecord findProjectFile(Context context, String projectId, String folder, String name) {
+        SQLiteDatabase db = SystemDatabase.get(context).getReadableDatabase();
+        try (android.database.Cursor c = db.rawQuery(
+                "SELECT id,project_id,original_name,storage_key,folder_path,mime_type,size_bytes,checksum,description,tags,created_at,updated_at FROM files WHERE project_id=? AND folder_path=? AND original_name=? LIMIT 1",
+                new String[]{projectId, folder == null ? "" : folder, name})) {
+            if (c.moveToFirst()) {
+                Records.FileRecord r = new Records.FileRecord();
+                r.id = c.getString(0); r.projectId = c.getString(1); r.originalName = c.getString(2);
+                r.storageKey = c.getString(3); r.folderPath = c.getString(4); r.mimeType = c.getString(5);
+                r.sizeBytes = c.getLong(6); r.checksum = c.getString(7); r.description = c.getString(8);
+                r.tags = c.getString(9); r.createdAt = c.getLong(10); r.updatedAt = c.getLong(11);
+                return r;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private void moveExistingPublicToTrash(Context context, File existing) throws DataException {
+        // Best-effort safety: move replaced public file into trash metadata too.
+        String root = ContentStore.getPublicFilesDir(context).getAbsolutePath();
+        String p = existing.getAbsolutePath();
+        String rel = p.startsWith(root) ? p.substring(root.length()) : existing.getName();
+        if (rel.startsWith(File.separator)) rel = rel.substring(1);
+        // use a direct entry creation to avoid re-locking public API
+        TrashEntry e = new TrashEntry();
+        e.id = StorageLayout.generateId();
+        e.source = TrashEntry.SOURCE_PUBLIC;
+        e.originalPath = rel;
+        e.originalName = existing.getName();
+        e.sizeBytes = existing.length();
+        e.mimeType = guessMime(existing.getName());
+        e.deletedAt = System.currentTimeMillis();
+        e.trashFileName = e.id + "_" + PathGuard.sanitizeFileName(existing.getName());
+        File dest = new File(trashDir, e.trashFileName);
+        StorageLayout.ensure(trashDir);
+        if (!existing.renameTo(dest)) {
+            copyFile(existing, dest);
+            if (!existing.delete()) { if (dest.exists()) dest.delete(); throw new DataException("could not replace existing file safely", 500); }
+        }
+        e.checksum = sha256(dest);
+        // append to metadata by reading/writing within current lock context
+        List<TrashEntry> all = readAll();
+        all.add(e);
+        writeAll(all);
+    }
+
+    private void moveExistingProjectFileToTrashLocked(Context context, Records.FileRecord record) throws DataException {
+        File src = FileStore.contentFile(context, record);
+        TrashEntry e = new TrashEntry();
+        e.id = StorageLayout.generateId();
+        e.source = TrashEntry.SOURCE_PROJECT;
+        e.projectId = record.projectId;
+        e.fileId = record.id;
+        e.originalFolder = record.folderPath == null ? "" : record.folderPath;
+        e.originalName = record.originalName;
+        e.originalPath = (e.originalFolder.isEmpty() ? "" : (e.originalFolder + "/")) + e.originalName;
+        e.sizeBytes = record.sizeBytes;
+        e.mimeType = record.mimeType;
+        e.checksum = record.checksum == null ? "" : record.checksum;
+        e.deletedAt = System.currentTimeMillis();
+        e.trashFileName = e.id + "_" + PathGuard.sanitizeFileName(record.originalName);
+        e.description = record.description == null ? "" : record.description;
+        e.tags = record.tags == null ? "" : record.tags;
+        File dest = new File(trashDir, e.trashFileName);
+        StorageLayout.ensure(trashDir);
+        if (!src.renameTo(dest)) {
+            copyFile(src, dest);
+            if (!src.delete()) { if (dest.exists()) dest.delete(); throw new DataException("could not replace existing project file safely", 500); }
+        }
+        SystemDatabase.get(context).getWritableDatabase().delete("files", "id=?", new String[]{record.id});
+        ProjectStore.logOperation(context, record.projectId, "file.trash.replace", record.originalName);
+        List<TrashEntry> all = readAll();
+        all.add(e);
+        writeAll(all);
     }
 
     private static File uniqueName(File dest) {
