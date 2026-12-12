@@ -78,6 +78,8 @@ public class FilesActivity extends AppCompatActivity {
         if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
         View dup = findViewById(R.id.duplicates_button);
         if (dup != null) dup.setOnClickListener(v -> startActivity(new Intent(this, DuplicateFilesActivity.class)));
+        View tr = findViewById(R.id.transfers_button);
+        if (tr != null) tr.setOnClickListener(v -> startActivity(new Intent(this, TransferManagerActivity.class)));
 
         refreshList();
     }
