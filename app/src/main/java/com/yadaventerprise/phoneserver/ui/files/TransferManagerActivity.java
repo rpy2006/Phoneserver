@@ -66,6 +66,10 @@ public class TransferManagerActivity extends AppCompatActivity implements Transf
     }
 
     @Override public void onPauseResume(TransferRecord r) {
+        if (TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+            Toast.makeText(this, "Resumable uploads continue via the upload session/API client.", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (TransferRecord.STATUS_RUNNING.equals(r.status) || TransferRecord.STATUS_QUEUED.equals(r.status)) {
             TransferManager.get(this).pause(r.id); Toast.makeText(this, "Pausing...", Toast.LENGTH_SHORT).show();
         } else {
@@ -75,11 +79,17 @@ public class TransferManagerActivity extends AppCompatActivity implements Transf
     }
     @Override public void onCancel(TransferRecord r) {
         new AlertDialog.Builder(this).setTitle("Cancel transfer?")
-                .setMessage("This stops the transfer. Partial download data may be removed.")
+                .setMessage(TransferRecord.TYPE_UPLOAD.equals(r.type)
+                        ? "This marks the upload transfer as canceled. If it uses a resumable upload session, delete that session separately via API."
+                        : "This stops the transfer. Partial download data may be removed.")
                 .setPositiveButton("Cancel transfer", (d,w) -> { TransferManager.get(this).cancel(r.id); refresh(); })
                 .setNegativeButton("Keep", null).show();
     }
     @Override public void onRetry(TransferRecord r) {
+        if (TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+            Toast.makeText(this, "Uploads are retried by resuming the upload session (send next chunk at reported offset).", Toast.LENGTH_LONG).show();
+            return;
+        }
         TransferManager.get(this).retry(r.id); Toast.makeText(this, "Retry queued", Toast.LENGTH_SHORT).show(); refresh();
     }
 }

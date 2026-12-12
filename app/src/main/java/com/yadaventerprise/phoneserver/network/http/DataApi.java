@@ -1162,6 +1162,7 @@ public final class DataApi {
                 String tags = body.optString("tags", "");
                 String expectedChecksum = body.optString("expectedChecksum", "");
                 com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = store.create(context, projectId, folder, name, mime, total, desc, tags, expectedChecksum);
+                try { com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(context).recordUploadSession(projectId, folder, name, total, s.id, expectedChecksum); } catch (Exception ignored) {}
                 sendJson(context, req, out, 201, uploadSessionJson(s));
                 return;
             }
@@ -1180,6 +1181,7 @@ public final class DataApi {
             if (method.equals("DELETE")) {
                 requireWrite(auth, TokenPolicy.FILES_WRITE);
                 store.remove(uploadId);
+                try { com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(context).syncUploadSession(uploadId, s.receivedBytes, s.totalBytes, com.yadaventerprise.phoneserver.data.transfer.TransferRecord.STATUS_CANCELED, "Canceled", ""); } catch (Exception ignored) {}
                 sendJson(context, req, out, 200, ok());
                 return;
             }
@@ -1214,6 +1216,7 @@ public final class DataApi {
                 return;
             }
             s = store.append(uploadId, offset, data, len);
+            try { com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(context).syncUploadSession(uploadId, s.receivedBytes, s.totalBytes, com.yadaventerprise.phoneserver.data.transfer.TransferRecord.STATUS_RUNNING, "", ""); } catch (Exception ignored) {}
             sendJson(context, req, out, 200, uploadSessionJson(s));
             return;
         }
@@ -1228,6 +1231,7 @@ public final class DataApi {
                 String actual = sha256File(part);
                 if (!s.expectedChecksum.equalsIgnoreCase(actual)) {
                     store.mark(uploadId, "failed");
+                    try { com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(context).syncUploadSession(uploadId, s.receivedBytes, s.totalBytes, com.yadaventerprise.phoneserver.data.transfer.TransferRecord.STATUS_FAILED, "Checksum mismatch", actual); } catch (Exception ignored) {}
                     throw new DataException("checksum mismatch", 409);
                 }
             }
@@ -1237,6 +1241,7 @@ public final class DataApi {
             }
             store.remove(uploadId);
             try { if (part.exists()) part.delete(); } catch (Exception ignored) {}
+            try { com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(context).syncUploadSession(uploadId, record.sizeBytes, record.sizeBytes, com.yadaventerprise.phoneserver.data.transfer.TransferRecord.STATUS_COMPLETED, "", record.checksum); } catch (Exception ignored) {}
             ServerStats.get().logUpload(record.originalName, (int) Math.min(record.sizeBytes, Integer.MAX_VALUE));
             JSONObject hookData = new JSONObject();
             try { hookData.put("name", record.originalName); hookData.put("size", record.sizeBytes); hookData.put("projectId", projectId); hookData.put("source", "api-resumable"); } catch (Exception ignored) {}

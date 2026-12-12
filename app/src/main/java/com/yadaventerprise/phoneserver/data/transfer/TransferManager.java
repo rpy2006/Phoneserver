@@ -65,10 +65,96 @@ public final class TransferManager {
         return r;
     }
 
-    public void pause(String id) { pauseFlags.put(id, Boolean.TRUE); }
-    public void cancel(String id) { cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id); run(id); }
-    public void resume(String id) { pauseFlags.remove(id); cancelFlags.remove(id); run(id); }
-    public void retry(String id) { pauseFlags.remove(id); cancelFlags.remove(id); run(id); }
+    public TransferRecord recordLocalUpload(String projectId, String folderPath, String name, long totalBytes) {
+        TransferRecord r = new TransferRecord();
+        r.id = StorageLayout.generateId();
+        r.type = TransferRecord.TYPE_UPLOAD;
+        r.name = name == null || name.trim().isEmpty() ? "upload" : name.trim();
+        r.projectId = projectId == null ? "" : projectId;
+        r.folderPath = folderPath == null ? "" : folderPath;
+        r.totalBytes = totalBytes;
+        r.createdAt = System.currentTimeMillis();
+        r.updatedAt = r.createdAt;
+        r.status = TransferRecord.STATUS_RUNNING;
+        store.upsert(r);
+        return r;
+    }
+
+    public void update(TransferRecord r) { if (r != null) { r.updatedAt = System.currentTimeMillis(); store.upsert(r); } }
+
+    public TransferRecord recordUploadSession(String projectId, String folderPath, String name, long totalBytes, String sessionId, String expectedChecksum) {
+        TransferRecord r = new TransferRecord();
+        r.id = sessionId == null || sessionId.isEmpty() ? StorageLayout.generateId() : "up-" + sessionId;
+        r.type = TransferRecord.TYPE_UPLOAD;
+        r.name = name == null || name.trim().isEmpty() ? "upload" : name.trim();
+        r.projectId = projectId == null ? "" : projectId;
+        r.folderPath = folderPath == null ? "" : folderPath;
+        r.totalBytes = totalBytes;
+        r.sessionId = sessionId == null ? "" : sessionId;
+        r.expectedChecksum = expectedChecksum == null ? "" : expectedChecksum;
+        r.createdAt = System.currentTimeMillis();
+        r.updatedAt = r.createdAt;
+        r.status = TransferRecord.STATUS_RUNNING;
+        r.resumable = true;
+        store.upsert(r);
+        return r;
+    }
+
+    public void syncUploadSession(String sessionId, long received, long total, String status, String error, String checksum) {
+        if (sessionId == null || sessionId.isEmpty()) return;
+        String id = "up-" + sessionId;
+        TransferRecord r = store.get(id);
+        if (r == null) return;
+        r.transferredBytes = received;
+        if (total >= 0) r.totalBytes = total;
+        if (status != null) r.status = status;
+        if (error != null) r.error = error;
+        if (checksum != null && !checksum.isEmpty()) r.checksum = checksum;
+        r.updatedAt = System.currentTimeMillis();
+        store.upsert(r);
+    }
+
+    public void pause(String id) {
+        TransferRecord r = store.get(id);
+        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+            r.status = TransferRecord.STATUS_PAUSED;
+            r.error = "Paused (client must resume upload session)";
+            update(r);
+            return;
+        }
+        pauseFlags.put(id, Boolean.TRUE);
+    }
+    public void cancel(String id) {
+        TransferRecord r = store.get(id);
+        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+            r.status = TransferRecord.STATUS_CANCELED;
+            r.error = "Canceled";
+            update(r);
+            return;
+        }
+        cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id); run(id);
+    }
+    public void resume(String id) {
+        TransferRecord r = store.get(id);
+        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+            r.status = TransferRecord.STATUS_RUNNING;
+            r.error = "Resume by sending next chunk to the upload session";
+            update(r);
+            return;
+        }
+        pauseFlags.remove(id); cancelFlags.remove(id); run(id);
+    }
+    public void retry(String id) {
+        TransferRecord r = store.get(id);
+        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+            // Resumable uploads are driven by API chunk sessions; cannot auto-replay bytes here.
+            r.status = TransferRecord.STATUS_FAILED;
+            if (r.error == null || r.error.isEmpty()) r.error = "Upload must be resumed by client using the upload session";
+            update(r);
+            return;
+        }
+        pauseFlags.remove(id); cancelFlags.remove(id); run(id);
+    }
 
     private void run(final String id) {
         exec.execute(new Runnable() {

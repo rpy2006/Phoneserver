@@ -25,6 +25,8 @@ import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.storage.FileStore;
 import com.yadaventerprise.phoneserver.data.files.TrashStore;
+import com.yadaventerprise.phoneserver.data.transfer.TransferManager;
+import com.yadaventerprise.phoneserver.data.transfer.TransferRecord;
 
 import com.yadaventerprise.phoneserver.network.http.DataException;
 import com.yadaventerprise.phoneserver.util.FileTypeUtils;
@@ -440,6 +442,7 @@ public class ProjectFilesActivity extends AppCompatActivity {
         String mime = getContentResolver().getType(uri);
 
         showProgress("Uploading " + displayName + "...");
+        final TransferRecord transfer = TransferManager.get(this).recordLocalUpload(projectId, currentFolder, displayName, size);
 
         new Thread(() -> {
             String error = null;
@@ -448,13 +451,23 @@ public class ProjectFilesActivity extends AppCompatActivity {
                 if (input == null) throw new DataException("could not open the selected file", 400);
                 try {
                     FileStore.upload(this, projectId, currentFolder, displayName, mime, input, size, "", "");
+                    transfer.status = TransferRecord.STATUS_COMPLETED;
+                    transfer.transferredBytes = size > 0 ? size : transfer.transferredBytes;
+                    transfer.error = "";
+                    TransferManager.get(this).update(transfer);
                 } finally {
                     input.close();
                 }
             } catch (DataException e) {
                 error = e.getMessage();
+                transfer.status = TransferRecord.STATUS_FAILED;
+                transfer.error = error;
+                TransferManager.get(this).update(transfer);
             } catch (Exception e) {
                 error = "Upload failed: " + e.getMessage();
+                transfer.status = TransferRecord.STATUS_FAILED;
+                transfer.error = error;
+                TransferManager.get(this).update(transfer);
             }
             final String message = error;
             handler.post(() -> {
