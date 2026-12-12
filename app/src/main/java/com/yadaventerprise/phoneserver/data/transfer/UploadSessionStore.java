@@ -23,6 +23,7 @@ public final class UploadSessionStore {
         public String description = "";
         public String tags = "";
         public String tempPath = "";
+        public String targetPath = ""; // public relative path or destination hint
         public String expectedChecksum = ""; // optional sha256 of full file
         public long totalBytes = -1;
         public long receivedBytes = 0;
@@ -34,7 +35,7 @@ public final class UploadSessionStore {
             JSONObject j = new JSONObject();
             j.put("id", id); j.put("projectId", projectId); j.put("folder", folder); j.put("name", name);
             j.put("mimeType", mimeType); j.put("description", description); j.put("tags", tags);
-            j.put("tempPath", tempPath); j.put("expectedChecksum", expectedChecksum);
+            j.put("tempPath", tempPath); j.put("targetPath", targetPath); j.put("expectedChecksum", expectedChecksum);
             j.put("totalBytes", totalBytes); j.put("receivedBytes", receivedBytes);
             j.put("createdAt", createdAt); j.put("updatedAt", updatedAt); j.put("status", status);
             return j;
@@ -43,7 +44,7 @@ public final class UploadSessionStore {
             Session s = new Session(); if (j == null) return s;
             s.id=j.optString("id",""); s.projectId=j.optString("projectId",""); s.folder=j.optString("folder","");
             s.name=j.optString("name",""); s.mimeType=j.optString("mimeType",""); s.description=j.optString("description","");
-            s.tags=j.optString("tags",""); s.tempPath=j.optString("tempPath",""); s.expectedChecksum=j.optString("expectedChecksum","");
+            s.tags=j.optString("tags",""); s.tempPath=j.optString("tempPath",""); s.targetPath=j.optString("targetPath",""); s.expectedChecksum=j.optString("expectedChecksum","");
             s.totalBytes=j.optLong("totalBytes",-1); s.receivedBytes=j.optLong("receivedBytes",0);
             s.createdAt=j.optLong("createdAt",0); s.updatedAt=j.optLong("updatedAt",0); s.status=j.optString("status","active");
             return s;
@@ -76,12 +77,17 @@ public final class UploadSessionStore {
     public File workDir() { return workDir; }
 
     public Session create(Context context, String projectId, String folder, String name, String mimeType, long totalBytes, String description, String tags, String expectedChecksum) throws Exception {
+        return create(context, projectId, folder, name, mimeType, totalBytes, description, tags, expectedChecksum, "");
+    }
+
+    public Session create(Context context, String projectId, String folder, String name, String mimeType, long totalBytes, String description, String tags, String expectedChecksum, String targetPath) throws Exception {
         synchronized (lock) {
             Session s = new Session();
             s.id = StorageLayout.generateId();
-            s.projectId = projectId; s.folder = folder == null ? "" : folder; s.name = name;
+            s.projectId = projectId == null ? "" : projectId; s.folder = folder == null ? "" : folder; s.name = name;
             s.mimeType = mimeType == null ? "" : mimeType; s.totalBytes = totalBytes;
             s.description = description == null ? "" : description; s.tags = tags == null ? "" : tags;
+            s.targetPath = targetPath == null ? "" : targetPath;
             s.expectedChecksum = expectedChecksum == null ? "" : expectedChecksum.trim().toLowerCase();
             s.createdAt = System.currentTimeMillis(); s.updatedAt = s.createdAt; s.status = "active";
             File part = new File(workDir, s.id + ".part");

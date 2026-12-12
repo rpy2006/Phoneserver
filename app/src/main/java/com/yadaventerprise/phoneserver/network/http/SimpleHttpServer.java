@@ -338,7 +338,8 @@ public class SimpleHttpServer {
         // API instead of being buffered, so the device never holds a whole
         // multi-hundred-megabyte file in memory just to receive it.
         if (DataApi.wantsStreamedBody(req.method, req.path, req.headers)
-                || WebDavHandler.wantsStreamedBody(req.method, req.path)) {
+                || WebDavHandler.wantsStreamedBody(req.method, req.path)
+                || ("/api/upload/chunk".equals(req.path) && ("POST".equalsIgnoreCase(req.method) || "PUT".equalsIgnoreCase(req.method)))) {
             req.bodyStream = in;
             return req;
         }
@@ -651,6 +652,16 @@ public class SimpleHttpServer {
             handleDelete(out, req.body);
         } else if (path.equals("/api/rename") && req.method.equals("POST")) {
             handleRename(out, req.body);
+        } else if (path.equals("/api/upload/session") && req.method.equals("POST")) {
+            handlePublicUploadSession(out, req);
+        } else if (path.equals("/api/upload/status") && req.method.equals("GET")) {
+            handlePublicUploadStatus(out, req);
+        } else if (path.equals("/api/upload/chunk") && (req.method.equals("POST") || req.method.equals("PUT"))) {
+            handlePublicUploadChunk(out, req);
+        } else if (path.equals("/api/upload/complete") && req.method.equals("POST")) {
+            handlePublicUploadComplete(out, req);
+        } else if (path.equals("/api/upload/abort") && req.method.equals("POST")) {
+            handlePublicUploadAbort(out, req);
         } else if (path.equals("/api/upload") && req.method.equals("POST")) {
             handleUpload(out, req);
         } else if (path.equals("/files")) {
@@ -893,6 +904,138 @@ public class SimpleHttpServer {
         } catch (Exception e) {
             writeResponse(out, 400, "application/json", "{\"error\":\"bad request\"}".getBytes(StandardCharsets.UTF_8));
         }
+    }
+
+    private void handlePublicUploadSession(OutputStream out, Request req) throws IOException {
+        try {
+            JSONObject body = req.body == null ? new JSONObject() : new JSONObject(new String(req.body, StandardCharsets.UTF_8));
+            String path = body.optString("path", req.query.containsKey("path") ? req.query.get("path") : "");
+            String name = body.optString("name", null);
+            if (name == null || name.trim().isEmpty()) throw new IllegalArgumentException("name is required");
+            String safeName = PathGuard.sanitizeFileName(name);
+            File dir = ContentStore.resolveSafePath(appContext, path);
+            if (dir == null) throw new IllegalArgumentException("invalid path");
+            if (!dir.exists()) dir.mkdirs();
+            File dest = new File(dir, safeName);
+            if (!PathGuard.isInside(dir, dest)) throw new IllegalArgumentException("invalid file name");
+            String rel = relativePublicPath(dest);
+            if (rel == null) throw new IllegalArgumentException("invalid path");
+            long total = body.has("totalBytes") ? body.optLong("totalBytes", -1) : -1;
+            String expectedChecksum = body.optString("expectedChecksum", "");
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s =
+                    com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(appContext)
+                            .create(appContext, "public", "", safeName, body.optString("mimeType", ""), total, "", "", expectedChecksum, rel);
+            JSONObject resp = new JSONObject();
+            resp.put("id", s.id); resp.put("nextOffset", s.receivedBytes); resp.put("receivedBytes", s.receivedBytes);
+            resp.put("totalBytes", s.totalBytes); resp.put("path", rel); resp.put("status", s.status);
+            writeResponse(out, 201, "application/json", resp.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            String msg = e.getMessage() == null ? "bad request" : e.getMessage().replace("\"","'");
+            writeResponse(out, 400, "application/json", ("{\"error\":\"" + msg + "\"}").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handlePublicUploadStatus(OutputStream out, Request req) throws IOException {
+        try {
+            String id = req.query.get("id");
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(appContext).get(id);
+            if (s == null || !"public".equals(s.projectId)) { writeResponse(out, 404, "application/json", "{\"error\":\"upload session not found\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            JSONObject resp = s.toJson(); resp.put("nextOffset", s.receivedBytes);
+            writeResponse(out, 200, "application/json", resp.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            writeResponse(out, 400, "application/json", "{\"error\":\"bad request\"}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handlePublicUploadChunk(OutputStream out, Request req) throws IOException {
+        try {
+            String id = req.query.get("id");
+            String off = req.headers.get("x-upload-offset");
+            if (off == null) off = req.query.get("offset");
+            if (id == null || off == null) { writeResponse(out, 400, "application/json", "{\"error\":\"id and offset are required\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            long offset = Long.parseLong(off.trim());
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore store = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(appContext);
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = store.get(id);
+            if (s == null || !"public".equals(s.projectId)) { writeResponse(out, 404, "application/json", "{\"error\":\"upload session not found\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            if (offset != s.receivedBytes) {
+                JSONObject conflict = s.toJson(); conflict.put("error","offset mismatch"); conflict.put("expectedOffset", s.receivedBytes);
+                writeResponse(out, 409, "application/json", conflict.toString().getBytes(StandardCharsets.UTF_8)); return;
+            }
+            byte[] data;
+            if (req.body != null && req.body.length > 0 && (req.contentLength <= 0 || req.body.length == req.contentLength)) {
+                data = req.body;
+            } else if (req.bodyStream != null && req.contentLength > 0) {
+                if (req.contentLength > MAX_BUFFERED_API_BODY) { writeResponse(out, 413, "application/json", "{\"error\":\"chunk too large\"}".getBytes(StandardCharsets.UTF_8)); return; }
+                data = readExactly(req.bodyStream, (int) req.contentLength);
+            } else {
+                writeResponse(out, 400, "application/json", "{\"error\":\"chunk body required\"}".getBytes(StandardCharsets.UTF_8)); return;
+            }
+            s = store.append(id, offset, data, data.length);
+            JSONObject resp = s.toJson(); resp.put("nextOffset", s.receivedBytes);
+            writeResponse(out, 200, "application/json", resp.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            String msg = e.getMessage() == null ? "bad request" : e.getMessage().replace("\"","'");
+            int code = msg.contains("offset mismatch") ? 409 : 400;
+            writeResponse(out, code, "application/json", ("{\"error\":\"" + msg + "\"}").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handlePublicUploadComplete(OutputStream out, Request req) throws IOException {
+        try {
+            JSONObject body = req.body == null ? new JSONObject() : new JSONObject(new String(req.body, StandardCharsets.UTF_8));
+            String id = body.optString("id", req.query.get("id"));
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore store = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(appContext);
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = store.get(id);
+            if (s == null || !"public".equals(s.projectId)) { writeResponse(out, 404, "application/json", "{\"error\":\"upload session not found\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            if (s.totalBytes >= 0 && s.receivedBytes != s.totalBytes) { writeResponse(out, 409, "application/json", "{\"error\":\"upload incomplete\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            File part = new File(s.tempPath);
+            if (!part.exists()) { writeResponse(out, 410, "application/json", "{\"error\":\"upload data missing\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            if (s.expectedChecksum != null && !s.expectedChecksum.isEmpty()) {
+                String actual = sha256File(part);
+                if (!s.expectedChecksum.equalsIgnoreCase(actual)) { store.mark(id, "failed"); writeResponse(out, 409, "application/json", "{\"error\":\"checksum mismatch\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            }
+            File dest = ContentStore.resolveSafePath(appContext, s.targetPath);
+            if (dest == null) { writeResponse(out, 400, "application/json", "{\"error\":\"invalid destination\"}".getBytes(StandardCharsets.UTF_8)); return; }
+            File parent = dest.getParentFile(); if (parent != null && !parent.exists()) parent.mkdirs();
+            if (dest.exists() && dest.isFile()) {
+                try { com.yadaventerprise.phoneserver.data.files.FileVersionStore.get(appContext).snapshotPublicFile(appContext, dest, s.targetPath, "before-upload-overwrite"); } catch (Exception ignored) {}
+            }
+            // move/copy
+            if (!part.renameTo(dest)) {
+                try (java.io.InputStream in = new java.io.FileInputStream(part); java.io.OutputStream os = new java.io.FileOutputStream(dest)) {
+                    byte[] buf = new byte[8192]; int n; while ((n=in.read(buf))!=-1) os.write(buf,0,n);
+                }
+                try { part.delete(); } catch (Exception ignored) {}
+            }
+            ContentStore.scanFile(appContext, dest);
+            ServerStats.get().logUpload(dest.getName(), (int)Math.min(dest.length(), Integer.MAX_VALUE));
+            store.remove(id);
+            JSONObject resp = new JSONObject(); resp.put("status","ok"); resp.put("name", dest.getName()); resp.put("path", s.targetPath);
+            writeResponse(out, 201, "application/json", resp.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            String msg = e.getMessage() == null ? "bad request" : e.getMessage().replace("\"","'");
+            writeResponse(out, 400, "application/json", ("{\"error\":\"" + msg + "\"}").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handlePublicUploadAbort(OutputStream out, Request req) throws IOException {
+        try {
+            JSONObject body = req.body == null ? new JSONObject() : new JSONObject(new String(req.body, StandardCharsets.UTF_8));
+            String id = body.optString("id", req.query.get("id"));
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(appContext).remove(id);
+            writeResponse(out, 200, "application/json", "{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            writeResponse(out, 400, "application/json", "{\"error\":\"bad request\"}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String sha256File(File file) {
+        try (java.io.InputStream in = new java.io.FileInputStream(file)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192]; int n; while ((n=in.read(buf))!=-1) md.update(buf,0,n);
+            StringBuilder sb = new StringBuilder(); for (byte b : md.digest()) { sb.append(Character.forDigit((b>>4)&0xF,16)); sb.append(Character.forDigit(b&0xF,16)); }
+            return sb.toString();
+        } catch (Exception e) { return ""; }
     }
 
     private void handleUpload(OutputStream out, Request req) throws IOException {

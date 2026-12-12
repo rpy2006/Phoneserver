@@ -52,6 +52,7 @@ API (project files):
 - Download resume uses HTTP `Range` when server supports it; interrupted running/queued transfers are marked paused on service start for manual resume.
 - Project file uploads from the in-app Project Files screen now record transfer status (running/completed/failed) in the transfer manager.
 - Resumable project upload sessions (`/api/v1/projects/{projectId}/uploads`) support create/status/chunk/complete/cancel. Chunks require `X-Upload-Offset` (or `offset`), server verifies offsets, and completion verifies declared total and optional SHA-256 checksum before committing via normal file storage. Upload session progress/status is synced into transfer manager records.
+- Public file upload API now also has resumable session endpoints (`/api/upload/session`, `/api/upload/status`, `/api/upload/chunk`, `/api/upload/complete`, `/api/upload/abort`) with verified offsets and optional SHA-256 verification before committing to the public files folder.
 
 ## Not implemented yet
 - Full Step 1 polish: project-folder recycle behavior, richer document previews, complete UI integration.
