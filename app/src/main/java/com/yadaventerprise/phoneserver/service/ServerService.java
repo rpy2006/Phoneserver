@@ -78,6 +78,7 @@ public class ServerService extends Service {
 
     private void startServer() {
         ContentStore.setServerDesiredRunning(this, true);
+        try { com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(this).recoverInterrupted(); } catch (Exception ignored) {}
         if (server == null) server = new SimpleHttpServer(this, PORT);
         boolean started = false;
         String error = "";

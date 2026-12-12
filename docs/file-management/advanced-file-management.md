@@ -47,10 +47,15 @@ API (project files):
 - WebDAV GET supports HTTP Range requests.
 - Existing Data API download path already supports range serving.
 
+### Background transfers / resumable uploads (partial)
+- Transfer manager store/UI (`files/file-management/transfers.json`) supports background downloads with pause/resume/cancel/retry, progress/error/checksum fields.
+- Download resume uses HTTP `Range` when server supports it; interrupted running/queued transfers are marked paused on service start for manual resume.
+- Resumable project upload sessions (`/api/v1/projects/{projectId}/uploads`) support create/status/chunk/complete/cancel. Chunks require `X-Upload-Offset` (or `offset`), server verifies offsets, and completion verifies declared total and optional SHA-256 checksum before committing via normal file storage.
+
 ## Not implemented yet
 - Full Step 1 polish: project-folder recycle behavior, richer document previews, complete UI integration.
 - Full Step 2: public version-history UI/API, richer version metadata/diff UX.
-- Step 3: background transfer manager, resumable uploads, pause/resume/cancel/retry, persisted transfer state.
+- Step 3 completion: wire transfers into existing UI flows, resumable public uploads/WebDAV resume strategy, automatic recovery/retry policies, stronger restart/network-interruption handling, and full integrity/progress polish.
 - Step 4: storage analyzer UI, indexing/search by metadata/content.
 - Step 5: external storage (SD/USB OTG) browser/access, full streaming validation.
 - Step 6: smart sync (two-way/one-way, conflicts, logs, pause/resume/cancel, WebDAV/SFTP providers).

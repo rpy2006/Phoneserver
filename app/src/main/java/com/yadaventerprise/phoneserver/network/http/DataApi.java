@@ -116,7 +116,8 @@ public final class DataApi {
         return p.endsWith("/files")
                 || p.endsWith("/remote/files/upload")
                 || (p.contains("/databases/") && p.endsWith("/import"))
-                || p.endsWith("/backups/import");
+                || p.endsWith("/backups/import")
+                || (p.contains("/uploads/") && p.endsWith("/chunk"));
     }
 
     // ---- entry point ----
@@ -690,6 +691,10 @@ public final class DataApi {
             handleFiles(context, req, out, auth, projectId, parts);
             return;
         }
+        if (section.equals("uploads")) {
+            handleUploads(context, req, out, auth, projectId, parts);
+            return;
+        }
         if (section.equals("folders")) {
             handleFolders(context, req, out, auth, projectId, parts);
             return;
@@ -1130,6 +1135,146 @@ public final class DataApi {
         json.put("updatedAt", f.updatedAt);
         json.put("downloadPath", BASE + "/projects/" + f.projectId + "/files/" + f.id + "/download");
         return json;
+    }
+
+    private static void handleUploads(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                       Auth auth, String projectId, List<String> parts) throws Exception {
+        String method = req.method.toUpperCase(Locale.US);
+        com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore store = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(context);
+        if (parts.size() == 3) {
+            if (method.equals("GET")) {
+                requirePermission(auth, TokenPolicy.FILES_READ);
+                JSONArray arr = new JSONArray();
+                for (com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s : store.list(projectId)) arr.put(uploadSessionJson(s));
+                sendJson(context, req, out, 200, wrap("uploads", arr));
+                return;
+            }
+            if (method.equals("POST")) {
+                requireWrite(auth, TokenPolicy.FILES_WRITE);
+                ProjectStore.require(context, projectId);
+                JSONObject body = readJson(req);
+                String name = body.optString("name", null);
+                if (name == null || name.trim().isEmpty()) throw new DataException("name is required", 400);
+                String folder = body.optString("folder", "");
+                String mime = body.optString("mimeType", "");
+                long total = body.has("totalBytes") ? body.optLong("totalBytes", -1) : -1;
+                String desc = body.optString("description", "");
+                String tags = body.optString("tags", "");
+                String expectedChecksum = body.optString("expectedChecksum", "");
+                com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = store.create(context, projectId, folder, name, mime, total, desc, tags, expectedChecksum);
+                sendJson(context, req, out, 201, uploadSessionJson(s));
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+
+        String uploadId = decode(parts.get(3));
+        com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = store.get(uploadId);
+        if (s == null || !projectId.equals(s.projectId)) throw DataException.notFound("upload session");
+        if (parts.size() == 4) {
+            if (method.equals("GET")) {
+                requirePermission(auth, TokenPolicy.FILES_READ);
+                sendJson(context, req, out, 200, uploadSessionJson(s));
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireWrite(auth, TokenPolicy.FILES_WRITE);
+                store.remove(uploadId);
+                sendJson(context, req, out, 200, ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(4);
+        if (action.equals("chunk") && (method.equals("PUT") || method.equals("POST"))) {
+            requireWrite(auth, TokenPolicy.FILES_WRITE);
+            long offset = -1;
+            String off = req.headers.get("x-upload-offset");
+            if (off == null) off = req.query.get("offset");
+            if (off != null) try { offset = Long.parseLong(off.trim()); } catch (Exception ignored) {}
+            if (offset < 0) throw new DataException("X-Upload-Offset header is required", 400);
+            if (req.bodyTooLarge) throw new DataException("chunk too large", 413);
+            // for streamed body (non-multipart) we have req.bodyStream and contentLength
+            byte[] data;
+            int len;
+            if (req.body != null && req.body.length > 0 && (req.contentLength <= 0 || req.body.length == req.contentLength)) {
+                data = req.body; len = req.body.length;
+            } else if (req.bodyStream != null && req.contentLength > 0) {
+                if (req.contentLength > SimpleHttpServer.MAX_BUFFERED_API_BODY) throw new DataException("chunk too large; send smaller chunks", 413);
+                data = readExactly(req.bodyStream, (int) req.contentLength);
+                len = data.length;
+            } else {
+                throw new DataException("upload chunk body is required", 400);
+            }
+            if (offset != s.receivedBytes) {
+                JSONObject conflict = uploadSessionJson(s);
+                conflict.put("error", "offset mismatch");
+                conflict.put("expectedOffset", s.receivedBytes);
+                sendJson(context, req, out, 409, conflict);
+                return;
+            }
+            s = store.append(uploadId, offset, data, len);
+            sendJson(context, req, out, 200, uploadSessionJson(s));
+            return;
+        }
+        if (action.equals("complete") && method.equals("POST")) {
+            requireWrite(auth, TokenPolicy.FILES_WRITE);
+            if (!"active".equals(s.status)) throw new DataException("upload session is not active", 409);
+            if (s.totalBytes >= 0 && s.receivedBytes != s.totalBytes) throw new DataException("upload incomplete: received " + s.receivedBytes + " of " + s.totalBytes + " bytes", 409);
+            File part = new File(s.tempPath);
+            if (!part.exists()) throw new DataException("upload data is missing", 410);
+            // verify checksum if provided
+            if (s.expectedChecksum != null && !s.expectedChecksum.isEmpty()) {
+                String actual = sha256File(part);
+                if (!s.expectedChecksum.equalsIgnoreCase(actual)) {
+                    store.mark(uploadId, "failed");
+                    throw new DataException("checksum mismatch", 409);
+                }
+            }
+            Records.FileRecord record;
+            try (java.io.FileInputStream in = new java.io.FileInputStream(part)) {
+                record = FileStore.upload(context, s.projectId, s.folder, s.name, s.mimeType, in, s.receivedBytes, s.description, s.tags);
+            }
+            store.remove(uploadId);
+            try { if (part.exists()) part.delete(); } catch (Exception ignored) {}
+            ServerStats.get().logUpload(record.originalName, (int) Math.min(record.sizeBytes, Integer.MAX_VALUE));
+            JSONObject hookData = new JSONObject();
+            try { hookData.put("name", record.originalName); hookData.put("size", record.sizeBytes); hookData.put("projectId", projectId); hookData.put("source", "api-resumable"); } catch (Exception ignored) {}
+            WebhookDispatcher.emit(context, WebhookDispatcher.EVENT_FILE_UPLOADED, hookData);
+            JSONObject resp = fileJson(record);
+            resp.put("uploadId", uploadId);
+            resp.put("completed", true);
+            sendJson(context, req, out, 201, resp);
+            return;
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static JSONObject uploadSessionJson(com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s) throws Exception {
+        JSONObject j = s.toJson();
+        j.put("nextOffset", s.receivedBytes);
+        j.put("complete", s.totalBytes >= 0 && s.receivedBytes == s.totalBytes);
+        return j;
+    }
+
+    private static String sha256File(File file) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        try (java.io.InputStream in = new java.io.FileInputStream(file)) {
+            byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+        }
+        StringBuilder sb = new StringBuilder(); for (byte b : md.digest()) { sb.append(Character.forDigit((b>>4)&0xF,16)); sb.append(Character.forDigit(b&0xF,16)); }
+        return sb.toString();
+    }
+
+    private static byte[] readExactly(InputStream in, int length) throws IOException {
+        byte[] out = new byte[length];
+        int off = 0;
+        while (off < length) {
+            int n = in.read(out, off, length - off);
+            if (n < 0) throw new IOException("unexpected end of stream");
+            off += n;
+        }
+        return out;
     }
 
     private static void uploadFile(Context context, SimpleHttpServer.Request req, OutputStream out,

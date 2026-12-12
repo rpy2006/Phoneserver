@@ -38,6 +38,17 @@ public final class TransferManager {
         return instance;
     }
 
+    public void recoverInterrupted() {
+        for (TransferRecord r : store.list()) {
+            if (TransferRecord.STATUS_RUNNING.equals(r.status) || TransferRecord.STATUS_QUEUED.equals(r.status)) {
+                r.status = TransferRecord.STATUS_PAUSED;
+                r.error = "Interrupted; ready to resume";
+                r.updatedAt = System.currentTimeMillis();
+                store.upsert(r);
+            }
+        }
+    }
+
     public TransferRecord enqueueDownload(String url, String name, File destDir) {
         TransferRecord r = new TransferRecord();
         r.id = StorageLayout.generateId();
@@ -55,7 +66,7 @@ public final class TransferManager {
     }
 
     public void pause(String id) { pauseFlags.put(id, Boolean.TRUE); }
-    public void cancel(String id) { cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id); }
+    public void cancel(String id) { cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id); run(id); }
     public void resume(String id) { pauseFlags.remove(id); cancelFlags.remove(id); run(id); }
     public void retry(String id) { pauseFlags.remove(id); cancelFlags.remove(id); run(id); }
 
@@ -73,7 +84,12 @@ public final class TransferManager {
         RandomAccessFile raf = null;
         HttpURLConnection conn = null;
         try {
-            cancelFlags.remove(r.id); // only explicit cancel sets it
+            if (Boolean.TRUE.equals(cancelFlags.get(r.id))) {
+                r.status = TransferRecord.STATUS_CANCELED; r.error = ""; touch(r);
+                deleteQuiet(new File(r.localPath));
+                cancelFlags.remove(r.id);
+                return;
+            }
             r.status = TransferRecord.STATUS_RUNNING; r.error = ""; touch(r);
             File outFile = new File(r.localPath);
             File parent = outFile.getParentFile(); if (parent != null) StorageLayout.ensure(parent);
