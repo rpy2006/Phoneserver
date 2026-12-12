@@ -132,7 +132,16 @@ public final class TransferManager {
             update(r);
             return;
         }
-        cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id); run(id);
+        cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id);
+        if (r != null && !TransferRecord.STATUS_RUNNING.equals(r.status)) {
+            // not actively running; clean up now
+            r.status = TransferRecord.STATUS_CANCELED;
+            r.error = "";
+            if (r.localPath != null) deleteQuiet(new File(r.localPath));
+            update(r);
+            return;
+        }
+        run(id);
     }
     public void resume(String id) {
         TransferRecord r = store.get(id);
