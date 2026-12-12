@@ -437,49 +437,54 @@ public class ProjectFilesActivity extends AppCompatActivity {
     }
 
     private void uploadPicked(Uri uri) {
-        String displayName = queryDisplayName(uri);
-        long size = querySize(uri);
-        String mime = getContentResolver().getType(uri);
+        final String displayName = queryDisplayName(uri);
+        final long declaredSize = querySize(uri);
+        final String mime = getContentResolver().getType(uri);
 
-        showProgress("Uploading " + displayName + "...");
-        final TransferRecord transfer = TransferManager.get(this).recordLocalUpload(projectId, currentFolder, displayName, size);
-
+        showProgress("Preparing upload " + displayName + "...");
         new Thread(() -> {
             String error = null;
             try {
+                java.io.File stagingDir = new java.io.File(getFilesDir(), "file-management/upload-staging");
+                com.yadaventerprise.phoneserver.data.storage.StorageLayout.ensure(stagingDir);
+                java.io.File staged = new java.io.File(stagingDir, com.yadaventerprise.phoneserver.data.storage.StorageLayout.generateId() + "_" + displayName);
                 InputStream input = getContentResolver().openInputStream(uri);
                 if (input == null) throw new DataException("could not open the selected file", 400);
-                try {
-                    FileStore.upload(this, projectId, currentFolder, displayName, mime, input, size, "", "");
-                    transfer.status = TransferRecord.STATUS_COMPLETED;
-                    transfer.transferredBytes = size > 0 ? size : transfer.transferredBytes;
-                    transfer.error = "";
-                    TransferManager.get(this).update(transfer);
-                } finally {
-                    input.close();
-                }
+                long total = 0;
+                try (java.io.OutputStream os = new java.io.FileOutputStream(staged)) {
+                    byte[] buf = new byte[8192]; int n;
+                    while ((n = input.read(buf)) != -1) { os.write(buf, 0, n); total += n; }
+                    os.flush();
+                } finally { input.close(); }
+                final long finalSize = declaredSize > 0 ? declaredSize : total;
+                String checksum = sha256File(staged);
+                TransferManager.get(this).enqueueUpload(staged, projectId, currentFolder, displayName, mime, checksum);
+                handler.post(() -> {
+                    dismissProgress();
+                    Toast.makeText(this, "Upload queued (resumable). Open Transfers for progress.", Toast.LENGTH_LONG).show();
+                    load();
+                });
+                return;
             } catch (DataException e) {
                 error = e.getMessage();
-                transfer.status = TransferRecord.STATUS_FAILED;
-                transfer.error = error;
-                TransferManager.get(this).update(transfer);
             } catch (Exception e) {
                 error = "Upload failed: " + e.getMessage();
-                transfer.status = TransferRecord.STATUS_FAILED;
-                transfer.error = error;
-                TransferManager.get(this).update(transfer);
             }
             final String message = error;
             handler.post(() -> {
                 dismissProgress();
-                if (message != null) {
-                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-                } else {
-                    Toast.makeText(this, "Upload complete", Toast.LENGTH_SHORT).show();
-                    load();
-                }
+                if (message != null) Toast.makeText(this, message, Toast.LENGTH_LONG).show();
             });
         }).start();
+    }
+
+    private static String sha256File(java.io.File file) {
+        try (java.io.InputStream in = new java.io.FileInputStream(file)) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder(); for (byte b : md.digest()) { sb.append(Character.forDigit((b>>4)&0xF,16)); sb.append(Character.forDigit(b&0xF,16)); }
+            return sb.toString();
+        } catch (Exception e) { return ""; }
     }
 
     private String queryDisplayName(Uri uri) {

@@ -223,6 +223,14 @@ public final class WebDavHandler {
             send(context, out, 409, "text/plain", "Target is a collection".getBytes(StandardCharsets.UTF_8));
             return;
         }
+        // Resumable PUT support: X-Upload-Offset / Content-Range (bytes start-end/total)
+        long offset = parseUploadOffset(req);
+        long total = parseUploadTotal(req);
+        if (offset > 0 || (offset == 0 && total > 0 && req.contentLength >= 0 && req.contentLength < total)) {
+            putResumable(context, req, out, target, offset, total);
+            return;
+        }
+
         if (req.contentLength > MAX_PUT_BYTES) {
             send(context, out, 413, "text/plain", "File is too large".getBytes(StandardCharsets.UTF_8));
             return;
@@ -283,6 +291,100 @@ public final class WebDavHandler {
         } finally {
             if (temp.exists()) temp.delete();
         }
+    }
+
+    private static long parseUploadOffset(SimpleHttpServer.Request req) {
+        String off = req.headers.get("x-upload-offset");
+        if (off != null) { try { return Long.parseLong(off.trim()); } catch (Exception ignored) {} }
+        String cr = req.headers.get("content-range");
+        if (cr != null) {
+            // bytes start-end/total
+            try {
+                String v = cr.trim();
+                if (v.toLowerCase(Locale.US).startsWith("bytes ")) v = v.substring(6).trim();
+                int dash = v.indexOf('-');
+                int slash = v.indexOf('/');
+                if (dash > 0) return Long.parseLong(v.substring(0, dash).trim());
+            } catch (Exception ignored) {}
+        }
+        return 0;
+    }
+    private static long parseUploadTotal(SimpleHttpServer.Request req) {
+        String t = req.headers.get("x-upload-total");
+        if (t != null) { try { return Long.parseLong(t.trim()); } catch (Exception ignored) {} }
+        String cr = req.headers.get("content-range");
+        if (cr != null) {
+            try {
+                int slash = cr.indexOf('/');
+                if (slash > 0) {
+                    String total = cr.substring(slash + 1).trim();
+                    if (!"*".equals(total)) return Long.parseLong(total);
+                }
+            } catch (Exception ignored) {}
+        }
+        return -1;
+    }
+
+    private static void putResumable(Context context, SimpleHttpServer.Request req, OutputStream out, File target, long offset, long total) throws IOException {
+        try {
+            String rel = relativePath(req.path);
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore us = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(context);
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = findPublicSession(us, rel);
+            if (s == null || (total > 0 && s.totalBytes != total)) {
+                s = us.create(context, "public", "", target.getName(), MimeTypes.guess(target.getName()), total, "", "", "", rel);
+            }
+            if (offset != s.receivedBytes) {
+                send(context, out, 409, "application/json", ("{\"error\":\"offset mismatch\",\"expectedOffset\":" + s.receivedBytes + "}").getBytes(StandardCharsets.UTF_8), "X-Upload-Offset: " + s.receivedBytes);
+                return;
+            }
+            if (req.body != null && req.body.length > 0 && (req.contentLength <= 0 || req.body.length == req.contentLength)) {
+                s = us.append(s.id, offset, req.body, req.body.length);
+            } else if (req.bodyStream != null && req.contentLength > 0) {
+                s = us.appendFromStream(s.id, offset, req.bodyStream, req.contentLength);
+            } else {
+                send(context, out, 400, "text/plain", "chunk body required".getBytes(StandardCharsets.UTF_8)); return;
+            }
+            boolean complete = (s.totalBytes >= 0 && s.receivedBytes >= s.totalBytes);
+            if (complete) {
+                File part = new File(s.tempPath);
+                File parent = target.getParentFile(); if (parent != null && !parent.exists()) parent.mkdirs();
+                if (target.exists()) {
+                    try { if (rel != null && !rel.isEmpty()) TrashStore.get(context).movePublicPathToTrash(context, rel); }
+                    catch (DataException e) { send(context, out, e.httpStatus(), "text/plain", e.getMessage().getBytes(StandardCharsets.UTF_8)); return; }
+                }
+                if (!part.renameTo(target)) {
+                    try (java.io.InputStream in = new java.io.FileInputStream(part); java.io.OutputStream os = new java.io.FileOutputStream(target)) { byte[] buf=new byte[8192]; int n; while((n=in.read(buf))!=-1) os.write(buf,0,n); }
+                }
+                us.remove(s.id);
+                ContentStore.scanFile(context, target);
+                JSONObject hookData = new JSONObject();
+                try { hookData.put("name", target.getName()); hookData.put("size", target.length()); hookData.put("source", "webdav-resumable"); } catch (Exception ignored) {}
+                WebhookDispatcher.emit(context, WebhookDispatcher.EVENT_FILE_UPLOADED, hookData);
+                send(context, out, 201, "text/plain", new byte[0], "X-Upload-Offset: " + s.receivedBytes);
+                return;
+            }
+            send(context, out, 200, "application/json", ("{\"status\":\"ok\",\"nextOffset\":" + s.receivedBytes + ",\"receivedBytes\":" + s.receivedBytes + ",\"totalBytes\":" + s.totalBytes + "}").getBytes(StandardCharsets.UTF_8), "X-Upload-Offset: " + s.receivedBytes);
+        } catch (Exception e) {
+            String msg = e.getMessage() == null ? "upload failed" : e.getMessage().replace("\"","'");
+            send(context, out, 400, "text/plain", msg.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session findPublicSession(com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore us, String rel) {
+        com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session best = null;
+        for (com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s : us.list("public")) {
+            if (rel != null && rel.equals(s.targetPath) && "active".equals(s.status)) {
+                if (best == null || s.updatedAt > best.updatedAt) best = s;
+            }
+        }
+        return best;
+    }
+
+    private static byte[] readExactly(InputStream in, int length) throws IOException {
+        byte[] out = new byte[length]; int off = 0;
+        while (off < length) { int n = in.read(out, off, length - off); if (n < 0) break; off += n; }
+        if (off == length) return out;
+        byte[] smaller = new byte[off]; System.arraycopy(out, 0, smaller, 0, off); return smaller;
     }
 
     private static long copy(InputStream in, OutputStream out, long limit) throws IOException {

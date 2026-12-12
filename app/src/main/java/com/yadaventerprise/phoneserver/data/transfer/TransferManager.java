@@ -38,17 +38,6 @@ public final class TransferManager {
         return instance;
     }
 
-    public void recoverInterrupted() {
-        for (TransferRecord r : store.list()) {
-            if (TransferRecord.STATUS_RUNNING.equals(r.status) || TransferRecord.STATUS_QUEUED.equals(r.status)) {
-                r.status = TransferRecord.STATUS_PAUSED;
-                r.error = "Interrupted; ready to resume";
-                r.updatedAt = System.currentTimeMillis();
-                store.upsert(r);
-            }
-        }
-    }
-
     public TransferRecord enqueueDownload(String url, String name, File destDir) {
         TransferRecord r = new TransferRecord();
         r.id = StorageLayout.generateId();
@@ -114,55 +103,60 @@ public final class TransferManager {
         store.upsert(r);
     }
 
-    public void pause(String id) {
-        TransferRecord r = store.get(id);
-        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
-            r.status = TransferRecord.STATUS_PAUSED;
-            r.error = "Paused (client must resume upload session)";
-            update(r);
-            return;
-        }
-        pauseFlags.put(id, Boolean.TRUE);
-    }
+    public void pause(String id) { pauseFlags.put(id, Boolean.TRUE); }
     public void cancel(String id) {
+        cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id);
         TransferRecord r = store.get(id);
-        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
+        if (r != null && !TransferRecord.STATUS_RUNNING.equals(r.status) && !TransferRecord.STATUS_QUEUED.equals(r.status)) {
             r.status = TransferRecord.STATUS_CANCELED;
             r.error = "Canceled";
+            if (TransferRecord.TYPE_DOWNLOAD.equals(r.type) && r.localPath != null) deleteQuiet(new File(r.localPath));
+            if (TransferRecord.TYPE_UPLOAD.equals(r.type)) cleanupUpload(r);
             update(r);
             return;
         }
-        cancelFlags.put(id, Boolean.TRUE); pauseFlags.remove(id);
-        if (r != null && !TransferRecord.STATUS_RUNNING.equals(r.status)) {
-            // not actively running; clean up now
-            r.status = TransferRecord.STATUS_CANCELED;
-            r.error = "";
-            if (r.localPath != null) deleteQuiet(new File(r.localPath));
-            update(r);
-            return;
-        }
-        run(id);
+        run(id); // let running worker observe cancel
     }
-    public void resume(String id) {
-        TransferRecord r = store.get(id);
-        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
-            r.status = TransferRecord.STATUS_RUNNING;
-            r.error = "Resume by sending next chunk to the upload session";
-            update(r);
-            return;
-        }
-        pauseFlags.remove(id); cancelFlags.remove(id); run(id);
+    public void resume(String id) { pauseFlags.remove(id); cancelFlags.remove(id); run(id); }
+    public void retry(String id) { pauseFlags.remove(id); cancelFlags.remove(id); run(id); }
+
+    public TransferRecord enqueueUpload(File source, String projectId, String folderPath, String name, String mimeType, String expectedChecksum) {
+        TransferRecord r = new TransferRecord();
+        r.id = StorageLayout.generateId();
+        r.type = TransferRecord.TYPE_UPLOAD;
+        r.name = name == null || name.trim().isEmpty() ? source.getName() : name.trim();
+        r.localPath = source.getAbsolutePath();
+        r.projectId = projectId == null ? "" : projectId;
+        r.folderPath = folderPath == null ? "" : folderPath;
+        r.mimeType = mimeType == null ? "" : mimeType;
+        r.expectedChecksum = expectedChecksum == null ? "" : expectedChecksum.trim().toLowerCase();
+        r.totalBytes = source.length();
+        r.createdAt = System.currentTimeMillis();
+        r.updatedAt = r.createdAt;
+        r.status = TransferRecord.STATUS_QUEUED;
+        r.resumable = true;
+        store.upsert(r);
+        run(r.id);
+        return r;
     }
-    public void retry(String id) {
-        TransferRecord r = store.get(id);
-        if (r != null && TransferRecord.TYPE_UPLOAD.equals(r.type)) {
-            // Resumable uploads are driven by API chunk sessions; cannot auto-replay bytes here.
-            r.status = TransferRecord.STATUS_FAILED;
-            if (r.error == null || r.error.isEmpty()) r.error = "Upload must be resumed by client using the upload session";
-            update(r);
-            return;
+
+    public void recoverInterrupted() {
+        for (TransferRecord r : store.list()) {
+            if (TransferRecord.STATUS_RUNNING.equals(r.status) || TransferRecord.STATUS_QUEUED.equals(r.status)) {
+                r.status = TransferRecord.STATUS_PAUSED;
+                r.error = "Interrupted; ready to resume";
+                r.updatedAt = System.currentTimeMillis();
+                store.upsert(r);
+            }
         }
-        pauseFlags.remove(id); cancelFlags.remove(id); run(id);
+    }
+
+    public void resumeInterrupted() {
+        for (TransferRecord r : store.list()) {
+            if (TransferRecord.STATUS_PAUSED.equals(r.status) && "Interrupted; ready to resume".equals(r.error)) {
+                resume(r.id);
+            }
+        }
     }
 
     private void run(final String id) {
@@ -171,8 +165,99 @@ public final class TransferManager {
                 TransferRecord r = store.get(id);
                 if (r == null) return;
                 if (TransferRecord.TYPE_DOWNLOAD.equals(r.type)) download(r);
+                else if (TransferRecord.TYPE_UPLOAD.equals(r.type) && r.localPath != null && !r.localPath.isEmpty()) uploadProjectFile(r);
             }
         });
+    }
+
+    private void uploadProjectFile(TransferRecord r) {
+        try {
+            if (Boolean.TRUE.equals(cancelFlags.get(r.id))) {
+                r.status = TransferRecord.STATUS_CANCELED; r.error = "Canceled"; touch(r);
+                cancelFlags.remove(r.id); return;
+            }
+            File src = new File(r.localPath);
+            if (!src.exists() || !src.isFile()) throw new RuntimeException("Source file is missing");
+            r.totalBytes = src.length();
+            r.status = TransferRecord.STATUS_RUNNING; r.error = ""; touch(r);
+
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore us = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(app);
+            com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = null;
+            if (r.sessionId != null && !r.sessionId.isEmpty()) s = us.get(r.sessionId);
+            if (s == null) {
+                s = us.create(app, r.projectId, r.folderPath, r.name, r.mimeType, r.totalBytes, "", "", r.expectedChecksum, r.localPath);
+                r.sessionId = s.id;
+                r.resumable = true;
+                touch(r);
+            }
+            if (!"active".equals(s.status)) {
+                // recreate session if stale/completed marker mismatch
+                s = us.create(app, r.projectId, r.folderPath, r.name, r.mimeType, r.totalBytes, "", "", r.expectedChecksum, r.localPath);
+                r.sessionId = s.id; r.transferredBytes = 0; touch(r);
+            }
+            r.transferredBytes = s.receivedBytes;
+            touch(r);
+
+            byte[] buf = new byte[8192];
+            try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(src, "r")) {
+                while (s.receivedBytes < r.totalBytes) {
+                    if (Boolean.TRUE.equals(cancelFlags.get(r.id))) {
+                        us.remove(s.id);
+                        r.status = TransferRecord.STATUS_CANCELED; r.error = "Canceled"; touch(r);
+                        try { if (src.exists() && src.getAbsolutePath().contains("/file-management/upload-staging/")) src.delete(); } catch (Exception ignored) {}
+                        return;
+                    }
+                    if (Boolean.TRUE.equals(pauseFlags.get(r.id))) {
+                        r.status = TransferRecord.STATUS_PAUSED; r.error = "Paused"; touch(r);
+                        return;
+                    }
+                    raf.seek(s.receivedBytes);
+                    int n = raf.read(buf);
+                    if (n <= 0) break;
+                    s = us.append(s.id, s.receivedBytes, buf, n);
+                    r.transferredBytes = s.receivedBytes;
+                    touch(r);
+                }
+            }
+
+            if (r.totalBytes >= 0 && r.transferredBytes != r.totalBytes) {
+                r.status = TransferRecord.STATUS_PAUSED; r.error = "Upload incomplete"; touch(r); return;
+            }
+            // verify checksum if expected
+            File part = new File(s.tempPath);
+            if (r.expectedChecksum != null && !r.expectedChecksum.isEmpty()) {
+                String actual = sha256(part);
+                if (!r.expectedChecksum.equalsIgnoreCase(actual)) {
+                    us.mark(s.id, "failed");
+                    r.status = TransferRecord.STATUS_FAILED; r.error = "Checksum mismatch"; r.checksum = actual; touch(r); return;
+                }
+                r.checksum = actual;
+            } else {
+                r.checksum = sha256(part);
+            }
+            // commit
+            try (java.io.FileInputStream in = new java.io.FileInputStream(part)) {
+                com.yadaventerprise.phoneserver.data.storage.FileStore.upload(app, r.projectId, r.folderPath, r.name, r.mimeType, in, r.transferredBytes, "", "");
+            }
+            us.remove(s.id);
+            try { if (part.exists()) part.delete(); } catch (Exception ignored) {}
+            // clean staged source
+            try { if (src.exists() && src.getAbsolutePath().contains("/file-management/upload-staging/")) src.delete(); } catch (Exception ignored) {}
+            r.status = TransferRecord.STATUS_COMPLETED; r.error = ""; r.updatedAt = System.currentTimeMillis(); touch(r);
+        } catch (Exception e) {
+            // Keep partial session for resume when possible.
+            if (r.sessionId != null && !r.sessionId.isEmpty() && !Boolean.TRUE.equals(cancelFlags.get(r.id))) {
+                r.status = TransferRecord.STATUS_PAUSED;
+                r.error = (e.getMessage() == null ? "Upload interrupted" : e.getMessage()) + " (can resume)";
+            } else {
+                r.status = TransferRecord.STATUS_FAILED;
+                r.error = e.getMessage() == null ? "Upload failed" : e.getMessage();
+            }
+            touch(r);
+        } finally {
+            cancelFlags.remove(r.id);
+            pauseFlags.remove(r.id);
+        }
     }
 
     private void download(TransferRecord r) {
@@ -190,6 +275,8 @@ public final class TransferManager {
             File parent = outFile.getParentFile(); if (parent != null) StorageLayout.ensure(parent);
             long existing = outFile.exists() ? outFile.length() : 0;
             if (r.transferredBytes > existing) r.transferredBytes = existing;
+            // if existing partial data but unknown resumability, try range probe on resume
+
 
             URL url = new URL(r.remoteUrl);
             conn = (HttpURLConnection) url.openConnection();
@@ -276,6 +363,15 @@ public final class TransferManager {
     private void touch(TransferRecord r) {
         r.updatedAt = System.currentTimeMillis();
         store.upsert(r);
+    }
+
+    private void cleanupUpload(TransferRecord r) {
+        try {
+            if (r.sessionId != null && !r.sessionId.isEmpty()) UploadSessionStore.get(app).remove(r.sessionId);
+        } catch (Exception ignored) {}
+        try {
+            if (r.localPath != null && r.localPath.contains("/file-management/upload-staging/")) deleteQuiet(new File(r.localPath));
+        } catch (Exception ignored) {}
     }
 
     private static void deleteQuiet(File f) { try { if (f != null && f.exists()) f.delete(); } catch (Exception ignored) {} }

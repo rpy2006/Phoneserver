@@ -20,7 +20,7 @@ public class TransferListAdapter extends RecyclerView.Adapter<TransferListAdapte
     }
     @Override public void onBindViewHolder(@NonNull VH h, int position) {
         final TransferRecord r = items.get(position);
-        h.name.setText(r.name);
+        h.name.setText((r.type == null ? "" : r.type.toUpperCase() + " • ") + r.name);
         String progress = ServerStats.formatBytes(Math.max(0, r.transferredBytes));
         if (r.totalBytes > 0) progress += " / " + ServerStats.formatBytes(r.totalBytes);
         String status = r.status + (r.resumable ? " • resumable" : "");

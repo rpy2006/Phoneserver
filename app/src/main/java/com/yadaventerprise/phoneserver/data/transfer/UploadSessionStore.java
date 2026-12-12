@@ -132,6 +132,37 @@ public final class UploadSessionStore {
         }
     }
 
+    public Session appendFromStream(String id, long offset, java.io.InputStream in, long length) throws Exception {
+        synchronized (lock) {
+            List<Session> all = readAll();
+            Session found = null;
+            for (Session s : all) if (id != null && id.equals(s.id)) { found = s; break; }
+            if (found == null) throw new IllegalArgumentException("upload session not found");
+            if (!"active".equals(found.status)) throw new IllegalStateException("upload session is not active");
+            if (offset != found.receivedBytes) throw new IllegalArgumentException("offset mismatch: expected " + found.receivedBytes + " got " + offset);
+            if (found.totalBytes >= 0 && length >= 0 && found.receivedBytes + length > found.totalBytes) throw new IllegalArgumentException("chunk exceeds declared total size");
+            File part = new File(found.tempPath);
+            long written = 0;
+            try (RandomAccessFile raf = new RandomAccessFile(part, "rw")) {
+                raf.seek(offset);
+                byte[] buf = new byte[8192];
+                while (length < 0 || written < length) {
+                    int toRead = length < 0 ? buf.length : (int) Math.min(buf.length, length - written);
+                    int n = in.read(buf, 0, toRead);
+                    if (n == -1) break;
+                    raf.write(buf, 0, n);
+                    written += n;
+                    if (found.totalBytes >= 0 && found.receivedBytes + written > found.totalBytes) throw new IllegalArgumentException("chunk exceeds declared total size");
+                }
+            }
+            if (length >= 0 && written != length) throw new java.io.IOException("incomplete chunk body");
+            found.receivedBytes += written;
+            found.updatedAt = System.currentTimeMillis();
+            writeAll(all);
+            return found;
+        }
+    }
+
     public Session mark(String id, String status) {
         synchronized (lock) {
             List<Session> all = readAll();

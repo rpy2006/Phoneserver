@@ -48,4 +48,21 @@ public class UploadSessionStoreTest {
         s = store.append(s.id, 2, "llo".getBytes(), 3);
         assertEquals(5, s.receivedBytes);
     }
+
+    @Test
+    public void appendFromStreamVerifiesLengthAndOffset() throws Exception {
+        UploadSessionStore store = UploadSessionStore.get(context);
+        UploadSessionStore.Session s = store.create(context, "public", "", "b.bin", "application/octet-stream", 4, "", "", "", "docs/b.bin");
+        s = store.appendFromStream(s.id, 0, new java.io.ByteArrayInputStream("ab".getBytes()), 2);
+        assertEquals(2, s.receivedBytes);
+        try {
+            store.appendFromStream(s.id, 0, new java.io.ByteArrayInputStream("zz".getBytes()), 2);
+            fail("offset mismatch expected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("offset mismatch"));
+        }
+        s = store.appendFromStream(s.id, 2, new java.io.ByteArrayInputStream("cd".getBytes()), 2);
+        assertEquals(4, s.receivedBytes);
+        assertEquals("docs/b.bin", store.get(s.id).targetPath);
+    }
 }

@@ -961,16 +961,13 @@ public class SimpleHttpServer {
                 JSONObject conflict = s.toJson(); conflict.put("error","offset mismatch"); conflict.put("expectedOffset", s.receivedBytes);
                 writeResponse(out, 409, "application/json", conflict.toString().getBytes(StandardCharsets.UTF_8)); return;
             }
-            byte[] data;
             if (req.body != null && req.body.length > 0 && (req.contentLength <= 0 || req.body.length == req.contentLength)) {
-                data = req.body;
+                s = store.append(id, offset, req.body, req.body.length);
             } else if (req.bodyStream != null && req.contentLength > 0) {
-                if (req.contentLength > MAX_BUFFERED_API_BODY) { writeResponse(out, 413, "application/json", "{\"error\":\"chunk too large\"}".getBytes(StandardCharsets.UTF_8)); return; }
-                data = readExactly(req.bodyStream, (int) req.contentLength);
+                s = store.appendFromStream(id, offset, req.bodyStream, req.contentLength);
             } else {
                 writeResponse(out, 400, "application/json", "{\"error\":\"chunk body required\"}".getBytes(StandardCharsets.UTF_8)); return;
             }
-            s = store.append(id, offset, data, data.length);
             JSONObject resp = s.toJson(); resp.put("nextOffset", s.receivedBytes);
             writeResponse(out, 200, "application/json", resp.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
