@@ -861,8 +861,10 @@ public class SimpleHttpServer {
                 TrashStore.get(appContext).movePublicPathToTrash(appContext, path);
                 ok = true;
             }
-            writeResponse(out, ok ? 200 : 500, "application/json",
-                    (ok ? "{\"status\":\"ok\",\"recycled\":true}" : "{\"error\":\"delete failed\"}").getBytes(StandardCharsets.UTF_8));
+            String body2 = ok
+                    ? (permanent ? "{\"status\":\"ok\",\"recycled\":false}" : "{\"status\":\"ok\",\"recycled\":true}")
+                    : "{\"error\":\"delete failed\"}";
+            writeResponse(out, ok ? 200 : 500, "application/json", body2.getBytes(StandardCharsets.UTF_8));
         } catch (DataException e) {
             writeResponse(out, e.httpStatus(), "application/json", ("{\"error\":\"" + e.getMessage().replace("\"","'") + "\"}").getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
