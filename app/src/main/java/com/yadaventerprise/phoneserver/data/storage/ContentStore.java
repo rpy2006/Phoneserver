@@ -268,7 +268,12 @@ public class ContentStore {
     /** True if this app can read/write anywhere on the device's shared storage. */
     public static boolean hasFullStorageAccess(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return Environment.isExternalStorageManager();
+            try {
+                return Environment.isExternalStorageManager();
+            } catch (RuntimeException e) {
+                // Some ROMs/framework states throw instead of returning false.
+                return false;
+            }
         }
         return ContextCompat.checkSelfPermission(context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 == PackageManager.PERMISSION_GRANTED;

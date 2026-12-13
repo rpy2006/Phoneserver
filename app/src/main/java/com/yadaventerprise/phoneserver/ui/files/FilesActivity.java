@@ -207,6 +207,7 @@ public class FilesActivity extends AppCompatActivity {
         List<String> options = new ArrayList<>();
         options.add("View");
         if (editable) options.add("Edit as text");
+        options.add("Version history");
         options.add("Rename");
         options.add("Delete");
         new AlertDialog.Builder(this)
@@ -219,6 +220,9 @@ public class FilesActivity extends AppCompatActivity {
                         case "Edit as text":
                             editAsText(file);
                             break;
+                        case "Version history":
+                            openVersionHistory(file);
+                            break;
                         case "Rename":
                             showRenameDialog(file);
                             break;
@@ -228,6 +232,27 @@ public class FilesActivity extends AppCompatActivity {
                     }
                 })
                 .show();
+    }
+
+    private void openVersionHistory(File file) {
+        String rel = publicRelativePath(file);
+        if (rel == null || rel.isEmpty()) {
+            Toast.makeText(this, "Cannot locate this file in the shared folder", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        startActivity(new Intent(this, VersionHistoryActivity.class)
+                .putExtra(VersionHistoryActivity.EXTRA_PATH, rel)
+                .putExtra(VersionHistoryActivity.EXTRA_FILE_NAME, file.getName()));
+    }
+
+    private String publicRelativePath(File file) {
+        if (file == null) return null;
+        String root = ContentStore.getPublicFilesDir(this).getAbsolutePath();
+        String path = file.getAbsolutePath();
+        if (!path.startsWith(root + File.separator) && !path.equals(root)) return null;
+        String rel = path.substring(root.length());
+        while (rel.startsWith(File.separator)) rel = rel.substring(File.separator.length());
+        return rel.replace(File.separatorChar, '/');
     }
 
     private void editAsText(File file) {

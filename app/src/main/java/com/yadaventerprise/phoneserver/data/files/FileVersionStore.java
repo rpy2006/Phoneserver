@@ -22,6 +22,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class FileVersionStore {
+    /** Oldest versions beyond this count (per file) are pruned automatically. */
+    public static final int MAX_VERSIONS_PER_FILE = 20;
     private static volatile FileVersionStore instance;
     private final File metaFile;
     private final File versionsDir;
@@ -69,7 +71,9 @@ public final class FileVersionStore {
             v.storageName = v.id + "_" + PathGuard.sanitizeFileName(record.originalName);
             File dest = new File(versionsDir, v.storageName);
             copy(src, dest);
-            List<FileVersion> all = readAll(); all.add(v); writeAll(all);
+            List<FileVersion> all = readAll(); all.add(v);
+            prune(all, "project", record.projectId, record.id);
+            writeAll(all);
             return v;
         }
     }
@@ -104,8 +108,10 @@ public final class FileVersionStore {
     public List<FileVersion> listPublicVersions(String relativePath) {
         synchronized (lock) {
             List<FileVersion> out = new ArrayList<FileVersion>();
+            String key = normalizeKey(relativePath);
+            if (key.isEmpty()) return out;
             for (FileVersion v : readAll()) {
-                if ("public".equals(v.source) && eq(relativePath, v.fileId)) out.add(v);
+                if ("public".equals(v.source) && key.equals(normalizeKey(v.fileId))) out.add(v);
             }
             Collections.sort(out, new Comparator<FileVersion>() { @Override public int compare(FileVersion a, FileVersion b) { return Long.compare(b.createdAt, a.createdAt); }});
             return out;
@@ -114,14 +120,16 @@ public final class FileVersionStore {
 
     public FileVersion snapshotPublicFile(Context context, File src, String relativePath, String reason) throws DataException {
         if (src == null || !src.exists() || !src.isFile()) throw DataException.notFound("file");
+        String key = PathGuard.normalizeRelative(relativePath);
+        if (key == null || key.isEmpty()) throw new DataException("invalid path", 400);
         synchronized (lock) {
             FileVersion v = new FileVersion();
             v.id = StorageLayout.generateId();
             v.source = "public";
             v.projectId = "";
-            v.fileId = relativePath;
+            v.fileId = key;
             v.originalName = src.getName();
-            v.folderPath = relativePath.contains("/") ? relativePath.substring(0, relativePath.lastIndexOf('/')) : "";
+            v.folderPath = key.contains("/") ? key.substring(0, key.lastIndexOf('/')) : "";
             v.mimeType = guessMime(src.getName());
             v.sizeBytes = src.length();
             v.checksum = sha256(src);
@@ -130,7 +138,9 @@ public final class FileVersionStore {
             v.storageName = v.id + "_" + PathGuard.sanitizeFileName(src.getName());
             File dest = new File(versionsDir, v.storageName);
             copy(src, dest);
-            List<FileVersion> all = readAll(); all.add(v); writeAll(all);
+            List<FileVersion> all = readAll(); all.add(v);
+            prune(all, "public", "", key);
+            writeAll(all);
             return v;
         }
     }
@@ -188,6 +198,38 @@ public final class FileVersionStore {
         values.put("updated_at", System.currentTimeMillis());
         db.update("files", values, "id=?", new String[]{current.id});
         ProjectStore.logOperation(context, v.projectId, "file.version.restore", current.originalName);
+    }
+
+    /** Normalizes a public-file key so the same file always maps to one version list. */
+    public static String normalizeKey(String path) {
+        String normalized = PathGuard.normalizeRelative(path);
+        if (normalized != null) return normalized;
+        if (path == null) return "";
+        return path.trim().replace('\\', '/').replaceAll("^/+", "");
+    }
+
+    /**
+     * Keeps only the newest {@link #MAX_VERSIONS_PER_FILE} versions for one target.
+     * Old version content is removed from disk; if a content file cannot be
+     * deleted its metadata is kept so nothing is silently lost.
+     */
+    private void prune(List<FileVersion> all, String source, String projectId, String fileId) {
+        List<FileVersion> matching = new ArrayList<FileVersion>();
+        for (FileVersion v : all) {
+            if (eq(source, v.source) && eq(projectId, v.projectId) && eq(fileId, normalizeKey(v.fileId))) {
+                matching.add(v);
+            }
+        }
+        if (matching.size() <= MAX_VERSIONS_PER_FILE) return;
+        Collections.sort(matching, new Comparator<FileVersion>() {
+            @Override public int compare(FileVersion a, FileVersion b) { return Long.compare(b.createdAt, a.createdAt); }
+        });
+        for (int i = MAX_VERSIONS_PER_FILE; i < matching.size(); i++) {
+            FileVersion old = matching.get(i);
+            File content = new File(versionsDir, old.storageName);
+            if (content.exists() && !content.delete()) continue;
+            all.remove(old);
+        }
     }
 
     private List<FileVersion> readAll() {

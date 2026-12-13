@@ -18,6 +18,8 @@ import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.files.TrashStore;
 import com.yadaventerprise.phoneserver.data.files.TrashEntry;
+import com.yadaventerprise.phoneserver.data.files.FileVersion;
+import com.yadaventerprise.phoneserver.data.files.FileVersionStore;
 import com.yadaventerprise.phoneserver.model.ApiEndpointConfig;
 import com.yadaventerprise.phoneserver.model.KeyValue;
 import com.yadaventerprise.phoneserver.security.PathGuard;
@@ -65,6 +67,9 @@ import org.json.JSONObject;
  *   POST /api/delete            -> JSON body {"path":".."}  (file or folder, recursive)
  *   POST /api/rename            -> JSON body {"path":"..","newName":".."}
  *   POST /api/upload?path=..    -> multipart/form-data, field "file"
+ *   GET  /api/versions?path=..  -> JSON version history of a public file
+ *   GET  /api/versions/download?versionId=.., POST /api/versions/restore,
+ *        POST|DELETE /api/versions/delete
  *   GET  /api/<custom>          -> user-defined JSON endpoints (unprotected, unrelated to files)
  *
  * One thread per connection. Simple on purpose - this runs on a phone, not a
@@ -622,7 +627,8 @@ public class SimpleHttpServer {
 
         boolean fileApi = path.equals("/api/browse") || path.startsWith("/files/") || path.equals("/files")
                 || path.equals("/api/mkdir") || path.equals("/api/delete")
-                || path.equals("/api/rename") || path.equals("/api/upload");
+                || path.equals("/api/rename") || path.equals("/api/upload")
+                || path.equals("/api/versions") || path.startsWith("/api/versions/");
 
         // "Allow remote access" is the documented master switch for the file
         // management surface. It was previously saved but never checked.
@@ -664,6 +670,15 @@ public class SimpleHttpServer {
             handlePublicUploadAbort(out, req);
         } else if (path.equals("/api/upload") && req.method.equals("POST")) {
             handleUpload(out, req);
+        } else if (path.equals("/api/versions") && req.method.equals("GET")) {
+            handleVersionList(out, req);
+        } else if (path.equals("/api/versions/download") && req.method.equals("GET")) {
+            handleVersionDownload(out, req);
+        } else if (path.equals("/api/versions/restore") && req.method.equals("POST")) {
+            handleVersionRestore(out, req.body);
+        } else if (path.equals("/api/versions/delete")
+                && (req.method.equals("POST") || req.method.equals("DELETE"))) {
+            handleVersionDelete(out, req);
         } else if (path.equals("/files")) {
             serveFileListingHtml(out);
         } else if (path.startsWith("/files/")) {
@@ -870,6 +885,153 @@ public class SimpleHttpServer {
         } catch (Exception e) {
             writeResponse(out, 400, "application/json", "{\"error\":\"bad request\"}".getBytes(StandardCharsets.UTF_8));
         }
+    }
+
+    private void handleVersionList(OutputStream out, Request req) throws IOException {
+        String path = req.query.get("path");
+        String normalized = FileVersionStore.normalizeKey(path);
+        if (normalized.isEmpty() || PathGuard.normalizeRelative(path) == null) {
+            writeResponse(out, 400, "application/json",
+                    "{\"error\":\"a valid path is required\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        try {
+            JSONArray versions = new JSONArray();
+            for (FileVersion v : FileVersionStore.get(appContext).listPublicVersions(normalized)) {
+                JSONObject o = new JSONObject();
+                o.put("id", v.id);
+                o.put("name", v.originalName);
+                o.put("path", v.fileId);
+                o.put("sizeBytes", v.sizeBytes);
+                o.put("mimeType", v.mimeType);
+                o.put("checksum", v.checksum);
+                o.put("createdAt", v.createdAt);
+                o.put("reason", v.reason);
+                o.put("downloadPath", "/api/versions/download?versionId=" + v.id);
+                versions.put(o);
+            }
+            JSONObject body = new JSONObject();
+            body.put("path", normalized);
+            body.put("versions", versions);
+            writeResponse(out, 200, "application/json", body.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            writeResponse(out, 500, "application/json",
+                    "{\"error\":\"could not read versions\"}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handleVersionDownload(OutputStream out, Request req) throws IOException {
+        String versionId = req.query.get("versionId");
+        if (versionId == null || versionId.trim().isEmpty()) {
+            writeResponse(out, 400, "application/json",
+                    "{\"error\":\"versionId is required\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        try {
+            FileVersionStore store = FileVersionStore.get(appContext);
+            FileVersion version = store.get(versionId);
+            if (!"public".equals(version.source)) {
+                writeResponse(out, 400, "application/json",
+                        "{\"error\":\"only public file versions are served here\"}"
+                                .getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            File content = store.contentFile(versionId);
+            String mime = version.mimeType == null || version.mimeType.isEmpty()
+                    ? guessMime(version.originalName) : version.mimeType;
+            serveFileWithRange(out, req, content, mime, version.originalName, false);
+        } catch (DataException e) {
+            writeResponse(out, e.httpStatus(), "application/json",
+                    ("{\"error\":\"" + escapeJson(e.getMessage()) + "\"}").getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            writeResponse(out, 500, "application/json",
+                    "{\"error\":\"could not read version\"}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handleVersionRestore(OutputStream out, byte[] body) throws IOException {
+        String versionId = null;
+        try {
+            if (body != null && body.length > 0) {
+                versionId = new JSONObject(new String(body, StandardCharsets.UTF_8))
+                        .optString("versionId", "");
+            }
+        } catch (Exception ignored) {
+        }
+        if (versionId == null || versionId.trim().isEmpty()) {
+            writeResponse(out, 400, "application/json",
+                    "{\"error\":\"versionId is required\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        try {
+            FileVersionStore store = FileVersionStore.get(appContext);
+            FileVersion version = store.get(versionId);
+            if (!"public".equals(version.source)) {
+                writeResponse(out, 400, "application/json",
+                        "{\"error\":\"only public file versions can be restored here\"}"
+                                .getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            store.restorePublicVersion(appContext, versionId);
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("restored", true);
+            result.put("path", version.fileId);
+            result.put("versionId", versionId);
+            writeResponse(out, 200, "application/json", result.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (DataException e) {
+            writeResponse(out, e.httpStatus(), "application/json",
+                    ("{\"error\":\"" + escapeJson(e.getMessage()) + "\"}").getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            writeResponse(out, 500, "application/json",
+                    "{\"error\":\"could not restore version\"}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private void handleVersionDelete(OutputStream out, Request req) throws IOException {
+        String versionId = req.query.get("versionId");
+        if (versionId == null || versionId.trim().isEmpty()) {
+            try {
+                if (req.body != null && req.body.length > 0) {
+                    versionId = new JSONObject(new String(req.body, StandardCharsets.UTF_8))
+                            .optString("versionId", "");
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (versionId == null || versionId.trim().isEmpty()) {
+            writeResponse(out, 400, "application/json",
+                    "{\"error\":\"versionId is required\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        try {
+            FileVersionStore store = FileVersionStore.get(appContext);
+            FileVersion version = store.get(versionId);
+            if (!"public".equals(version.source)) {
+                writeResponse(out, 400, "application/json",
+                        "{\"error\":\"only public file versions can be deleted here\"}"
+                                .getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            store.deleteVersion(versionId);
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            result.put("deleted", true);
+            result.put("versionId", versionId);
+            writeResponse(out, 200, "application/json", result.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (DataException e) {
+            writeResponse(out, e.httpStatus(), "application/json",
+                    ("{\"error\":\"" + escapeJson(e.getMessage()) + "\"}").getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            writeResponse(out, 500, "application/json",
+                    "{\"error\":\"could not delete version\"}".getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String escapeJson(String value) {
+        if (value == null) return "";
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\r", " ").replace("\n", " ");
     }
 
     private boolean deleteRecursive(File file) {

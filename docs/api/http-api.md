@@ -55,7 +55,16 @@ Custom `/api/<name>` endpoints are not public; they require the file-API authent
 | `POST` | `/api/delete` | Delete a file/folder recursively |
 | `POST` | `/api/rename` | Rename a file/folder |
 | `POST` | `/api/upload?path=` | Multipart upload, field `file` |
+| `GET` | `/api/versions?path=` | List stored versions of a public file |
+| `GET` | `/api/versions/download?versionId=` | Download one stored version (supports `Range`) |
+| `POST` | `/api/versions/restore` | Restore a public version (`{"versionId":"..."}`); current content is snapshotted first |
+| `POST`/`DELETE` | `/api/versions/delete` | Permanently delete one stored version |
 | `GET` | `/api/stats` | Live server statistics |
+
+Version responses expose `id`, `name`, `path`, `sizeBytes`, `mimeType`, `checksum`,
+`createdAt`, `reason` and a `downloadPath`. Only public-file versions are served
+here; project-file versions use the `/api/v1/projects/...` endpoints. Reads need
+file-read permission, restore/delete need file-write permission.
 
 ## Secure pairing
 

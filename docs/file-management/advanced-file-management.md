@@ -30,19 +30,28 @@ Storage:
 - Project Files menu includes **Preview / open** and **View as text** for text-like files.
 - Unsupported types fall back to Android open/share chooser.
 
-### File versioning (partial, real)
-- Project file overwrite snapshots the previous content/version before replacement.
+### File versioning (implemented - Step 2)
+- Project file overwrite snapshots the previous content/version before replacement; public file overwrites do the same from the Files UI and `/api/upload` (WebDAV PUT keeps the replaced file in the recycle bin instead).
 - Version metadata/content stored in JSON + app-private files:
   - `files/file-management/file-versions.json`
   - `files/file-management/versions/`
-- Project Files includes **Version history** screen with preview, restore, delete.
-- Restore saves current content as a version before restoring selected version.
+- Project Files includes **Version history** with preview, restore, delete and **Compare with current**.
+- Public Files exposes **Version history** from the file menu, including preview, restore, delete and a text line diff against the current file.
+- Restore saves the current content as a version (`before-restore`) before writing the selected version, for both project and public files.
+- Version keys are normalized relative paths, so `/docs/a.txt`, `docs/a.txt` and `docs\a.txt` address the same history.
+- Retention is bounded: only the newest `FileVersionStore.MAX_VERSIONS_PER_FILE` (20) versions per file are kept; older content is pruned automatically. If a content file cannot be deleted its metadata is retained rather than lost.
 
 API (project files):
 - `GET /api/v1/projects/{projectId}/files/{fileId}/versions`
 - `GET /api/v1/projects/{projectId}/files/{fileId}/versions/{versionId}/download`
 - `POST /api/v1/projects/{projectId}/files/{fileId}/versions/{versionId}/restore`
 - `DELETE /api/v1/projects/{projectId}/files/{fileId}/versions/{versionId}`
+
+API (public files, file-API authentication):
+- `GET /api/versions?path=<relative path>`
+- `GET /api/versions/download?versionId=<id>`
+- `POST /api/versions/restore` with `{"versionId":"..."}`
+- `POST`/`DELETE` `/api/versions/delete` with `{"versionId":"..."}` or `?versionId=...`
 
 ### Duplicate finder (implemented - Step 1)
 - Scans project files and public files.
@@ -65,14 +74,13 @@ API (project files):
 - WebDAV PUT supports resumable chunked uploads via `X-Upload-Offset`/`Content-Range` (offset verified; final chunk commits to target).
 
 ## Not implemented yet
-- Full Step 2: public version-history UI/API, richer version metadata/diff UX.
 - Step 4: storage analyzer UI, indexing/search by metadata/content.
 - Step 5: external storage (SD/USB OTG) browser/access, full streaming validation.
 - Step 6: smart sync (two-way/one-way, conflicts, logs, pause/resume/cancel, WebDAV/SFTP providers).
 
 ## Validation
 - `:app:compileDebugJavaWithJavac` and `:app:assembleDebug` pass.
-- `:app:testDebugUnitTest` passes (393 tests, 0 failures, 190 skipped on this host).
+- `:app:testDebugUnitTest` passes (409 tests, 0 failures, 190 skipped on this host).
 - `:app:lintDebug` reports no errors in the Step 1 files; 20 pre-existing lint errors remain in unrelated notification/text-viewer/layout files.
 - Pure-JVM tests added for preview rendering and type routing:
   - `DocumentTextExtractorTest` (DOCX/XLSX/PPTX/ODT/EPUB extraction, entity decoding, malformed archives)
@@ -82,4 +90,8 @@ API (project files):
 - Robolectric coverage added for recursive project-folder recycle/restore:
   - `TrashStoreTest.projectFolderMovesEveryFileAndSubfolderToTrash`
   - `TrashStoreTest.projectFolderTrashRejectsMissingFolderAndHandlesEmptyFolder`
-- Host limitation: this build host is aarch64 Linux, where Robolectric's SQLite native runtime is unavailable, so SQLite-backed Robolectric tests (including the two above) are skipped locally by `DataTestSupport.assumeRobolectricRuntimeSupported()`. They compile and run on x86_64 Linux/macOS CI.
+- Versioning coverage:
+  - `LineDiffTest` (add/remove detection, prefix/suffix reuse, CRLF, truncation, large-input fallback)
+  - `PublicFileVersionStoreTest` (path-key normalization, retention pruning, restore-snapshots-current, delete)
+  - these do not use SQLite, so they run on this host as well.
+- Host limitation: this build host is aarch64 Linux, where Robolectric's SQLite native runtime is unavailable, so SQLite-backed Robolectric tests (including the project version and recycle tests) are skipped locally by `DataTestSupport.assumeRobolectricRuntimeSupported()`. They compile and run on x86_64 Linux/macOS CI.
