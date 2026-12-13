@@ -89,7 +89,12 @@ public final class TrashStore {
             File dest = new File(trashDir, e.trashFileName);
             StorageLayout.ensure(trashDir);
             if (!target.renameTo(dest)) {
-                if (target.isDirectory()) copyDir(target, dest); else copyFile(target, dest);
+                try {
+                    if (target.isDirectory()) copyDir(target, dest); else copyFile(target, dest);
+                } catch (DataException failure) {
+                    deleteRecursive(dest);
+                    throw failure;
+                }
                 if (!deleteRecursive(target)) {
                     deleteRecursive(dest);
                     throw new DataException("could not move item to recycle bin", 500);
@@ -151,18 +156,25 @@ public final class TrashStore {
             }
 
             // Validate content first so a missing file cannot leave the folder half-moved.
+            List<File> sources = new ArrayList<>();
             for (Records.FileRecord record : files) {
                 File content = FileStore.contentFile(context, record);
                 if (!content.isFile()) throw new DataException("stored file content is missing on disk", 410);
+                sources.add(content);
             }
 
             List<TrashEntry> all = readAll();
             List<TrashEntry> created = new ArrayList<>();
             FolderMoveResult result = new FolderMoveResult();
-            for (Records.FileRecord record : files) {
-                created.add(trashProjectContent(context, record));
-                result.filesMoved++;
-                result.bytesMoved += record.sizeBytes;
+            try {
+                for (Records.FileRecord record : files) {
+                    created.add(trashProjectContent(context, record));
+                    result.filesMoved++;
+                    result.bytesMoved += record.sizeBytes;
+                }
+            } catch (DataException | RuntimeException failure) {
+                rollbackMoved(created, sources);
+                throw failure;
             }
 
             db.beginTransaction();
@@ -191,6 +203,26 @@ public final class TrashStore {
     private static boolean underFolder(String candidate, String folder) {
         String path = candidate == null ? "" : candidate;
         return path.equals(folder) || path.startsWith(folder + "/");
+    }
+
+    /**
+     * Best-effort rollback when a recursive folder move fails partway through:
+     * already-moved content is put back so the folder is not left with missing files.
+     */
+    private void rollbackMoved(List<TrashEntry> created, List<File> sources) {
+        for (int i = created.size() - 1; i >= 0; i--) {
+            File dest = new File(trashDir, created.get(i).trashFileName);
+            File src = sources.get(i);
+            try {
+                StorageLayout.ensure(src.getParentFile());
+                if (!dest.renameTo(src)) {
+                    copyFile(dest, src);
+                    if (!dest.delete()) Log.w("TrashStore", "could not remove rolled-back trash copy");
+                }
+            } catch (Exception e) {
+                Log.w("TrashStore", "could not roll back recycled project file", e);
+            }
+        }
     }
 
     /** Moves the bytes for a project file into the trash directory and builds its entry. Caller holds {@link #lock}. */

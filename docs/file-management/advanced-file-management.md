@@ -8,6 +8,7 @@ This document tracks the **actual implemented state** in this repository. Featur
 - Public files and folders (`FilesActivity`, `/api/delete`, WebDAV delete) are moved to a JSON-backed recycle bin by default.
 - Project files (`ProjectFilesActivity`, `DELETE /api/v1/projects/{id}/files/{fileId}`) are moved to recycle bin by default.
 - Project folders (`ProjectFilesActivity`, `DELETE /api/v1/projects/{id}/folders?path=…`) are recycled recursively by default: every file in the folder and its subfolders moves to the bin, then the folder records are removed. `permanent=1` keeps an explicit recursive hard-delete path. Deleting a whole project remains an explicit, confirmed hard delete.
+- A recursive folder move validates every content file first and rolls back already-moved files if a later move fails, so a folder cannot be left half-recycled by an I/O error.
 - Recycle Bin UI supports restore, delete permanently, and empty bin with confirmation.
 - Restored project files recreate their original folder records (`FileStore.ensureFolder`), including nested subfolders.
 - Restore conflict handling:
@@ -56,7 +57,7 @@ API (project files):
 - Existing Data API download path already supports range serving.
 
 ### Background transfers / resumable uploads (implemented - Step 3)
-- Transfer manager store/UI (`files/file-management/transfers.json`) supports background downloads/uploads with pause/resume/cancel/retry, persisted progress/status/error/checksum, and Transfers UI.
+- Transfer manager store/UI (`files/file-management/transfers.json`) supports background downloads/uploads with pause/resume/cancel/retry, persisted progress/status/error/checksum, and Transfers UI. Project Files exposes the **Transfers** screen directly in its action row.
 - Downloads use HTTP `Range` when supported (`206`) and keep partial data for resume; interrupted running/queued transfers are marked paused on service start and auto-resumed.
 - Project file uploads from Project Files UI are staged locally and executed as background resumable upload transfers (chunked into JSON-backed upload sessions, verified offsets, SHA-256 computed/verified before commit). Completed staged files are cleaned up.
 - Resumable project upload sessions (`/api/v1/projects/{projectId}/uploads`) support create/status/chunk/complete/cancel with verified offsets and optional SHA-256 verification before commit through normal file storage.
@@ -71,7 +72,8 @@ API (project files):
 
 ## Validation
 - `:app:compileDebugJavaWithJavac` and `:app:assembleDebug` pass.
-- `:app:testDebugUnitTest` passes (393 tests, 190 skipped on this host).
+- `:app:testDebugUnitTest` passes (393 tests, 0 failures, 190 skipped on this host).
+- `:app:lintDebug` reports no errors in the Step 1 files; 20 pre-existing lint errors remain in unrelated notification/text-viewer/layout files.
 - Pure-JVM tests added for preview rendering and type routing:
   - `DocumentTextExtractorTest` (DOCX/XLSX/PPTX/ODT/EPUB extraction, entity decoding, malformed archives)
   - `MarkdownRendererTest` (formatting, HTML escaping, safe links)
