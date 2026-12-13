@@ -5,7 +5,7 @@ import java.util.Locale;
 /** Central place that decides which built-in viewer (if any) handles a given file. */
 public class FileTypeUtils {
 
-    public enum Kind { IMAGE, VIDEO, AUDIO, TEXT, PDF, OTHER }
+    public enum Kind { IMAGE, VIDEO, AUDIO, TEXT, MARKDOWN, CSV, DOCUMENT, PDF, OTHER }
 
     public static Kind classify(String filename) {
         String ext = extension(filename);
@@ -16,7 +16,14 @@ public class FileTypeUtils {
                 return Kind.VIDEO;
             case "mp3": case "wav": case "m4a": case "aac": case "ogg": case "flac":
                 return Kind.AUDIO;
-            case "txt": case "md": case "json": case "csv": case "log": case "xml":
+            case "md": case "markdown":
+                return Kind.MARKDOWN;
+            case "csv": case "tsv":
+                return Kind.CSV;
+            case "docx": case "xlsx": case "pptx":
+            case "odt": case "ods": case "odp": case "epub":
+                return Kind.DOCUMENT;
+            case "txt": case "json": case "log": case "xml":
             case "html": case "htm": case "css": case "js": case "java": case "gradle":
                 return Kind.TEXT;
             case "pdf":
@@ -26,10 +33,18 @@ public class FileTypeUtils {
         }
     }
 
+    /** True when the built-in text viewer can open the file (read-only or editable). */
+    public static boolean isTextEditable(String filename) {
+        Kind kind = classify(filename);
+        return kind == Kind.TEXT || kind == Kind.MARKDOWN || kind == Kind.CSV;
+    }
+
     public static String extension(String filename) {
-        int dot = filename.lastIndexOf('.');
-        if (dot < 0 || dot == filename.length() - 1) return "";
-        return filename.substring(dot + 1).toLowerCase(Locale.US);
+        if (filename == null) return "";
+        String name = filename.substring(Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\')) + 1);
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) return "";
+        return name.substring(dot + 1).toLowerCase(Locale.US);
     }
 
     public static String guessMime(String filename) {

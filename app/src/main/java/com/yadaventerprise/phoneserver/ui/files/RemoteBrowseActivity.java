@@ -297,6 +297,13 @@ public class RemoteBrowseActivity extends AppCompatActivity {
                         .putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath())
                         .putExtra(TextFileViewerActivity.EXTRA_EDITABLE, false));
                 break;
+            case MARKDOWN:
+            case CSV:
+            case DOCUMENT:
+                startActivity(new Intent(this, DocumentViewerActivity.class)
+                        .putExtra(DocumentViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                        .putExtra(DocumentViewerActivity.EXTRA_NAME, file.getName()));
+                break;
             case PDF:
                 startActivity(new Intent(this, PdfViewerActivity.class)
                         .putExtra(PdfViewerActivity.EXTRA_PATH, file.getAbsolutePath()));

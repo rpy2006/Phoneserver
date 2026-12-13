@@ -5,6 +5,7 @@ import android.util.Base64;
 import android.util.Log;
 import com.yadaventerprise.phoneserver.data.database.DatabaseManager;
 import com.yadaventerprise.phoneserver.data.database.Records;
+import com.yadaventerprise.phoneserver.data.files.TrashStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSessionStore;
@@ -1113,8 +1114,26 @@ public final class DataApi {
         }
         if (method.equals("DELETE")) {
             requireWrite(auth, TokenPolicy.FILES_WRITE);
-            FileStore.deleteFolder(context, projectId, req.query.get("path"));
-            sendJson(context, req, out, 200, ok());
+            String path = req.query.get("path");
+            boolean permanent = "1".equals(req.query.get("permanent"))
+                    || "true".equalsIgnoreCase(req.query.get("permanent"));
+            JSONObject result = new JSONObject();
+            result.put("ok", true);
+            if (permanent) {
+                FileStore.DeletedFolder deleted = FileStore.deleteFolderRecursive(context, projectId, path);
+                result.put("permanent", true);
+                result.put("filesDeleted", deleted.filesDeleted);
+                result.put("foldersDeleted", deleted.foldersDeleted);
+                result.put("bytesDeleted", deleted.bytesDeleted);
+            } else {
+                TrashStore.FolderMoveResult moved =
+                        TrashStore.get(context).moveProjectFolderToTrash(context, projectId, path);
+                result.put("permanent", false);
+                result.put("filesMoved", moved.filesMoved);
+                result.put("foldersDeleted", moved.foldersDeleted);
+                result.put("bytesMoved", moved.bytesMoved);
+            }
+            sendJson(context, req, out, 200, result);
             return;
         }
         throw new DataException("method not allowed", 405);

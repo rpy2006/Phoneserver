@@ -33,6 +33,8 @@ import com.yadaventerprise.phoneserver.data.files.TrashStore;
 
 public class FilesActivity extends AppCompatActivity {
 
+    public static final String EXTRA_PATH = "path";
+
     private RecyclerView recyclerView;
     private TextView emptyText, pathText;
     private FilesAdapter adapter;
@@ -80,6 +82,14 @@ public class FilesActivity extends AppCompatActivity {
         if (dup != null) dup.setOnClickListener(v -> startActivity(new Intent(this, DuplicateFilesActivity.class)));
         View tr = findViewById(R.id.transfers_button);
         if (tr != null) tr.setOnClickListener(v -> startActivity(new Intent(this, TransferManagerActivity.class)));
+
+        String requested = getIntent().getStringExtra(EXTRA_PATH);
+        if (requested != null) {
+            String cleaned = requested.replace('\\', '/').replaceAll("^/+", "").replaceAll("/+$", "");
+            if (cleaned.isEmpty() || ContentStore.resolveSafePath(this, cleaned) != null) {
+                currentPath = cleaned;
+            }
+        }
 
         refreshList();
     }
@@ -193,13 +203,21 @@ public class FilesActivity extends AppCompatActivity {
     }
 
     private void showFileMenu(File file) {
-        String[] options = {"View", "Rename", "Delete"};
+        boolean editable = FileTypeUtils.isTextEditable(file.getName());
+        List<String> options = new ArrayList<>();
+        options.add("View");
+        if (editable) options.add("Edit as text");
+        options.add("Rename");
+        options.add("Delete");
         new AlertDialog.Builder(this)
                 .setTitle(file.getName())
-                .setItems(options, (dialog, which) -> {
-                    switch (options[which]) {
+                .setItems(options.toArray(new String[0]), (dialog, which) -> {
+                    switch (options.get(which)) {
                         case "View":
                             openFile(file);
+                            break;
+                        case "Edit as text":
+                            editAsText(file);
                             break;
                         case "Rename":
                             showRenameDialog(file);
@@ -210,6 +228,12 @@ public class FilesActivity extends AppCompatActivity {
                     }
                 })
                 .show();
+    }
+
+    private void editAsText(File file) {
+        startActivity(new Intent(this, TextFileViewerActivity.class)
+                .putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                .putExtra(TextFileViewerActivity.EXTRA_EDITABLE, true));
     }
 
     /** Opens a file in the right built-in viewer based on its type; falls back to a system chooser otherwise. */
@@ -232,6 +256,13 @@ public class FilesActivity extends AppCompatActivity {
                 startActivity(new Intent(this, TextFileViewerActivity.class)
                         .putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath())
                         .putExtra(TextFileViewerActivity.EXTRA_EDITABLE, true));
+                break;
+            case MARKDOWN:
+            case CSV:
+            case DOCUMENT:
+                startActivity(new Intent(this, DocumentViewerActivity.class)
+                        .putExtra(DocumentViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                        .putExtra(DocumentViewerActivity.EXTRA_NAME, file.getName()));
                 break;
             case PDF:
                 startActivity(new Intent(this, PdfViewerActivity.class)

@@ -84,6 +84,13 @@ public class VersionHistoryActivity extends AppCompatActivity implements Version
                 case VIDEO: startActivity(new Intent(this, VideoPlayerActivity.class).putExtra(VideoPlayerActivity.EXTRA_PATH, file.getAbsolutePath())); return;
                 case AUDIO: startActivity(new Intent(this, MusicPlayerActivity.class).putExtra(MusicPlayerActivity.EXTRA_PATH, file.getAbsolutePath())); return;
                 case TEXT: startActivity(new Intent(this, TextFileViewerActivity.class).putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath())); return;
+                case MARKDOWN:
+                case CSV:
+                case DOCUMENT:
+                    startActivity(new Intent(this, DocumentViewerActivity.class)
+                            .putExtra(DocumentViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                            .putExtra(DocumentViewerActivity.EXTRA_NAME, name));
+                    return;
                 case PDF: startActivity(new Intent(this, PdfViewerActivity.class).putExtra(PdfViewerActivity.EXTRA_PATH, file.getAbsolutePath())); return;
                 default:
                     android.net.Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);

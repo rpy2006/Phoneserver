@@ -393,15 +393,24 @@ File object:
 | `POST` / `PUT /projects/{id}/files` | see 2.7.1 | `201` file object |
 | `GET /projects/{id}/files/{fileId}` | — | `200` file object |
 | `PATCH` / `PUT /projects/{id}/files/{fileId}` | `{"name":"new.jpg","folder":"archive"}` | `200` file object |
-| `DELETE /projects/{id}/files/{fileId}` | — | `200 {"status":"ok"}` |
+| `DELETE /projects/{id}/files/{fileId}` | optional `?permanent=1` | `200 {"status":"ok"}` |
 | `GET /projects/{id}/files/{fileId}/download` | optional `?inline=1` | file bytes |
 | `GET /projects/{id}/folders` | — | `200 {"folders":[{"id":…,"path":…,"createdAt":…}]}` |
 | `POST /projects/{id}/folders` | `{"path":"albums/2026"}` | `201 {"status":"ok"}` |
-| `DELETE /projects/{id}/folders` | `?path=albums/2026` | `200 {"status":"ok"}` |
+| `DELETE /projects/{id}/folders` | `?path=albums/2026` (`&permanent=1` to skip the bin) | `200` summary |
 
 Without `?folder=`, `GET …/files` lists all files in the project (across
-folders). Folders must be empty (no files and no subfolders) to delete (`409`
-otherwise).
+folders).
+
+Deleting a project folder is recursive and recycle-safe by default: every file
+in the folder and its subfolders is moved to the recycle bin and the folder
+records are removed. The response reports `permanent`, `filesMoved`,
+`foldersDeleted` and `bytesMoved`. Passing `permanent=1` performs an explicit
+hard delete instead and reports `filesDeleted`/`bytesDeleted`. Deleting a whole
+project remains a separate, explicitly confirmed hard delete.
+
+File delete follows the same rule: it recycles by default and only deletes
+permanently when `permanent=1` is supplied.
 
 #### 2.7.1 Upload
 

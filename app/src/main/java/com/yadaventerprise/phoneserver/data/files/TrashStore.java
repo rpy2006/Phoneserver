@@ -104,39 +104,123 @@ public final class TrashStore {
 
     public TrashEntry moveProjectFileToTrash(Context context, String projectId, String fileId) throws DataException {
         Records.FileRecord record = FileStore.require(context, projectId, fileId);
-        File src = FileStore.contentFile(context, record);
         synchronized (lock) {
             List<TrashEntry> all = readAll();
-            TrashEntry e = new TrashEntry();
-            e.id = StorageLayout.generateId();
-            e.source = TrashEntry.SOURCE_PROJECT;
-            e.projectId = projectId;
-            e.fileId = record.id;
-            e.originalFolder = record.folderPath == null ? "" : record.folderPath;
-            e.originalName = record.originalName;
-            e.originalPath = (e.originalFolder.isEmpty() ? "" : (e.originalFolder + "/")) + e.originalName;
-            e.sizeBytes = record.sizeBytes;
-            e.mimeType = record.mimeType;
-            e.checksum = record.checksum == null ? "" : record.checksum;
-            e.deletedAt = System.currentTimeMillis();
-            e.trashFileName = e.id + "_" + PathGuard.sanitizeFileName(record.originalName);
-            e.description = record.description == null ? "" : record.description;
-            e.tags = record.tags == null ? "" : record.tags;
-            File dest = new File(trashDir, e.trashFileName);
-            StorageLayout.ensure(trashDir);
-            if (!src.renameTo(dest)) {
-                copyFile(src, dest);
-                if (!src.delete()) {
-                    if (dest.exists()) dest.delete();
-                    throw new DataException("could not move project file to recycle bin", 500);
-                }
-            }
+            TrashEntry e = trashProjectContent(context, record);
             SystemDatabase.get(context).getWritableDatabase().delete("files", "id=?", new String[]{record.id});
             ProjectStore.logOperation(context, projectId, "file.trash", record.originalName);
             all.add(e);
             writeAll(all);
             return e;
         }
+    }
+
+    /** Summary of a recursive project-folder move into the recycle bin. */
+    public static class FolderMoveResult {
+        public int filesMoved;
+        public int foldersDeleted;
+        public long bytesMoved;
+    }
+
+    /**
+     * Moves every file inside a project folder (and its subfolders) into the recycle bin
+     * and removes the folder records. This is the recycle-safe path used by the API and
+     * the Project Files UI; nothing is hard-deleted unless a permanent delete is asked for.
+     */
+    public FolderMoveResult moveProjectFolderToTrash(Context context, String projectId, String folderPath)
+            throws DataException {
+        ProjectStore.require(context, projectId);
+        String folder = PathGuard.normalizeRelative(folderPath);
+        if (folder == null || folder.isEmpty()) throw new DataException("invalid folder path", 400);
+
+        synchronized (lock) {
+            SQLiteDatabase db = SystemDatabase.get(context).getWritableDatabase();
+            List<String> folderPaths = new ArrayList<>();
+            try (android.database.Cursor c = db.rawQuery("SELECT path FROM folders WHERE project_id=?",
+                    new String[]{projectId})) {
+                while (c.moveToNext()) {
+                    String path = c.getString(0);
+                    if (underFolder(path, folder)) folderPaths.add(path);
+                }
+            }
+            if (folderPaths.isEmpty()) throw DataException.notFound("folder");
+
+            List<Records.FileRecord> files = new ArrayList<>();
+            for (Records.FileRecord record : FileStore.listAll(context, projectId)) {
+                if (underFolder(record.folderPath, folder)) files.add(record);
+            }
+
+            // Validate content first so a missing file cannot leave the folder half-moved.
+            for (Records.FileRecord record : files) {
+                File content = FileStore.contentFile(context, record);
+                if (!content.isFile()) throw new DataException("stored file content is missing on disk", 410);
+            }
+
+            List<TrashEntry> all = readAll();
+            List<TrashEntry> created = new ArrayList<>();
+            FolderMoveResult result = new FolderMoveResult();
+            for (Records.FileRecord record : files) {
+                created.add(trashProjectContent(context, record));
+                result.filesMoved++;
+                result.bytesMoved += record.sizeBytes;
+            }
+
+            db.beginTransaction();
+            try {
+                for (Records.FileRecord record : files) {
+                    db.delete("files", "id=?", new String[]{record.id});
+                }
+                for (String path : folderPaths) {
+                    db.delete("folders", "project_id=? AND path=?", new String[]{projectId, path});
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+
+            all.addAll(created);
+            writeAll(all);
+            result.foldersDeleted = folderPaths.size();
+            ProjectStore.touch(context, projectId);
+            ProjectStore.logOperation(context, projectId, "folder.trash",
+                    folder + " (" + result.filesMoved + " files)");
+            return result;
+        }
+    }
+
+    private static boolean underFolder(String candidate, String folder) {
+        String path = candidate == null ? "" : candidate;
+        return path.equals(folder) || path.startsWith(folder + "/");
+    }
+
+    /** Moves the bytes for a project file into the trash directory and builds its entry. Caller holds {@link #lock}. */
+    private TrashEntry trashProjectContent(Context context, Records.FileRecord record) throws DataException {
+        File src = FileStore.contentFile(context, record);
+        TrashEntry e = new TrashEntry();
+        e.id = StorageLayout.generateId();
+        e.source = TrashEntry.SOURCE_PROJECT;
+        e.projectId = record.projectId;
+        e.fileId = record.id;
+        e.originalFolder = record.folderPath == null ? "" : record.folderPath;
+        e.originalName = record.originalName;
+        e.originalPath = (e.originalFolder.isEmpty() ? "" : (e.originalFolder + "/")) + e.originalName;
+        e.sizeBytes = record.sizeBytes;
+        e.mimeType = record.mimeType;
+        e.checksum = record.checksum == null ? "" : record.checksum;
+        e.deletedAt = System.currentTimeMillis();
+        e.trashFileName = e.id + "_" + PathGuard.sanitizeFileName(record.originalName);
+        e.description = record.description == null ? "" : record.description;
+        e.tags = record.tags == null ? "" : record.tags;
+        File dest = new File(trashDir, e.trashFileName);
+        StorageLayout.ensure(trashDir);
+        if (!src.renameTo(dest)) {
+            copyFile(src, dest);
+            if (!src.delete()) {
+                if (dest.exists()) dest.delete();
+                throw new DataException("could not move project file to recycle bin", 500);
+            }
+        }
+        return e;
     }
 
     public static class RestoreConflict {
@@ -410,28 +494,7 @@ public final class TrashStore {
     }
 
     private void moveExistingProjectFileToTrashLocked(Context context, Records.FileRecord record) throws DataException {
-        File src = FileStore.contentFile(context, record);
-        TrashEntry e = new TrashEntry();
-        e.id = StorageLayout.generateId();
-        e.source = TrashEntry.SOURCE_PROJECT;
-        e.projectId = record.projectId;
-        e.fileId = record.id;
-        e.originalFolder = record.folderPath == null ? "" : record.folderPath;
-        e.originalName = record.originalName;
-        e.originalPath = (e.originalFolder.isEmpty() ? "" : (e.originalFolder + "/")) + e.originalName;
-        e.sizeBytes = record.sizeBytes;
-        e.mimeType = record.mimeType;
-        e.checksum = record.checksum == null ? "" : record.checksum;
-        e.deletedAt = System.currentTimeMillis();
-        e.trashFileName = e.id + "_" + PathGuard.sanitizeFileName(record.originalName);
-        e.description = record.description == null ? "" : record.description;
-        e.tags = record.tags == null ? "" : record.tags;
-        File dest = new File(trashDir, e.trashFileName);
-        StorageLayout.ensure(trashDir);
-        if (!src.renameTo(dest)) {
-            copyFile(src, dest);
-            if (!src.delete()) { if (dest.exists()) dest.delete(); throw new DataException("could not replace existing project file safely", 500); }
-        }
+        TrashEntry e = trashProjectContent(context, record);
         SystemDatabase.get(context).getWritableDatabase().delete("files", "id=?", new String[]{record.id});
         ProjectStore.logOperation(context, record.projectId, "file.trash.replace", record.originalName);
         List<TrashEntry> all = readAll();

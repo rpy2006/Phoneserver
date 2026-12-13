@@ -312,6 +312,75 @@ public final class FileStore {
         ProjectStore.logOperation(context, projectId, "folder.delete", folder);
     }
 
+    /** Result of a permanent recursive folder delete. */
+    public static class DeletedFolder {
+        public int filesDeleted;
+        public int foldersDeleted;
+        public long bytesDeleted;
+    }
+
+    /**
+     * Permanently deletes a project folder, every file it contains (including subfolders)
+     * and the matching folder records. The default user-facing delete path moves items to
+     * the recycle bin instead; this is only for an explicit permanent delete.
+     */
+    public static DeletedFolder deleteFolderRecursive(Context context, String projectId, String path)
+            throws DataException {
+        ProjectStore.require(context, projectId);
+        String folder = PathGuard.normalizeRelative(path);
+        if (folder == null || folder.isEmpty()) throw new DataException("invalid folder path", 400);
+
+        SQLiteDatabase db = SystemDatabase.get(context).getWritableDatabase();
+        List<String> folderPaths = new ArrayList<>();
+        try (Cursor c = db.rawQuery("SELECT path FROM folders WHERE project_id=?", new String[]{projectId})) {
+            while (c.moveToNext()) {
+                String candidate = c.getString(0);
+                if (isUnderFolder(candidate, folder)) folderPaths.add(candidate);
+            }
+        }
+        if (folderPaths.isEmpty()) throw DataException.notFound("folder");
+
+        List<Records.FileRecord> files = new ArrayList<>();
+        for (Records.FileRecord record : listAll(context, projectId)) {
+            if (isUnderFolder(record.folderPath, folder)) files.add(record);
+        }
+
+        StorageLayout layout = ContentStoreBridge.layout(context);
+        DeletedFolder result = new DeletedFolder();
+        for (Records.FileRecord record : files) {
+            File content = layout.contentFile(projectId, record.storageKey);
+            if (content.exists() && !content.delete()) {
+                throw new DataException("could not delete stored file", 500);
+            }
+            result.bytesDeleted += record.sizeBytes;
+            result.filesDeleted++;
+        }
+
+        db.beginTransaction();
+        try {
+            for (Records.FileRecord record : files) {
+                db.delete("files", "id=?", new String[]{record.id});
+            }
+            for (String folderPath : folderPaths) {
+                db.delete("folders", "project_id=? AND path=?", new String[]{projectId, folderPath});
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+
+        result.foldersDeleted = folderPaths.size();
+        ProjectStore.touch(context, projectId);
+        ProjectStore.logOperation(context, projectId, "folder.delete.permanent",
+                folder + " (" + result.filesDeleted + " files)");
+        return result;
+    }
+
+    private static boolean isUnderFolder(String candidate, String folder) {
+        String path = candidate == null ? "" : candidate;
+        return path.equals(folder) || path.startsWith(folder + "/");
+    }
+
     public static Usage usage(Context context, String projectId) {
         Usage usage = new Usage();
         SQLiteDatabase db = SystemDatabase.get(context).getReadableDatabase();

@@ -182,13 +182,23 @@ public class WebsiteFilesActivity extends AppCompatActivity {
     }
 
     private void showFileMenu(File file) {
-        String[] options = {"View", "Rename", "Delete"};
+        boolean editable = FileTypeUtils.isTextEditable(file.getName());
+        List<String> options = new ArrayList<>();
+        options.add("View");
+        if (editable) options.add("Edit as text");
+        options.add("Rename");
+        options.add("Delete");
         new AlertDialog.Builder(this)
                 .setTitle(file.getName())
-                .setItems(options, (dialog, which) -> {
-                    switch (options[which]) {
+                .setItems(options.toArray(new String[0]), (dialog, which) -> {
+                    switch (options.get(which)) {
                         case "View":
                             openFile(file);
+                            break;
+                        case "Edit as text":
+                            startActivity(new Intent(this, TextFileViewerActivity.class)
+                                    .putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                                    .putExtra(TextFileViewerActivity.EXTRA_EDITABLE, true));
                             break;
                         case "Rename":
                             showRenameDialog(file);
@@ -212,6 +222,13 @@ public class WebsiteFilesActivity extends AppCompatActivity {
                 startActivity(new Intent(this, TextFileViewerActivity.class)
                         .putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath())
                         .putExtra(TextFileViewerActivity.EXTRA_EDITABLE, true));
+                break;
+            case MARKDOWN:
+            case CSV:
+            case DOCUMENT:
+                startActivity(new Intent(this, DocumentViewerActivity.class)
+                        .putExtra(DocumentViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                        .putExtra(DocumentViewerActivity.EXTRA_NAME, file.getName()));
                 break;
             case PDF:
                 startActivity(new Intent(this, PdfViewerActivity.class)

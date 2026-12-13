@@ -38,6 +38,7 @@ import java.util.List;
 public class ProjectFilesActivity extends AppCompatActivity {
 
     public static final String EXTRA_PROJECT_ID = "project_id";
+    public static final String EXTRA_FOLDER = "folder";
 
     private String projectId;
     private String currentFolder = "";
@@ -100,12 +101,21 @@ public class ProjectFilesActivity extends AppCompatActivity {
         findViewById(R.id.upload_button).setOnClickListener(v -> uploadLauncher.launch("*/*"));
         View bin = findViewById(R.id.recycle_bin_button);
         if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
+        View transfers = findViewById(R.id.transfers_button);
+        if (transfers != null) transfers.setOnClickListener(v -> startActivity(new Intent(this, TransferManagerActivity.class)));
         findViewById(R.id.fab_upload).setOnClickListener(v -> uploadLauncher.launch("*/*"));
 
         if (projectId == null) {
             Toast.makeText(this, "Missing project id", Toast.LENGTH_LONG).show();
             finish();
             return;
+        }
+        String requestedFolder = getIntent().getStringExtra(EXTRA_FOLDER);
+        if (requestedFolder != null) {
+            String cleaned = requestedFolder.replace('\\', '/').replaceAll("^/+", "").replaceAll("/+$", "");
+            if (com.yadaventerprise.phoneserver.security.PathGuard.normalizeRelative(cleaned) != null) {
+                currentFolder = cleaned;
+            }
         }
         load();
     }
@@ -196,6 +206,7 @@ public class ProjectFilesActivity extends AppCompatActivity {
     private void showFileMenu(View anchor, Records.FileRecord file) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add("Preview / open");
+        if (FileTypeUtils.isTextEditable(file.originalName)) menu.getMenu().add("View as text");
         menu.getMenu().add("Version history");
         menu.getMenu().add("Share");
         menu.getMenu().add("Rename");
@@ -205,6 +216,8 @@ public class ProjectFilesActivity extends AppCompatActivity {
             String title = item.getTitle().toString();
             if (title.equals("Preview / open")) {
                 previewFile(file);
+            } else if (title.equals("View as text")) {
+                viewAsText(file);
             } else if (title.equals("Version history")) {
                 Intent i = new Intent(this, VersionHistoryActivity.class);
                 i.putExtra(VersionHistoryActivity.EXTRA_PROJECT_ID, projectId);
@@ -242,6 +255,22 @@ public class ProjectFilesActivity extends AppCompatActivity {
         menu.show();
     }
 
+    private void viewAsText(Records.FileRecord file) {
+        new Thread(() -> {
+            String err = null;
+            File content = null;
+            try { content = FileStore.contentFile(this, file); }
+            catch (Exception e) { err = e.getMessage(); }
+            final File f = content; final String msg = err;
+            handler.post(() -> {
+                if (msg != null) { Toast.makeText(this, msg, Toast.LENGTH_LONG).show(); return; }
+                startActivity(new Intent(this, TextFileViewerActivity.class)
+                        .putExtra(TextFileViewerActivity.EXTRA_PATH, f.getAbsolutePath())
+                        .putExtra(TextFileViewerActivity.EXTRA_EDITABLE, false));
+            });
+        }).start();
+    }
+
     private void previewFile(Records.FileRecord file) {
         new Thread(() -> {
             String err = null;
@@ -271,6 +300,13 @@ public class ProjectFilesActivity extends AppCompatActivity {
                     return;
                 case TEXT:
                     startActivity(new Intent(this, TextFileViewerActivity.class).putExtra(TextFileViewerActivity.EXTRA_PATH, file.getAbsolutePath()));
+                    return;
+                case MARKDOWN:
+                case CSV:
+                case DOCUMENT:
+                    startActivity(new Intent(this, DocumentViewerActivity.class)
+                            .putExtra(DocumentViewerActivity.EXTRA_PATH, file.getAbsolutePath())
+                            .putExtra(DocumentViewerActivity.EXTRA_NAME, name));
                     return;
                 case PDF:
                     startActivity(new Intent(this, PdfViewerActivity.class).putExtra(PdfViewerActivity.EXTRA_PATH, file.getAbsolutePath()));
@@ -429,11 +465,35 @@ public class ProjectFilesActivity extends AppCompatActivity {
         String name = path.contains("/") ? path.substring(path.lastIndexOf('/') + 1) : path;
         new AlertDialog.Builder(this)
                 .setTitle("Delete folder '" + name + "'?")
-                .setMessage("The folder must be empty.")
-                .setPositiveButton("Delete", (d, w) ->
-                        runFileOperation(() -> FileStore.deleteFolder(this, projectId, path), "Folder deleted"))
+                .setMessage("The folder and everything inside it will be moved to the recycle bin. You can restore the files later.")
+                .setPositiveButton("Move to bin", (d, w) -> recycleFolder(path))
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void recycleFolder(String path) {
+        new Thread(() -> {
+            String error = null;
+            int files = 0;
+            try {
+                TrashStore.FolderMoveResult result = TrashStore.get(this).moveProjectFolderToTrash(this, projectId, path);
+                files = result.filesMoved;
+            } catch (DataException e) {
+                error = e.getMessage();
+            }
+            final String message = error;
+            final int moved = files;
+            handler.post(() -> {
+                if (message != null) {
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this,
+                            moved == 0 ? "Folder moved to recycle bin" : moved + " file(s) moved to recycle bin",
+                            Toast.LENGTH_SHORT).show();
+                    load();
+                }
+            });
+        }).start();
     }
 
     private void uploadPicked(Uri uri) {

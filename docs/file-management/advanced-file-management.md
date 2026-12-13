@@ -4,10 +4,12 @@ This document tracks the **actual implemented state** in this repository. Featur
 
 ## Implemented (current)
 
-### Recycle Bin (partial, real)
-- Public files (`FilesActivity`, `/api/delete`, WebDAV delete) are moved to a JSON-backed recycle bin by default.
+### Recycle Bin (implemented - Step 1)
+- Public files and folders (`FilesActivity`, `/api/delete`, WebDAV delete) are moved to a JSON-backed recycle bin by default.
 - Project files (`ProjectFilesActivity`, `DELETE /api/v1/projects/{id}/files/{fileId}`) are moved to recycle bin by default.
+- Project folders (`ProjectFilesActivity`, `DELETE /api/v1/projects/{id}/folders?path=…`) are recycled recursively by default: every file in the folder and its subfolders moves to the bin, then the folder records are removed. `permanent=1` keeps an explicit recursive hard-delete path. Deleting a whole project remains an explicit, confirmed hard delete.
 - Recycle Bin UI supports restore, delete permanently, and empty bin with confirmation.
+- Restored project files recreate their original folder records (`FileStore.ensureFolder`), including nested subfolders.
 - Restore conflict handling:
   - If destination exists, user can choose **Keep both** (restored with non-conflicting name) or **Replace** (existing file is moved to recycle bin before restore).
   - Restore never silently overwrites conflicting content.
@@ -17,9 +19,14 @@ Storage:
 - Metadata: `files/file-management/recycle-bin.json` (encrypted atomic JSON via `JsonStorage`)
 - Content: `files/file-management/trash/`
 
-### File preview (partial, real)
-- Reuses existing viewers: image, video, audio, text, PDF.
-- Project Files menu includes **Preview / open**.
+### File preview (implemented - Step 1)
+- Dedicated viewers: image, video, audio, text, PDF.
+- New read-only `DocumentViewerActivity` renders:
+  - **Markdown** (`.md`, `.markdown`) with headings, emphasis, lists, quotes, code and safe links.
+  - **CSV/TSV** as an aligned monospaced table (quoted fields, embedded commas/newlines, row/column caps).
+  - **DOCX, XLSX, PPTX, ODT/ODS/ODP, EPUB** through `DocumentTextExtractor` (pure Java, `java.util.zip`; bounded entries/bytes/text, no new dependencies).
+- Preview is local-only; nothing is uploaded and no WebView is used. Unsupported or malformed documents show a safe error with an **Open with** system chooser.
+- Project Files menu includes **Preview / open** and **View as text** for text-like files.
 - Unsupported types fall back to Android open/share chooser.
 
 ### File versioning (partial, real)
@@ -36,11 +43,12 @@ API (project files):
 - `POST /api/v1/projects/{projectId}/files/{fileId}/versions/{versionId}/restore`
 - `DELETE /api/v1/projects/{projectId}/files/{fileId}/versions/{versionId}`
 
-### Duplicate finder (partial, real)
+### Duplicate finder (implemented - Step 1)
 - Scans project files and public files.
 - Groups duplicates by SHA-256 content hash.
-- Shows path/location, size, copy count, and reclaimable size.
-- Does **not** auto-delete files.
+- Themed, collapsible group list showing copy count, per-copy size, hash prefix, location and reclaimable size.
+- Each copy can open its containing folder (pre-filtered) or be moved individually to the recycle bin after confirmation; the other copies stay untouched.
+- Does **not** auto-delete files and never offers bulk deletion.
 
 ### Media streaming (partial)
 - Public `/files/...` downloads now support HTTP Range requests (seek/partial content).
@@ -56,14 +64,20 @@ API (project files):
 - WebDAV PUT supports resumable chunked uploads via `X-Upload-Offset`/`Content-Range` (offset verified; final chunk commits to target).
 
 ## Not implemented yet
-- Full Step 1 polish: project-folder recycle behavior, richer document previews, complete UI integration.
 - Full Step 2: public version-history UI/API, richer version metadata/diff UX.
 - Step 4: storage analyzer UI, indexing/search by metadata/content.
 - Step 5: external storage (SD/USB OTG) browser/access, full streaming validation.
 - Step 6: smart sync (two-way/one-way, conflicts, logs, pause/resume/cancel, WebDAV/SFTP providers).
 
 ## Validation
-- `:app:compileDebugJavaWithJavac` passes.
-- Targeted Robolectric tests pass:
-  - `com.yadaventerprise.phoneserver.data.files.TrashStoreTest`
-  - `com.yadaventerprise.phoneserver.data.files.FileVersionStoreTest`
+- `:app:compileDebugJavaWithJavac` and `:app:assembleDebug` pass.
+- `:app:testDebugUnitTest` passes (393 tests, 190 skipped on this host).
+- Pure-JVM tests added for preview rendering and type routing:
+  - `DocumentTextExtractorTest` (DOCX/XLSX/PPTX/ODT/EPUB extraction, entity decoding, malformed archives)
+  - `MarkdownRendererTest` (formatting, HTML escaping, safe links)
+  - `CsvTableFormatterTest` (alignment, quoting, caps, TSV)
+  - `FileTypeUtilsTest` (kind routing, extension handling)
+- Robolectric coverage added for recursive project-folder recycle/restore:
+  - `TrashStoreTest.projectFolderMovesEveryFileAndSubfolderToTrash`
+  - `TrashStoreTest.projectFolderTrashRejectsMissingFolderAndHandlesEmptyFolder`
+- Host limitation: this build host is aarch64 Linux, where Robolectric's SQLite native runtime is unavailable, so SQLite-backed Robolectric tests (including the two above) are skipped locally by `DataTestSupport.assumeRobolectricRuntimeSupported()`. They compile and run on x86_64 Linux/macOS CI.
