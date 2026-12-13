@@ -9,3 +9,4 @@ local.properties
 */.cxx/
 captures/
 .acside/
+.tmp-installer/
