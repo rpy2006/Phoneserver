@@ -81,6 +81,9 @@ public class FilesActivity extends AppCompatActivity {
         View analyze = findViewById(R.id.analyze_button);
         if (analyze != null) analyze.setOnClickListener(v -> startActivity(new Intent(this, StorageAnalyzerActivity.class)
                 .putExtra(StorageAnalyzerActivity.EXTRA_MODE, StorageAnalyzerActivity.MODE_PUBLIC)));
+        View external = findViewById(R.id.external_button);
+        if (external != null) external.setOnClickListener(v -> startActivity(new Intent(this, ExternalStorageActivity.class)
+                .putExtra(ExternalStorageActivity.EXTRA_DEST_FOLDER, currentPath)));
         View dup = findViewById(R.id.duplicates_button);
         if (dup != null) dup.setOnClickListener(v -> startActivity(new Intent(this, DuplicateFilesActivity.class)));
         View tr = findViewById(R.id.transfers_button);

@@ -60,10 +60,11 @@ API (public files, file-API authentication):
 - Each copy can open its containing folder (pre-filtered) or be moved individually to the recycle bin after confirmation; the other copies stay untouched.
 - Does **not** auto-delete files and never offers bulk deletion.
 
-### Media streaming (partial)
-- Public `/files/...` downloads now support HTTP Range requests (seek/partial content).
+### Media streaming (validated for imported files)
+- Public `/files/...` downloads support HTTP Range requests (seek/partial content).
 - WebDAV GET supports HTTP Range requests.
 - Existing Data API download path already supports range serving.
+- After an SD/USB import, **Check stream** asks the existing local `/files/` endpoint for the first 1 KiB and requires a `206 Partial Content` response with `Accept-Ranges: bytes` and a zero-based `Content-Range`; no separate streaming implementation is added.
 
 ### Background transfers / resumable uploads (implemented - Step 3)
 - Transfer manager store/UI (`files/file-management/transfers.json`) supports background downloads/uploads with pause/resume/cancel/retry, persisted progress/status/error/checksum, and Transfers UI. Project Files exposes the **Transfers** screen directly in its action row.
@@ -79,14 +80,25 @@ API (public files, file-API authentication):
 - **Search/index** (`FileIndexStore`, JSON at `files/file-management/file-index.json`) indexes public files and project file metadata (name/path/size/modified/type) on demand. Search matches name/path metadata; optional content search is bounded to small text-like files (<= 256 KB, binary-guarded, snippet returned). No background service, no SQL migration.
 - **Entry points**: `Analyze` on public Files, `Analyze` on Project Files, and `Storage analyzer` on Project Details.
 
+## Step 5 — External SD / USB OTG (implemented)
+- **Discovery**: `StorageManager.getStorageVolumes()` lists mounted removable, non-emulated volumes (physical SD cards and USB OTG drives). Internal/emulated storage is not treated as an external drive.
+- **Access**: each volume gets a SAF tree grant through `StorageVolume.createAccessIntent(null)`, with `ACTION_OPEN_DOCUMENT_TREE` as a fallback. Persistable read/write permission is taken explicitly and checked again on every use; revoked grants are shown as revoked. **Forget** releases the persisted permission and removes the saved entry.
+- **Persistence**: grants are stored in app-private JSON at `files/file-management/external-storage-grants.json` via `JsonStorage` atomic writes. The store is isolated from recycle bin, versions and search metadata.
+- **Browser**: `ExternalStorageActivity` lists the granted tree through `DocumentsContract`, with directory-first sorting, hidden-file filtering that follows the existing Files setting, folder navigation and an Up action. Folder names/paths are never inferred from raw filesystem paths.
+- **Import**: files or whole folders are copied into the public file store at the destination shown in the UI (defaults to the folder currently open in Files, changeable in the external screen). Each name is sanitized through the existing `PathGuard`, each destination is resolved through `ContentStore.resolveSafePath`, and overwrites snapshot the previous file through `FileVersionStore.snapshotPublicFile` before replacement.
+- **Integrity**: imports stream through a same-folder temp file with SHA-256 computed in flight, verify the provider-reported byte count when available, then replace atomically via rename. Failed copies delete the temp file and leave the previous destination untouched.
+- **Bounds**: imports are capped at 5,000 files per action, 512 MB per file and 16 folder levels. Skipped items are reported individually; a folder import can be partial, but no file is silently overwritten without a version snapshot.
+- **Streaming**: imported files are served by the existing `/files/`, WebDAV and transfer paths. **Check stream** probes the local HTTP endpoint for a valid Range response (see Media streaming above). HTTPS-only setups should be verified in a player/browser instead of the HTTP probe.
+- **Entry point**: **SD / USB** in the public Files action row. External imports target public files only; Project Files keeps its existing Upload/Picker flow into project storage.
+- No new HTTP endpoints, server implementations or dependencies were added.
+
 ## Not implemented yet
-- Step 5: external storage (SD/USB OTG) browser/access, full streaming validation.
 - Step 6: smart sync (two-way/one-way, conflicts, logs, pause/resume/cancel, WebDAV/SFTP providers).
 
 ## Validation
 - `:app:compileDebugJavaWithJavac` and `:app:assembleDebug` pass.
-- `:app:testDebugUnitTest` passes (409 tests, 0 failures, 190 skipped on this host).
-- `:app:lintDebug` reports no errors in the Step 1 files; 20 pre-existing lint errors remain in unrelated notification/text-viewer/layout files.
+- `:app:testDebugUnitTest` passes (417 tests, 0 failures, 190 skipped on this host).
+- `:app:lintDebug` reports no errors in the Step 1/2/4/5 files; 16 pre-existing lint errors remain in unrelated notification/text-viewer/layout files.
 - Pure-JVM tests added for preview rendering and type routing:
   - `DocumentTextExtractorTest` (DOCX/XLSX/PPTX/ODT/EPUB extraction, entity decoding, malformed archives)
   - `MarkdownRendererTest` (formatting, HTML escaping, safe links)
@@ -99,4 +111,7 @@ API (public files, file-API authentication):
   - `LineDiffTest` (add/remove detection, prefix/suffix reuse, CRLF, truncation, large-input fallback)
   - `PublicFileVersionStoreTest` (path-key normalization, retention pruning, restore-snapshots-current, delete)
   - these do not use SQLite, so they run on this host as well.
+- External-storage coverage:
+  - `ExternalStoragePathsTest` (safe path joining, per-segment URL encoding, Range probe result validation)
+  - `ExternalStorageGrantStoreTest` (grant replace/remove, malformed input rejection, corrupt metadata recovery)
 - Host limitation: this build host is aarch64 Linux, where Robolectric's SQLite native runtime is unavailable, so SQLite-backed Robolectric tests (including the project version and recycle tests) are skipped locally by `DataTestSupport.assumeRobolectricRuntimeSupported()`. They compile and run on x86_64 Linux/macOS CI.
