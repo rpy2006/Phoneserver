@@ -78,6 +78,9 @@ public class FilesActivity extends AppCompatActivity {
         findViewById(R.id.up_button).setOnClickListener(v -> navigateUp());
         View bin = findViewById(R.id.recycle_bin_button);
         if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
+        View analyze = findViewById(R.id.analyze_button);
+        if (analyze != null) analyze.setOnClickListener(v -> startActivity(new Intent(this, StorageAnalyzerActivity.class)
+                .putExtra(StorageAnalyzerActivity.EXTRA_MODE, StorageAnalyzerActivity.MODE_PUBLIC)));
         View dup = findViewById(R.id.duplicates_button);
         if (dup != null) dup.setOnClickListener(v -> startActivity(new Intent(this, DuplicateFilesActivity.class)));
         View tr = findViewById(R.id.transfers_button);

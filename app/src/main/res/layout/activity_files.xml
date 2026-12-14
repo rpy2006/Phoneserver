@@ -51,6 +51,20 @@
             android:padding="8dp" />
 
         <TextView
+            android:id="@+id/analyze_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill_light"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="Analyze"
+            android:textColor="@color/home_accent"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/duplicates_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

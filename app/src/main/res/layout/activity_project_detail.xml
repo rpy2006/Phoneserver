@@ -149,6 +149,19 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/card_storage_analyzer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_home_card"
+                android:padding="16dp"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_vertical"
+                android:text="Storage analyzer — usage, search, cleanup"
+                android:textColor="@color/home_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/card_backups"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

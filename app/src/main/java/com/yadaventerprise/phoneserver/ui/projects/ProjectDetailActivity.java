@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.widget.EditText;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -53,6 +54,13 @@ public class ProjectDetailActivity extends AppCompatActivity {
         findViewById(R.id.back_button).setOnClickListener(v -> finish());
         findViewById(R.id.card_databases).setOnClickListener(v -> open(SqlWorkspaceActivity.class));
         findViewById(R.id.card_files).setOnClickListener(v -> open(ProjectFilesActivity.class));
+        View analyzer = findViewById(R.id.card_storage_analyzer);
+        if (analyzer != null) analyzer.setOnClickListener(v -> {
+            Intent i = new Intent(this, com.yadaventerprise.phoneserver.ui.files.StorageAnalyzerActivity.class);
+            i.putExtra(com.yadaventerprise.phoneserver.ui.files.StorageAnalyzerActivity.EXTRA_MODE, com.yadaventerprise.phoneserver.ui.files.StorageAnalyzerActivity.MODE_PROJECT);
+            i.putExtra(com.yadaventerprise.phoneserver.ui.files.StorageAnalyzerActivity.EXTRA_PROJECT_ID, projectId);
+            startActivity(i);
+        });
         findViewById(R.id.card_backups).setOnClickListener(v -> open(ProjectBackupsActivity.class));
         findViewById(R.id.card_settings).setOnClickListener(v -> showSettingsDialog());
         findViewById(R.id.card_api_docs).setOnClickListener(v ->

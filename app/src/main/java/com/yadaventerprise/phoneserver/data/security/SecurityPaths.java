@@ -47,6 +47,16 @@ public final class SecurityPaths {
         return new File(securityDir(context), "backup-schedule.json");
     }
 
+    public static File fileManagementDir(Context context) {
+        File dir = new File(context.getApplicationContext().getFilesDir(), "file-management");
+        if (!dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        restrict(dir);
+        return dir;
+    }
+
     /** Best-effort owner-only permissions; internal storage is already app-private. */
     public static void restrict(File file) {
         if (file == null) return;

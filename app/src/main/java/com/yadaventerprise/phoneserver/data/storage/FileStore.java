@@ -212,6 +212,17 @@ public final class FileStore {
         return result;
     }
 
+    public static Records.FileRecord get(Context context, String projectId, String fileId) throws DataException {
+        SQLiteDatabase db = SystemDatabase.get(context).getReadableDatabase();
+        try (Cursor c = db.rawQuery(
+                "SELECT id,project_id,original_name,storage_key,folder_path,mime_type,size_bytes,"
+                        + "checksum,description,tags,created_at,updated_at FROM files "
+                        + "WHERE project_id=? AND id=?", new String[]{projectId, fileId})) {
+            if (c.moveToFirst()) return fromCursor(c);
+        }
+        return null;
+    }
+
     public static Records.FileRecord require(Context context, String projectId, String fileId) throws DataException {
         SQLiteDatabase db = SystemDatabase.get(context).getReadableDatabase();
         try (Cursor c = db.rawQuery(

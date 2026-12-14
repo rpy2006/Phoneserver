@@ -99,6 +99,10 @@ public class ProjectFilesActivity extends AppCompatActivity {
         });
         findViewById(R.id.new_folder_button).setOnClickListener(v -> showCreateFolderDialog());
         findViewById(R.id.upload_button).setOnClickListener(v -> uploadLauncher.launch("*/*"));
+        View analyze = findViewById(R.id.analyze_button);
+        if (analyze != null) analyze.setOnClickListener(v -> startActivity(new Intent(this, StorageAnalyzerActivity.class)
+                .putExtra(StorageAnalyzerActivity.EXTRA_MODE, StorageAnalyzerActivity.MODE_PROJECT)
+                .putExtra(StorageAnalyzerActivity.EXTRA_PROJECT_ID, projectId)));
         View bin = findViewById(R.id.recycle_bin_button);
         if (bin != null) bin.setOnClickListener(v -> startActivity(new Intent(this, RecycleBinActivity.class)));
         View transfers = findViewById(R.id.transfers_button);

@@ -73,8 +73,13 @@ API (public files, file-API authentication):
 - Public file upload API supports resumable sessions (`/api/upload/session`, `/api/upload/status`, `/api/upload/chunk`, `/api/upload/complete`, `/api/upload/abort`) with verified offsets and optional SHA-256 verification.
 - WebDAV PUT supports resumable chunked uploads via `X-Upload-Offset`/`Content-Range` (offset verified; final chunk commits to target).
 
+## Step 4 — Storage analyzer + search (implemented)
+- **Storage analyzer UI** (`StorageAnalyzerActivity`) for public files and per-project storage: total file count/size, by-type breakdown (image/video/audio/document/text/other), and largest files (tap opens containing folder).
+- **Project cleanup** uses existing `FileStore.detectIssues(...)` to report missing-content metadata rows and orphan content files, then offers an explicit cleanup action (remove missing metadata records / delete orphan files). Nothing is cleaned automatically.
+- **Search/index** (`FileIndexStore`, JSON at `files/file-management/file-index.json`) indexes public files and project file metadata (name/path/size/modified/type) on demand. Search matches name/path metadata; optional content search is bounded to small text-like files (<= 256 KB, binary-guarded, snippet returned). No background service, no SQL migration.
+- **Entry points**: `Analyze` on public Files, `Analyze` on Project Files, and `Storage analyzer` on Project Details.
+
 ## Not implemented yet
-- Step 4: storage analyzer UI, indexing/search by metadata/content.
 - Step 5: external storage (SD/USB OTG) browser/access, full streaming validation.
 - Step 6: smart sync (two-way/one-way, conflicts, logs, pause/resume/cancel, WebDAV/SFTP providers).
 
