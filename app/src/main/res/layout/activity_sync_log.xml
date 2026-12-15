@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/home_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="8dp">
+        <ImageView android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+        <TextView android:id="@+id/title_text" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sync log" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingStart="20dp" android:paddingEnd="20dp">
+        <TextView android:id="@+id/pause_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pause" android:textColor="@color/home_accent" android:padding="8dp" />
+        <TextView android:id="@+id/resume_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Resume" android:textColor="@color/home_accent" android:padding="8dp" />
+        <TextView android:id="@+id/cancel_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Cancel" android:textColor="@color/offline_red" android:padding="8dp" />
+    </LinearLayout>
+    <TextView android:id="@+id/status_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="8dp" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="20dp" android:paddingEnd="20dp" android:text="Runs" android:textStyle="bold" android:textColor="@color/home_text_primary" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="120dp" android:paddingStart="20dp" android:paddingEnd="20dp"><LinearLayout android:id="@+id/runs_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" /></ScrollView>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="8dp" android:text="Log" android:textStyle="bold" android:textColor="@color/home_text_primary" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="20dp"><LinearLayout android:id="@+id/log_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" /></ScrollView>
+</LinearLayout>

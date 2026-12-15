@@ -34,6 +34,8 @@ public class TransferManagerActivity extends AppCompatActivity implements Transf
         adapter = new TransferListAdapter(items, this);
         rv.setAdapter(adapter);
         findViewById(R.id.btn_new_download).setOnClickListener(v -> showNewDownload());
+        android.view.View sync = findViewById(R.id.btn_sync);
+        if (sync != null) sync.setOnClickListener(v -> startActivity(new android.content.Intent(this, com.yadaventerprise.phoneserver.ui.sync.SyncConfigActivity.class)));
         refresh();
     }
     @Override protected void onResume() { super.onResume(); handler.post(tick); }

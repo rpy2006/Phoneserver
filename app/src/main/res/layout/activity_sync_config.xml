@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/home_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="8dp">
+        <ImageView android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Sync" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+        <TextView android:id="@+id/add_sync_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Add" android:textColor="@color/home_accent" android:textStyle="bold" android:padding="8dp" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="8dp" android:text="WebDAV sync (Step 6). Upload/download/two-way with conflict handling, logs, and pause/cancel controls." android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+    <TextView android:id="@+id/sync_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="No sync configs yet. Tap Add." android:textColor="@color/home_text_secondary" android:padding="20dp" android:visibility="gone" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"><LinearLayout android:id="@+id/sync_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="20dp" /></ScrollView>
+</LinearLayout>

@@ -92,13 +92,27 @@ API (public files, file-API authentication):
 - **Entry point**: **SD / USB** in the public Files action row. External imports target public files only; Project Files keeps its existing Upload/Picker flow into project storage.
 - No new HTTP endpoints, server implementations or dependencies were added.
 
-## Not implemented yet
-- Step 6: smart sync (two-way/one-way, conflicts, logs, pause/resume/cancel, WebDAV/SFTP providers).
+## Step 6 — Smart sync (implemented: WebDAV first)
+- **Entry point**: **Sync** on the Transfers screen. Configs, run history and per-run logs are local-only; no public HTTP endpoint or second server was added.
+- **Providers**: WebDAV only in this step. SFTP is deliberately deferred because it would require an external SSH library, which conflicts with the no-unnecessary-dependencies constraint. The provider field is explicit so another provider can be added later without changing the UI.
+- **Modes**: `upload` (public files -&gt; WebDAV), `download` (WebDAV -&gt; public files) and `two_way`. One-way modes do not mutate the other side for files that exist only there; two-way copies new files in either direction.
+- **Change detection**: each successful file operation records a baseline of the local size/modified time and the remote ETag (falling back to size/modified time) in encrypted app-private JSON at `files/file-management/sync-state.json`. Unchanged files are skipped on later runs, and a remote deletion or local deletion is not silently resurrected.
+- **Conflicts**: `keep both` (default), `prefer local` and `prefer remote`. Keep-both creates a timestamped `(conflict-...)` copy and records both signatures so repeated runs do not keep duplicating it. Whenever a local file is about to be overwritten by a download, the previous content is saved through `FileVersionStore` first.
+- **Name/type conflicts**: files and folders with the same name are reported in the log. Keep-both/prefer-remote renames the local file before materialising the remote folder; prefer-local keeps the local copy and uploads it under a conflict name instead of clobbering a remote folder.
+- **Logs and controls**: each run has a status, counters (copied/skipped/conflicts/errors/bytes) and a bounded per-run log (`start`, `scan`, `mkdir`, `upload`, `download`, `skip`, `change`, `conflict`, `state`, `error`). **Pause** stops after the current file operation; **Resume** starts a new idempotent run; **Cancel** stops after the current file operation.
+- **Safety bounds**: WebDAV URLs must be http(s) with a host and must not embed credentials (credentials are stored separately in encrypted app-private JSON). Folder paths go through `PathGuard`; remote names are validated; recursion is capped at 5,000 copied files, 512 MB per file and 16 folder levels. Per-file failures are logged and the run continues, then finishes with a failed status.
+- **Storage**:
+  - `files/file-management/sync-configs.json` (encrypted configs and last-run status)
+  - `files/file-management/sync-runs.json` (encrypted run summaries, newest 200 kept)
+  - `files/file-management/sync-logs/<run-id>.json` (encrypted bounded logs, newest 500 entries per run)
+  - `files/file-management/sync-state.json` (encrypted baselines, bounded per config and overall)
+  - Deleting a config removes its configs, run summaries, logs and baseline; it never deletes public or remote files.
+- No new dependencies and no new HTTP endpoints were added.
 
 ## Validation
 - `:app:compileDebugJavaWithJavac` and `:app:assembleDebug` pass.
-- `:app:testDebugUnitTest` passes (417 tests, 0 failures, 190 skipped on this host).
-- `:app:lintDebug` reports no errors in the Step 1/2/4/5 files; 16 pre-existing lint errors remain in unrelated notification/text-viewer/layout files.
+- `:app:testDebugUnitTest` passes (427 tests, 0 failures, 190 skipped on this host).
+- `:app:lintDebug` reports no errors in the Step 1/2/4/5/6 files; 16 pre-existing lint errors remain in unrelated notification/text-viewer/layout files.
 - Pure-JVM tests added for preview rendering and type routing:
   - `DocumentTextExtractorTest` (DOCX/XLSX/PPTX/ODT/EPUB extraction, entity decoding, malformed archives)
   - `MarkdownRendererTest` (formatting, HTML escaping, safe links)
@@ -114,4 +128,10 @@ API (public files, file-API authentication):
 - External-storage coverage:
   - `ExternalStoragePathsTest` (safe path joining, per-segment URL encoding, Range probe result validation)
   - `ExternalStorageGrantStoreTest` (grant replace/remove, malformed input rejection, corrupt metadata recovery)
+- Sync coverage:
+  - `WebDavSyncClientTest` (namespace-aware PROPFIND parsing, path encoding, traversal normalization)
+  - `WebDavSyncClientHttpTest` (real local HTTP round trip for MKCOL/PUT/PROPFIND/GET)
+  - `SyncSupportTest` (URL validation, conflict names, two-way local-only behavior)
+  - `SyncModelsTest` (encrypted-model JSON round trips)
 - Host limitation: this build host is aarch64 Linux, where Robolectric's SQLite native runtime is unavailable, so SQLite-backed Robolectric tests (including the project version and recycle tests) are skipped locally by `DataTestSupport.assumeRobolectricRuntimeSupported()`. They compile and run on x86_64 Linux/macOS CI.
+- Manual on-device verification is still pending for the Step 1–5 UI flows and for a live WebDAV server sync (including conflict, pause/resume/cancel and version-history checks).
