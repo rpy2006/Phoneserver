@@ -134,4 +134,4 @@ API (public files, file-API authentication):
   - `SyncSupportTest` (URL validation, conflict names, two-way local-only behavior)
   - `SyncModelsTest` (encrypted-model JSON round trips)
 - Host limitation: this build host is aarch64 Linux, where Robolectric's SQLite native runtime is unavailable, so SQLite-backed Robolectric tests (including the project version and recycle tests) are skipped locally by `DataTestSupport.assumeRobolectricRuntimeSupported()`. They compile and run on x86_64 Linux/macOS CI.
-- Manual on-device verification is still pending for the Step 1–5 UI flows and for a live WebDAV server sync (including conflict, pause/resume/cancel and version-history checks).
+- Manual on-device verification is still pending for the Step 1–5 UI flows and for a live WebDAV server sync (including conflict, pause/resume/cancel and version-history checks). Use [manual-verification-checklist.md](manual-verification-checklist.md) to record the results.
