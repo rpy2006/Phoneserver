@@ -211,6 +211,10 @@ public final class DataApi {
             }
             return concurrentTokenId;
         }
+        if (head.equals("network")) {
+            NetworkApi.handle(context, req, out, auth, parts);
+            return concurrentTokenId;
+        }
         if (head.equals("remote")) {
             RemoteApi.handle(context, req, out, auth, parts);
             return concurrentTokenId;

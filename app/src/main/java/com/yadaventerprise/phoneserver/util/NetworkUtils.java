@@ -3,10 +3,33 @@ package com.yadaventerprise.phoneserver.util;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.List;
 
 public class NetworkUtils {
+
+    /** Kind of a discovered address. Values are stable for JSON/UI consumers. */
+    public static final String KIND_LOOPBACK = "loopback";
+    public static final String KIND_PRIVATE = "private";
+    public static final String KIND_LINK_LOCAL = "link-local";
+    public static final String KIND_PUBLIC = "public";
+
+    /** One address found on an active network interface. */
+    public static final class AddressInfo {
+        public final String interfaceName;
+        public final String address;
+        public final String family;
+        public final String kind;
+
+        public AddressInfo(String interfaceName, String address, String family, String kind) {
+            this.interfaceName = interfaceName == null ? "" : interfaceName;
+            this.address = address == null ? "" : address;
+            this.family = family == null ? "" : family;
+            this.kind = kind == null ? KIND_PUBLIC : kind;
+        }
+    }
 
     /** Returns the phone's local IPv4 address on Wi-Fi/hotspot, or null if not found. */
     public static String getLocalIpAddress() {
@@ -24,5 +47,73 @@ public class NetworkUtils {
         } catch (Exception ignored) {
         }
         return null;
+    }
+
+    /**
+     * Lists unicast addresses on active, non-loopback interfaces. The result is
+     * ordered by interface name so the UI and API do not reshuffle on every
+     * refresh.
+     */
+    public static List<AddressInfo> getNetworkAddresses() {
+        List<AddressInfo> result = new ArrayList<>();
+        try {
+            List<NetworkInterface> interfaces = Collections.list(NetworkInterface.getNetworkInterfaces());
+            Collections.sort(interfaces, (a, b) -> {
+                String left = a.getName() == null ? "" : a.getName();
+                String right = b.getName() == null ? "" : b.getName();
+                return left.compareTo(right);
+            });
+            for (NetworkInterface intf : interfaces) {
+                if (!intf.isUp() || intf.isLoopback()) continue;
+                Enumeration<InetAddress> addrs = intf.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress addr = addrs.nextElement();
+                    if (addr.isLoopbackAddress() || addr.isMulticastAddress()) continue;
+                    String family = addr instanceof Inet4Address ? "ipv4" : "ipv6";
+                    result.add(new AddressInfo(intf.getName(), addr.getHostAddress(), family, classify(addr)));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return result;
+    }
+
+    /** True for an IPv4 or IPv6 literal. Hostnames are deliberately not resolved here. */
+    public static boolean isIpLiteral(String value) {
+        if (value == null || value.isEmpty()) return false;
+        String host = value.trim();
+        if (host.matches("[0-9]+(\\.[0-9]+){3}")) return true;
+        return host.indexOf(':') > 0 && host.matches("[0-9a-fA-F:.]+");
+    }
+
+    /**
+     * Classifies an address as loopback, private, link-local or public. This is
+     * informational only: a private address can still be reachable through a
+     * tunnel or port forward, and a public address is not guaranteed to reach
+     * this device.
+     */
+    public static String classify(InetAddress address) {
+        if (address == null) return KIND_PUBLIC;
+        if (address.isLoopbackAddress()) return KIND_LOOPBACK;
+        if (address.isLinkLocalAddress()) return KIND_LINK_LOCAL;
+        byte[] bytes = address.getAddress();
+        if (bytes == null) return KIND_PUBLIC;
+        if (bytes.length == 4) {
+            int first = bytes[0] & 0xff;
+            int second = bytes[1] & 0xff;
+            if (first == 10
+                    || (first == 172 && second >= 16 && second <= 31)
+                    || (first == 192 && second == 168)) {
+                return KIND_PRIVATE;
+            }
+            return KIND_PUBLIC;
+        }
+        if (bytes.length == 16) {
+            // fc00::/7 unique-local addresses are the IPv6 equivalent of RFC 1918.
+            if ((bytes[0] & 0xfe) == 0xfc) return KIND_PRIVATE;
+            // fec0::/10 legacy site-local addresses are not globally routable.
+            if (bytes[0] == (byte) 0xfe && (bytes[1] & 0xc0) == 0xc0) return KIND_PRIVATE;
+        }
+        return KIND_PUBLIC;
     }
 }

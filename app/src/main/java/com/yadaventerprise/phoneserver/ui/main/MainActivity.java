@@ -30,6 +30,7 @@ import com.yadaventerprise.phoneserver.ui.docs.DeveloperDocsActivity;
 import com.yadaventerprise.phoneserver.ui.files.FilesActivity;
 import com.yadaventerprise.phoneserver.ui.files.WebsiteFilesActivity;
 import com.yadaventerprise.phoneserver.ui.mail.MailActivity;
+import com.yadaventerprise.phoneserver.ui.network.AdvancedNetworkingActivity;
 import com.yadaventerprise.phoneserver.ui.projects.ProjectsActivity;
 import com.yadaventerprise.phoneserver.ui.remote.RemoteManagementActivity;
 import com.yadaventerprise.phoneserver.ui.security.SecurityCenterActivity;
@@ -364,6 +365,9 @@ public class MainActivity extends AppCompatActivity {
         }
         if (drawerNavId == R.id.nav_drawer_ai) {
             return new Intent(this, com.yadaventerprise.phoneserver.ui.ai.AiAssistantActivity.class);
+        }
+        if (drawerNavId == R.id.nav_drawer_advanced_networking) {
+            return new Intent(this, AdvancedNetworkingActivity.class);
         }
         if (drawerNavId == R.id.nav_drawer_remote) {
             return new Intent(this, RemoteManagementActivity.class);

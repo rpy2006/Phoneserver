@@ -92,6 +92,7 @@ public class ServerService extends Service {
             if (started) {
                 startTimeMillis = System.currentTimeMillis();
                 ServerStats.get().reset();
+                com.yadaventerprise.phoneserver.network.http.ConnectionMonitor.reset();
                 ServerStats.get().logServerStarted();
                 IconSwitcher.setOnline(this, true);
                 JSONObject data = new JSONObject();
@@ -232,6 +233,14 @@ public class ServerService extends Service {
 
     public static boolean isHttpsRunning() {
         return secureServer != null && secureServer.isRunning();
+    }
+
+    /** Number of client handler slots currently in use across both listeners. */
+    public static int getActiveHandlerCount() {
+        int count = 0;
+        if (server != null) count += server.getActiveClientCount();
+        if (secureServer != null) count += secureServer.getActiveClientCount();
+        return count;
     }
 
     /** Milliseconds the server has been running, or 0 if it's not running. */

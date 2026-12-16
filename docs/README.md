@@ -27,6 +27,7 @@ PhoneServer is a single-module Android app that runs an HTTP server on the devic
 - [Ad Network Manager](features/ad-network.md) — opt-in ad server, accounts, campaigns, creatives, counting, and billing.
 - [Phase 8 backup/import/export](features/phase8-backup-import-export.md) — encrypted backup packages, validation, restore, config import/export, recovery, rollback.
 - [Remote access and management](features/remote-access.md) — enable switch, HTTPS, QR pairing, roles, device monitoring, audit and file controls.
+- [Advanced Networking](advanced-networking/README.md) — incremental network overview, remote access, diagnostics, proxy/tunnels and access controls.
 
 ## API reference
 

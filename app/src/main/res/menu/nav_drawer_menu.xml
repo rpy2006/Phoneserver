@@ -55,6 +55,10 @@
             android:icon="@drawable/ic_code_docs"
             android:title="Developer Platform" />
         <item
+            android:id="@+id/nav_drawer_advanced_networking"
+            android:icon="@drawable/ic_globe"
+            android:title="Advanced Networking" />
+        <item
             android:id="@+id/nav_drawer_remote"
             android:icon="@drawable/ic_device_admin"
             android:title="Remote Management" />

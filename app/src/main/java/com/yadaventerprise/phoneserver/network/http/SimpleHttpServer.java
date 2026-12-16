@@ -202,6 +202,9 @@ public class SimpleHttpServer {
                 if (running) Log.e(TAG, "Accept failed", e);
                 continue;
             }
+            String remoteIp = client.getInetAddress() != null
+                    ? client.getInetAddress().getHostAddress() : "unknown";
+            ConnectionRecord record = ConnectionMonitor.begin(remoteIp);
             if (!clientSlots.tryAcquire()) {
                 // Too many clients already being served: shed load instead of spawning unbounded threads.
                 try {
@@ -209,6 +212,7 @@ public class SimpleHttpServer {
                             .getBytes(StandardCharsets.US_ASCII));
                 } catch (IOException ignored) {
                 }
+                ConnectionMonitor.complete(record, 503, 0, false, "load shed");
                 try {
                     client.close();
                 } catch (IOException ignored) {
@@ -216,9 +220,10 @@ public class SimpleHttpServer {
                 continue;
             }
             try {
-                Thread t = new Thread(() -> handleClient(client), "PhoneServer-Client");
+                Thread t = new Thread(() -> handleClient(client, record), "PhoneServer-Client");
                 t.start();
             } catch (Throwable t) {
+                ConnectionMonitor.complete(record, 503, 0, false, "client thread unavailable");
                 clientSlots.release();
                 try {
                     client.close();
@@ -398,6 +403,34 @@ public class SimpleHttpServer {
 
     // ---- connection handling ----
 
+    /** Wraps the socket's InputStream just to count bytes actually read from a client. */
+    private static class CountingInputStream extends InputStream {
+        private final InputStream delegate;
+        private long count = 0;
+
+        CountingInputStream(InputStream delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public int read() throws IOException {
+            int value = delegate.read();
+            if (value >= 0) count++;
+            return value;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            int read = delegate.read(b, off, len);
+            if (read > 0) count += read;
+            return read;
+        }
+
+        long count() {
+            return count;
+        }
+    }
+
     /** Wraps the socket's OutputStream just to count bytes written, for real traffic stats. */
     private static class CountingOutputStream extends OutputStream {
         private final OutputStream delegate;
@@ -429,20 +462,22 @@ public class SimpleHttpServer {
         }
     }
 
-    private void handleClient(Socket socket) {
+    private void handleClient(Socket socket, ConnectionRecord record) {
         Request req = null;
+        CountingInputStream in = null;
         CountingOutputStream out = null;
         long started = System.currentTimeMillis();
         activeSockets.add(socket);
         try (Socket s = socket) {
             s.setSoTimeout(CLIENT_TIMEOUT_MS);
-            InputStream in = s.getInputStream();
+            in = new CountingInputStream(s.getInputStream());
             req = readRequest(in);
             if (req == null) return;
 
             req.startedAtMillis = started;
             out = new CountingOutputStream(s.getOutputStream());
             req.remoteIp = s.getInetAddress() != null ? s.getInetAddress().getHostAddress() : "unknown";
+            ConnectionMonitor.update(record, req.method, req.path, in.count());
             CURRENT_REQUEST.set(req);
 
             if (IpBlockStore.get(appContext).isBlocked(req.remoteIp)) {
@@ -463,8 +498,15 @@ public class SimpleHttpServer {
             Log.e(TAG, "Client handling error", e);
         } finally {
             int outcomeStatus = req == null ? 0 : (req.blocked ? 403 : req.responseStatus);
+            long responseBytes = out == null ? 0 : out.count();
+            String reason = req == null ? "request not read"
+                    : (req.blocked ? "blocked" : "");
+            ConnectionMonitor.update(record, req == null ? null : req.method,
+                    req == null ? null : req.path, in == null ? 0 : in.count());
             ServerStats.get().recordOutcome(outcomeStatus, req != null && req.blocked,
                     System.currentTimeMillis() - started);
+            ConnectionMonitor.complete(record, outcomeStatus, responseBytes,
+                    req != null && req.blocked, reason);
             logAccess(req, out, started);
             CURRENT_REQUEST.remove();
             activeSockets.remove(socket);
