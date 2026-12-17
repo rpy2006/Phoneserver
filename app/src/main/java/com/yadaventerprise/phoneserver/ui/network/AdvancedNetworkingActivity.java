@@ -43,6 +43,8 @@ public class AdvancedNetworkingActivity extends AppCompatActivity {
                 v -> open(com.yadaventerprise.phoneserver.ui.security.BlockedIpsActivity.class));
         findViewById(R.id.row_device_pairing).setOnClickListener(
                 v -> open(com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity.class));
+        findViewById(R.id.row_network_profiles).setOnClickListener(v -> open(NetworkProfilesActivity.class));
+        findViewById(R.id.row_bandwidth_control).setOnClickListener(v -> open(BandwidthControlActivity.class));
     }
 
     @Override

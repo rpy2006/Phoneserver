@@ -78,6 +78,7 @@ public class ServerService extends Service {
 
     private void startServer() {
         ContentStore.setServerDesiredRunning(this, true);
+        com.yadaventerprise.phoneserver.data.network.BandwidthLimiter.get().refresh(this);
         try {
             com.yadaventerprise.phoneserver.data.transfer.TransferManager tm = com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(this);
             tm.recoverInterrupted();

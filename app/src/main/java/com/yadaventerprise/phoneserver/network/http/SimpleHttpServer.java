@@ -415,14 +415,20 @@ public class SimpleHttpServer {
         @Override
         public int read() throws IOException {
             int value = delegate.read();
-            if (value >= 0) count++;
+            if (value >= 0) {
+                count++;
+                com.yadaventerprise.phoneserver.data.network.BandwidthLimiter.get().acquireUpload(1);
+            }
             return value;
         }
 
         @Override
         public int read(byte[] b, int off, int len) throws IOException {
             int read = delegate.read(b, off, len);
-            if (read > 0) count += read;
+            if (read > 0) {
+                count += read;
+                com.yadaventerprise.phoneserver.data.network.BandwidthLimiter.get().acquireUpload(read);
+            }
             return read;
         }
 
@@ -442,12 +448,14 @@ public class SimpleHttpServer {
 
         @Override
         public void write(int b) throws IOException {
+            com.yadaventerprise.phoneserver.data.network.BandwidthLimiter.get().acquireDownload(1);
             delegate.write(b);
             count++;
         }
 
         @Override
         public void write(byte[] b, int off, int len) throws IOException {
+            if (len > 0) com.yadaventerprise.phoneserver.data.network.BandwidthLimiter.get().acquireDownload(len);
             delegate.write(b, off, len);
             count += len;
         }
