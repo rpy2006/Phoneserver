@@ -2,6 +2,9 @@ package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
 import com.yadaventerprise.phoneserver.data.network.ConnectionHistoryStore;
+import com.yadaventerprise.phoneserver.data.network.ddns.DdnsStore;
+import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRule;
+import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRuleStore;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.network.diagnostics.NetworkDiagnostic;
 import com.yadaventerprise.phoneserver.network.diagnostics.NetworkDiagnostics;
@@ -44,6 +47,23 @@ public final class NetworkApi {
             json.put("generatedAt", System.currentTimeMillis());
             json.put("entries", ConnectionHistoryStore.get(context).list(limit));
             json.put("limit", limit);
+            DataApi.sendJson(context, req, out, 200, json);
+            return;
+        }
+        if ("ddns".equals(section)) {
+            DataApi.requireSystemRead(auth);
+            DataApi.requireMethod(method, "GET");
+            DataApi.sendJson(context, req, out, 200, DdnsStore.get(context).get().toSafeJson());
+            return;
+        }
+        if ("proxy".equals(section)) {
+            DataApi.requireSystemRead(auth);
+            DataApi.requireMethod(method, "GET");
+            JSONObject json = new JSONObject();
+            json.put("enabled", ProxyRuleStore.get(context).isEnabled());
+            JSONArray rules = new JSONArray();
+            for (ProxyRule rule : ProxyRuleStore.get(context).list()) rules.put(rule.toJson());
+            json.put("rules", rules);
             DataApi.sendJson(context, req, out, 200, json);
             return;
         }

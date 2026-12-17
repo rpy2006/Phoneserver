@@ -115,6 +115,7 @@ public class ServerService extends Service {
             warnIfStorageLow();
         }
         AdNetworkManager.startIfEnabled(this);
+        com.yadaventerprise.phoneserver.data.network.ddns.DdnsScheduler.scheduleNext(this);
         BackupScheduler.scheduleNext(this);
         ScheduledTaskScheduler.scheduleNext(this);
         MaintenanceScheduler.scheduleNext(this);

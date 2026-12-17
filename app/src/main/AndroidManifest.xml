@@ -119,6 +119,8 @@
         <activity android:name="com.yadaventerprise.phoneserver.ui.network.NetworkProfilesActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.network.NetworkDiagnosticsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.network.ConnectionMonitorActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.network.DdnsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.network.ReverseProxyActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.RemoteManagementActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.RegisteredDevicesActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
@@ -197,5 +199,6 @@
 
         <receiver android:name="com.yadaventerprise.phoneserver.service.ScheduledTaskReceiver" android:exported="false" />
         <receiver android:name="com.yadaventerprise.phoneserver.service.MaintenanceAlarmReceiver" android:exported="false" />
+        <receiver android:name="com.yadaventerprise.phoneserver.data.network.ddns.DdnsReceiver" android:exported="false" />
     </application>
 </manifest>

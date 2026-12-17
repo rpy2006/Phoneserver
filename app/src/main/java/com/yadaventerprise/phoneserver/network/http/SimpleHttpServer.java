@@ -2,6 +2,8 @@ package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
 import android.util.Log;
+import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRule;
+import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRuleStore;
 import com.yadaventerprise.phoneserver.data.security.AccessLogEntry;
 import com.yadaventerprise.phoneserver.data.security.AccessLogStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
@@ -247,6 +249,8 @@ public class SimpleHttpServer {
     public static class Request {
         public String method;
         public String path;
+        /** Original request target including the query string, used by the reverse proxy. */
+        public String rawTarget = "";
         public boolean secure;
         public String remoteIp = "unknown";
         Map<String, String> query = new HashMap<>();
@@ -314,6 +318,7 @@ public class SimpleHttpServer {
         req.method = parts[0];
 
         String fullPath = parts[1];
+        req.rawTarget = fullPath;
         int q = fullPath.indexOf('?');
         if (q >= 0) {
             req.path = fullPath.substring(0, q);
@@ -612,6 +617,29 @@ public class SimpleHttpServer {
         }
     }
 
+    /** Returns true when the request was handled as a reverse-proxy request. */
+    private boolean handleReverseProxy(Request req, OutputStream out) throws IOException {
+        ProxyRule rule = ProxyRuleStore.get(appContext).findForHost(req.headers.get("host"));
+        if (rule == null) return false;
+        if (!rule.matchesPath(req.path)) {
+            writeResponse(out, 403, "application/json",
+                    "{\"error\":\"proxy path not allowed\"}".getBytes(StandardCharsets.UTF_8));
+            return true;
+        }
+        boolean write = req.method != null && (req.method.equals("POST") || req.method.equals("PUT")
+                || req.method.equals("PATCH") || req.method.equals("DELETE"));
+        if (rule.requireAuth && !isAuthorizedForFiles(req, write)) {
+            writeUnauthorized(out);
+            return true;
+        }
+        ReverseProxyClient.Result result = ReverseProxyClient.forward(
+                rule, req.method, req.rawTarget, req.body, req.headers, getPort(), 0);
+        if (!result.error.isEmpty()) Log.w(TAG, "reverse proxy: " + result.error);
+        noteResponseBytes(result.body.length);
+        writeResponse(out, result.status, result.contentType, result.body);
+        return true;
+    }
+
     void route(Request req, OutputStream out) throws IOException {
         String path = req.path;
 
@@ -629,6 +657,13 @@ public class SimpleHttpServer {
         if (req.bodyTooLarge) {
             writeResponse(out, 413, "application/json",
                     "{\"error\":\"request body too large\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        // Host-based reverse proxy. Off by default, and only for explicitly
+        // configured hosts with a fixed loopback/private upstream. Unmatched
+        // hosts continue to use the normal local routes below.
+        if (handleReverseProxy(req, out)) {
             return;
         }
 

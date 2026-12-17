@@ -45,6 +45,8 @@ public class AdvancedNetworkingActivity extends AppCompatActivity {
                 v -> open(com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity.class));
         findViewById(R.id.row_network_profiles).setOnClickListener(v -> open(NetworkProfilesActivity.class));
         findViewById(R.id.row_bandwidth_control).setOnClickListener(v -> open(BandwidthControlActivity.class));
+        findViewById(R.id.row_ddns).setOnClickListener(v -> open(DdnsActivity.class));
+        findViewById(R.id.row_reverse_proxy).setOnClickListener(v -> open(ReverseProxyActivity.class));
     }
 
     @Override
