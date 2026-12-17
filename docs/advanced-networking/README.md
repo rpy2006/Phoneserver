@@ -6,6 +6,7 @@
 - [Architecture audit](architecture-audit.md)
 - [Stage 1: Network Overview and Remote Access](stage1-network-overview-remote-access.md)
 - [Stage 2: Diagnostics and Connection Monitor](stage2-diagnostics-connection-monitor.md)
+- [Stage 3: IP Rules and Device Pairing](stage3-ip-rules-device-pairing.md)
 
 This section tracks the incremental Advanced Networking module. It is an
 in-app feature set only: no admin website, no second HTTP server, and no new

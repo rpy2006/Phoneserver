@@ -54,37 +54,63 @@ public class BlockedIpsActivity extends AppCompatActivity implements BlockedIpAd
 
     private void showAddDialog() {
         EditText input = new EditText(this);
-        input.setHint("IP address");
+        input.setHint("IP or IPv4 CIDR (e.g. 192.168.1.10 or 10.0.0.0/24)");
         input.setSingleLine(true);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
         input.setPadding(padding, padding / 2, padding, padding / 2);
 
         new AlertDialog.Builder(this)
-                .setTitle("Block an IP address")
+                .setTitle("Add IP rule")
                 .setView(input)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Block", (dialog, which) -> {
-                    String ip = input.getText().toString().trim();
-                    if (!IpBlockStore.isValidIp(ip)) {
-                        Toast.makeText(this, "Enter a valid IPv4 or IPv6 address",
-                                Toast.LENGTH_LONG).show();
+                .setPositiveButton("Next", (dialog, which) -> {
+                    String value = input.getText().toString().trim();
+                    if (value.isEmpty()) return;
+                    if (!IpBlockStore.isValidRule(value)) {
+                        Toast.makeText(this, "Enter a valid IP or IPv4 CIDR", Toast.LENGTH_LONG).show();
                         return;
                     }
-                    if (IpBlockStore.isLoopback(ip)) {
-                        Toast.makeText(this, "Loopback addresses cannot be blocked",
-                                Toast.LENGTH_LONG).show();
+                    if (IpBlockStore.matchesLoopback(value)) {
+                        Toast.makeText(this, "Loopback addresses cannot be blocked", Toast.LENGTH_LONG).show();
                         return;
                     }
-                    IpBlockStore.get(this).block(ip, "Added manually", 0, "user");
+                    showActionDialog(value);
+                })
+                .show();
+    }
+
+    private void showActionDialog(String value) {
+        new AlertDialog.Builder(this)
+                .setTitle("Rule for " + value)
+                .setItems(new CharSequence[]{
+                        "Block permanently",
+                        "Block for 15 minutes",
+                        "Block for 24 hours",
+                        "Allow permanently (trusted)"
+                }, (dialog, which) -> {
+                    String action = which == 3 ? IpBlockStore.ACTION_ALLOW : IpBlockStore.ACTION_BLOCK;
+                    long duration = 0;
+                    if (which == 1) duration = 15L * 60L * 1000L;
+                    if (which == 2) duration = 24L * 60L * 60L * 1000L;
+                    String reason = action.equals(IpBlockStore.ACTION_ALLOW) ? "Allowed manually" : "Blocked manually";
+                    IpBlockStore.Block saved = IpBlockStore.get(getApplicationContext())
+                            .addRule(value, action, reason, duration, "admin");
+                    if (saved == null) {
+                        Toast.makeText(this, "Could not save rule", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Toast.makeText(this, (saved.isAllow() ? "Allowed " : "Blocked ") + saved.value,
+                            Toast.LENGTH_SHORT).show();
                     load();
                 })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
     @Override
     public void onUnblock(IpBlockStore.Block block) {
-        IpBlockStore.get(this).unblock(block.ip);
-        Toast.makeText(this, "Unblocked " + block.ip, Toast.LENGTH_SHORT).show();
+        IpBlockStore.get(this).remove(block.key());
+        Toast.makeText(this, "Removed " + block.value, Toast.LENGTH_SHORT).show();
         load();
     }
 }

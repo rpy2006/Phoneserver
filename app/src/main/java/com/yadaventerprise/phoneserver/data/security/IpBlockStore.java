@@ -14,9 +14,11 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Persistent IP block list used by the HTTP server before routing. */
+/** Persistent IP access rules used by the HTTP server before routing. */
 public final class IpBlockStore {
 
+    public static final String ACTION_BLOCK = "block";
+    public static final String ACTION_ALLOW = "allow";
     private static final String TAG = "IpBlockStore";
     private static volatile IpBlockStore instance;
 
@@ -44,41 +46,65 @@ public final class IpBlockStore {
 
     public boolean isBlocked(String ip) {
         if (ip == null || ip.trim().isEmpty() || isLoopback(ip)) return false;
-        String key = normalize(ip);
         synchronized (lock) {
             ensureLoaded();
-            Block block = blocks.get(key);
-            if (block == null) return false;
-            if (block.expiresAt > 0 && block.expiresAt <= System.currentTimeMillis()) {
-                blocks.remove(key);
-                return false;
+            pruneExpiredLocked(System.currentTimeMillis());
+            boolean blocked = false;
+            for (Block block : blocks.values()) {
+                if (!block.matches(ip)) continue;
+                if (ACTION_ALLOW.equals(block.action)) return false;
+                if (ACTION_BLOCK.equals(block.action)) blocked = true;
             }
-            return true;
+            return blocked;
         }
     }
 
     public void block(String ip, String reason, long durationMs, String blockedBy) {
-        if (ip == null || !isValidIp(ip) || isLoopback(ip)) return;
-        String key = normalize(ip);
-        long now = System.currentTimeMillis();
+        addRule(ip, ACTION_BLOCK, reason, durationMs, blockedBy);
+    }
+
+    public Block addRule(String value, String action, String reason, long durationMs, String createdBy) {
+        Block normalized = normalizeRule(value, action, reason, durationMs, createdBy);
+        if (normalized == null) return null;
+        if (ACTION_BLOCK.equals(normalized.action) && matchesLoopback(normalized.value)) return null;
         synchronized (lock) {
             ensureLoaded();
-            Block block = new Block();
-            block.ip = key;
-            block.reason = reason == null ? "" : reason.trim();
-            block.createdAt = now;
-            block.expiresAt = durationMs > 0 ? now + durationMs : 0;
-            block.blockedBy = blockedBy == null ? "app" : blockedBy;
-            blocks.put(key, block);
+            pruneExpiredLocked(System.currentTimeMillis());
+            blocks.put(normalized.key(), normalized);
             save();
+            return normalized.copy();
         }
     }
 
     public void unblock(String ip) {
         if (ip == null) return;
+        String normalized = normalize(ip);
+        if (normalized.isEmpty()) return;
         synchronized (lock) {
             ensureLoaded();
-            if (blocks.remove(normalize(ip)) != null) save();
+            boolean changed = false;
+            java.util.Iterator<Map.Entry<String, Block>> it = blocks.entrySet().iterator();
+            while (it.hasNext()) {
+                Block block = it.next().getValue();
+                if (block == null) continue;
+                if (normalized.equals(normalize(block.value)) || normalized.equals(normalize(block.ip))) {
+                    it.remove();
+                    changed = true;
+                }
+            }
+            // Legacy key fallback.
+            if (blocks.remove(normalized) != null) changed = true;
+            if (changed) save();
+        }
+    }
+
+    public boolean remove(String key) {
+        if (key == null || key.trim().isEmpty()) return false;
+        synchronized (lock) {
+            ensureLoaded();
+            boolean removed = blocks.remove(key) != null;
+            if (removed) save();
+            return removed;
         }
     }
 
@@ -87,9 +113,8 @@ public final class IpBlockStore {
         long now = System.currentTimeMillis();
         synchronized (lock) {
             ensureLoaded();
-            for (Block block : blocks.values()) {
-                if (block.expiresAt == 0 || block.expiresAt > now) result.add(block);
-            }
+            pruneExpiredLocked(now);
+            for (Block block : blocks.values()) result.add(block.copy());
         }
         Collections.sort(result, new Comparator<Block>() {
             @Override
@@ -101,7 +126,24 @@ public final class IpBlockStore {
     }
 
     public int countActive() {
-        return list().size();
+        int count = 0;
+        for (Block block : list()) {
+            if (ACTION_BLOCK.equals(block.action)) count++;
+        }
+        return count;
+    }
+
+    private void pruneExpiredLocked(long now) {
+        boolean changed = false;
+        java.util.Iterator<Map.Entry<String, Block>> it = blocks.entrySet().iterator();
+        while (it.hasNext()) {
+            Block block = it.next().getValue();
+            if (block.expiresAt > 0 && block.expiresAt <= now) {
+                it.remove();
+                changed = true;
+            }
+        }
+        if (changed) save();
     }
 
     private void ensureLoaded() {
@@ -115,11 +157,11 @@ public final class IpBlockStore {
                 JSONObject item = array.optJSONObject(i);
                 if (item == null) continue;
                 Block block = Block.fromJson(item);
-                if (block.ip == null || block.ip.isEmpty()) continue;
-                blocks.put(block.ip, block);
+                if (block.value == null || block.value.isEmpty()) continue;
+                blocks.put(block.key(), block);
             }
         } catch (Exception e) {
-            Log.w(TAG, "could not read blocked IPs", e);
+            Log.w(TAG, "could not read IP rules", e);
         }
     }
 
@@ -128,16 +170,39 @@ public final class IpBlockStore {
             JSONArray array = new JSONArray();
             for (Block block : blocks.values()) array.put(block.toJson());
             JSONObject json = new JSONObject();
+            json.put("version", 2);
             json.put("blocks", array);
             JsonStorage.writeJsonAtomic(file, json, true);
             SecurityPaths.restrict(file);
         } catch (Exception e) {
-            Log.e(TAG, "could not save blocked IPs", e);
+            Log.e(TAG, "could not save IP rules", e);
         }
     }
 
+    private static Block normalizeRule(String value, String action, String reason, long durationMs, String createdBy) {
+        if (value == null) return null;
+        String normalizedValue = normalize(value);
+        if (normalizedValue.isEmpty()) return null;
+        String normalizedAction = ACTION_ALLOW.equalsIgnoreCase(action) ? ACTION_ALLOW : ACTION_BLOCK;
+        boolean cidr = normalizedValue.contains("/");
+        if (cidr) {
+            if (!isValidCidr(normalizedValue)) return null;
+        } else {
+            if (!isValidIp(normalizedValue)) return null;
+        }
+        long now = System.currentTimeMillis();
+        Block block = new Block();
+        block.value = normalizedValue;
+        block.action = normalizedAction;
+        block.reason = reason == null ? "" : reason.trim();
+        block.createdAt = now;
+        block.expiresAt = durationMs > 0 ? now + durationMs : 0;
+        block.blockedBy = createdBy == null || createdBy.trim().isEmpty() ? "app" : createdBy.trim();
+        return block;
+    }
+
     private static String normalize(String ip) {
-        return ip.trim().toLowerCase(Locale.US);
+        return ip == null ? "" : ip.trim().toLowerCase(Locale.US);
     }
 
     public static boolean isValidIp(String ip) {
@@ -150,7 +215,81 @@ public final class IpBlockStore {
                     || (c >= 'A' && c <= 'F') || c == '.' || c == ':' || c == '%';
             if (!allowed) return false;
         }
-        return value.contains(".") || value.contains(":");
+        if (value.contains(":")) return true;
+        return isValidIpv4(value);
+    }
+
+    public static boolean isValidRule(String value) {
+        if (value == null) return false;
+        String v = normalize(value);
+        return v.contains("/") ? isValidCidr(v) : isValidIp(v);
+    }
+
+    public static boolean isValidCidr(String value) {
+        if (value == null) return false;
+        String v = value.trim();
+        int slash = v.indexOf('/');
+        if (slash <= 0 || slash != v.lastIndexOf('/')) return false;
+        String ip = v.substring(0, slash).trim();
+        String prefixText = v.substring(slash + 1).trim();
+        if (!isValidIpv4(ip)) return false;
+        try {
+            int prefix = Integer.parseInt(prefixText);
+            return prefix >= 0 && prefix <= 32;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isValidIpv4(String ip) {
+        if (ip == null) return false;
+        String[] parts = ip.trim().split("\\.");
+        if (parts.length != 4) return false;
+        for (String part : parts) {
+            if (part.isEmpty() || part.length() > 3) return false;
+            for (int i = 0; i < part.length(); i++) {
+                if (part.charAt(i) < '0' || part.charAt(i) > '9') return false;
+            }
+            try {
+                int n = Integer.parseInt(part);
+                if (n < 0 || n > 255) return false;
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static boolean matches(String ruleValue, String ip) {
+        if (ruleValue == null || ip == null) return false;
+        String rule = normalize(ruleValue);
+        String candidate = normalize(ip);
+        if (rule.isEmpty() || candidate.isEmpty()) return false;
+        if (!rule.contains("/")) return rule.equals(candidate);
+        if (!isValidIpv4(candidate) || !isValidCidr(rule)) return false;
+        int slash = rule.indexOf('/');
+        long ruleIp = ipv4ToLong(rule.substring(0, slash));
+        long candidateIp = ipv4ToLong(candidate);
+        int prefix = Integer.parseInt(rule.substring(slash + 1));
+        long mask = prefix == 0 ? 0L : (0xffffffffL << (32 - prefix)) & 0xffffffffL;
+        return (ruleIp & mask) == (candidateIp & mask);
+    }
+
+    private static long ipv4ToLong(String ip) {
+        String[] parts = ip.trim().split("\\.");
+        long result = 0;
+        for (String part : parts) {
+            result = (result << 8) | (Integer.parseInt(part) & 0xff);
+        }
+        return result & 0xffffffffL;
+    }
+
+    public static boolean matchesLoopback(String ruleValue) {
+        String v = normalize(ruleValue);
+        if (v.isEmpty()) return false;
+        if (!v.contains("/")) return isLoopback(v);
+        // Conservative: reject CIDRs that include loopback.
+        return matches(v, "127.0.0.1") || matches(v, "127.0.0.2");
     }
 
     public static boolean isLoopback(String ip) {
@@ -161,19 +300,49 @@ public final class IpBlockStore {
     }
 
     public static class Block {
-        public String ip = "";
+        public String value = "";
+        public String action = ACTION_BLOCK;
         public String reason = "";
         public long createdAt;
         public long expiresAt;
         public String blockedBy = "app";
 
+        /** Backward-compatible alias used by older callers/UI. */
+        public String ip = "";
+
         public boolean isPermanent() {
             return expiresAt <= 0;
         }
 
+        public boolean isAllow() {
+            return ACTION_ALLOW.equals(action);
+        }
+
+        public String key() {
+            return action + "|" + normalize(value);
+        }
+
+        public boolean matches(String candidateIp) {
+            return IpBlockStore.matches(value, candidateIp);
+        }
+
+        Block copy() {
+            Block b = new Block();
+            b.value = value;
+            b.action = action;
+            b.reason = reason;
+            b.createdAt = createdAt;
+            b.expiresAt = expiresAt;
+            b.blockedBy = blockedBy;
+            b.ip = value;
+            return b;
+        }
+
         JSONObject toJson() throws Exception {
             JSONObject json = new JSONObject();
-            json.put("ip", ip);
+            json.put("value", value);
+            json.put("ip", value); // compatibility
+            json.put("action", action);
             json.put("reason", reason);
             json.put("createdAt", createdAt);
             json.put("expiresAt", expiresAt);
@@ -183,7 +352,10 @@ public final class IpBlockStore {
 
         static Block fromJson(JSONObject json) {
             Block block = new Block();
-            block.ip = json.optString("ip", "");
+            block.value = normalize(json.optString("value", json.optString("ip", "")));
+            block.ip = block.value;
+            block.action = ACTION_ALLOW.equalsIgnoreCase(json.optString("action", ACTION_BLOCK))
+                    ? ACTION_ALLOW : ACTION_BLOCK;
             block.reason = json.optString("reason", "");
             block.createdAt = json.optLong("createdAt", 0);
             block.expiresAt = json.optLong("expiresAt", 0);

@@ -45,7 +45,8 @@ public class BlockedIpAdapter extends RecyclerView.Adapter<BlockedIpAdapter.Hold
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         IpBlockStore.Block block = blocks.get(position);
-        holder.ip.setText(block.ip);
+        String label = (block.isAllow() ? "ALLOW " : "BLOCK ") + block.value;
+        holder.ip.setText(label);
         holder.reason.setText(block.reason.isEmpty() ? "No reason recorded" : block.reason);
         String expiry;
         if (block.isPermanent()) {
@@ -55,6 +56,7 @@ public class BlockedIpAdapter extends RecyclerView.Adapter<BlockedIpAdapter.Hold
                     .format(new Date(block.expiresAt));
         }
         holder.expiry.setText(expiry + " · by " + block.blockedBy);
+        holder.remove.setText("Remove");
         holder.remove.setOnClickListener(v -> listener.onUnblock(block));
     }
 

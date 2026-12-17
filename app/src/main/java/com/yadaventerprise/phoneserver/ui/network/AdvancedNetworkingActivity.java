@@ -39,6 +39,10 @@ public class AdvancedNetworkingActivity extends AppCompatActivity {
                 v -> open(NetworkDiagnosticsActivity.class));
         findViewById(R.id.row_connection_monitor).setOnClickListener(
                 v -> open(ConnectionMonitorActivity.class));
+        findViewById(R.id.row_ip_rules).setOnClickListener(
+                v -> open(com.yadaventerprise.phoneserver.ui.security.BlockedIpsActivity.class));
+        findViewById(R.id.row_device_pairing).setOnClickListener(
+                v -> open(com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity.class));
     }
 
     @Override
