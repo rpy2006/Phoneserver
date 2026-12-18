@@ -9,13 +9,24 @@ import org.junit.Test;
 public class IpBlockStoreTest {
 
     @Test
-    public void blocksExactIpAndExpires() throws Exception {
+    public void blocksExactIp() throws Exception {
         File f = Files.createTempFile("iprules", ".json").toFile();
         f.delete();
         IpBlockStore store = new IpBlockStore(f);
-        store.block("203.0.113.5", "bad", 60_000L, "test");
+        store.block("203.0.113.5", "bad", 0L, "test");
         assertTrue(store.isBlocked("203.0.113.5"));
         assertFalse(store.isBlocked("203.0.113.6"));
+    }
+
+    @Test
+    public void temporaryRulesExpire() throws Exception {
+        File f = Files.createTempFile("iprules", ".json").toFile();
+        f.delete();
+        IpBlockStore store = new IpBlockStore(f);
+        store.block("203.0.113.7", "temporary", 100L, "test");
+        assertTrue(store.isBlocked("203.0.113.7"));
+        Thread.sleep(250L);
+        assertFalse(store.isBlocked("203.0.113.7"));
     }
 
     @Test

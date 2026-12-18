@@ -5072,6 +5072,151 @@
           }
         }
       }
+    },
+    "/network/overview": {
+      "get": {
+        "operationId": "getNetworkOverview",
+        "summary": "Network listener and address overview (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "Listener, address and remote-access state"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/connections": {
+      "get": {
+        "operationId": "getNetworkConnections",
+        "summary": "PhoneServer-only active/recent connections (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "Connection snapshot and aggregate counters"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/history": {
+      "get": {
+        "operationId": "getNetworkHistory",
+        "summary": "Bounded aggregate connection snapshots (admin or system.read)",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "default": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregate history entries"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/ddns": {
+      "get": {
+        "operationId": "getNetworkDdns",
+        "summary": "Credential-masked dynamic DNS status (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "DDNS provider, state, last IP, last update and errors"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/proxy": {
+      "get": {
+        "operationId": "getNetworkProxy",
+        "summary": "Reverse-proxy enabled flag and rules (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "Host-based proxy rules with fixed loopback/private upstreams"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/diagnostics": {
+      "post": {
+        "operationId": "runNetworkDiagnostics",
+        "summary": "Bounded DNS/ping/port/HTTP/connectivity checks (admin only)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["all", "dns", "ping", "port", "http", "connectivity"],
+                    "default": "all"
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "Hostname for DNS or IP literal for ping/port",
+                    "default": "127.0.0.1"
+                  },
+                  "port": {
+                    "type": "string",
+                    "default": "8080"
+                  },
+                  "httpUrl": {
+                    "type": "string",
+                    "description": "Origin or path for HTTP checks; no query, fragment or credentials"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Real check results with status, elapsed time and errors"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden for non-admin credentials"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -36,7 +36,7 @@ Two read-only status endpoints were added to the existing authenticated network 
 **Security decisions**
 - Reverse proxy only: the destination is fixed by configuration. There is no caller-supplied URL, so this cannot be used as an open proxy.
 - Upstreams are restricted to literal loopback/private IPs to prevent DNS rebinding and SSRF to public services.
-- Proxying to this server's own listener port on loopback is refused to prevent self-forwarding loops.
+- Proxying to this server's own HTTP or HTTPS listener port on loopback is refused to prevent self-forwarding loops (Stage 7 fixed the HTTPS-port case).
 - Each rule can require the existing access password; when required, unauthenticated requests are rejected with the existing unauthorized response.
 - Request targets are restricted to a single encoded path+query component (no absolute form, backslashes or control characters); path prefixes are checked before forwarding.
 - Upstream errors never echo the upstream URL or exception text to clients or logs. Self-signed upstream certificates are not trusted (no trust-all manager).

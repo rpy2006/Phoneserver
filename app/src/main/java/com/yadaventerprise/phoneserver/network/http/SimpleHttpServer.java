@@ -24,6 +24,7 @@ import com.yadaventerprise.phoneserver.data.files.FileVersion;
 import com.yadaventerprise.phoneserver.data.files.FileVersionStore;
 import com.yadaventerprise.phoneserver.model.ApiEndpointConfig;
 import com.yadaventerprise.phoneserver.model.KeyValue;
+import com.yadaventerprise.phoneserver.network.tls.HttpsConfigStore;
 import com.yadaventerprise.phoneserver.security.PathGuard;
 import com.yadaventerprise.phoneserver.security.TokenUtil;
 import com.yadaventerprise.phoneserver.service.ServerService;
@@ -633,7 +634,8 @@ public class SimpleHttpServer {
             return true;
         }
         ReverseProxyClient.Result result = ReverseProxyClient.forward(
-                rule, req.method, req.rawTarget, req.body, req.headers, getPort(), 0);
+                rule, req.method, req.rawTarget, req.body, req.headers,
+                getPort(), HttpsConfigStore.get(appContext).get().port);
         if (!result.error.isEmpty()) Log.w(TAG, "reverse proxy: " + result.error);
         noteResponseBytes(result.body.length);
         writeResponse(out, result.status, result.contentType, result.body);

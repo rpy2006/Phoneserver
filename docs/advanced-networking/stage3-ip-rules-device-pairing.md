@@ -27,14 +27,13 @@ This stage hardens existing IP blocking and remote device pairing. It does not a
 
 **Existing secure base kept:** remote pairing uses `RemotePairingStore` with hashed pairing codes (`TokenUtil.hash`), short expiry (`RemoteSettings.pairingTtlMinutes`, default 10), pending/approved/rejected/consumed status, and device session issuance only after approval (`RemoteApi.requestPairing` / `pairingStatus` / approval flow).
 
-**Hardening/behavior:**
-- Pairing codes are generated server-side (`PairingStore.newCode()`), stored only as hashes, and are not logged.
-- Codes are short-lived and single-use in effect: consumed/rejected requests are not active; `findByCode` only returns active pending requests; status consume marks the request consumed and issues the device session token once.
-- QR payload contains only `{"type":"phoneserver_pair","baseUrl":...,"code":...}` for the selected HTTPS base URL; it does not contain session tokens, passwords, API tokens, or private keys.
-- The pairing screen refuses to generate/show a code unless HTTPS is enabled and pairing is enabled in Remote Access settings.
-- Device identity is stored as a `RemoteDevice` record; sessions are revocable from Registered Devices (`RemoteDeviceStore.revoke` + session revoke). Revoked devices cannot continue using revoked sessions.
+**Two existing pairing surfaces are kept distinct:**
+- **Remote-management device pairing** (`RemotePairingStore`, `DevicePairingActivity`): admin-generated hashed short-lived code, admin approval, then a device session. The QR payload is `{"code":...,"url":...}` with an HTTPS base URL (`HttpsConfig.qrBaseUrl()`); it contains no session token, password, API token or private key. Codes are not logged; consumed/rejected requests are not active; status consume marks the request consumed and issues the session once. The screen refuses to generate a code unless HTTPS and pairing are enabled.
+- **Add-server / QR pairing** (`PairingStore`, `PairingApi`, `QrFragment`, `QrCodeActivity`): one-time hashed code that is redeemed through `POST /api/pair` for a scoped editor API token (30-day expiry, 240 requests/minute). `PairingPayload.build()` emits `{"v":2,"type":"phoneserver","url":...,"fingerprint":...,"pairingCode":...,"name":...}`. The QR contains the one-time code, base URL and TLS fingerprint only; it never contains the issued token, a password or a private key. `PairingStore` hashes codes, expires them and allows a bounded number of attempts.
 
-**APIs/UI:** existing `/api/v1/remote/pair/*` and `/api/v1/remote/pairing*` endpoints; existing `DevicePairingActivity` and `RegisteredDevicesActivity`. Advanced Networking hub now links to Device Pairing and IP Rules.
+Device identity for remote-management pairing is stored as a `RemoteDevice` record; sessions are revocable from Registered Devices (`RemoteDeviceStore.revoke` + session revoke). Revoked devices cannot continue using revoked sessions.
+
+**APIs/UI:** `POST /api/pair` (Add-server QR pairing) and `/api/v1/remote/pairing/*` (remote-management approval flow, documented in `api/remote-api.md`). `DevicePairingActivity` and `RegisteredDevicesActivity` are the existing UI. Advanced Networking hub links to Device Pairing and IP Rules.
 
 ## Files changed
 

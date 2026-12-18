@@ -26,6 +26,7 @@ CA-signed certificate is configured.
 | Public website / `/status` | None |
 | File API / WebDAV | `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>` |
 | `/api/v1` data/storage | Access password or bearer token with the required permission/scope |
+| `/api/v1/network/*` | Admin credential or token with `system.read`; diagnostics requires admin. Non-loopback callers must use HTTPS when remote management requires HTTPS. |
 | `/api/pair` | Pairing code in the JSON body |
 | `/s/<token>` share links | Unpredictable token, plus optional per-link password |
 | Custom `/api/<name>` | Remote access enabled plus `X-Auth-Password`, `?pw=`, HTTP Basic, or a bearer token with `files.read`; write methods also require `files.write` |
@@ -43,6 +44,28 @@ scope, expiry and per-token rate limits.
 | `GET` | `/<asset>` | Other files under `files/website/` |
 
 Custom `/api/<name>` endpoints are not public; they require the file-API authentication listed above.
+
+## Advanced Networking API
+
+The authenticated `/api/v1/network/*` routes expose read-only state and a
+bounded admin-only diagnostics runner. They use the existing `DataApi`
+authentication, per-IP/per-token rate limits, quotas and concurrency limits;
+there is no second listener or `/admin` site.
+
+| Method | Path | Authorization | Description |
+|---|---|---|---|
+| `GET` | `/api/v1/network/overview` | admin or `system.read` | Listener state, local/private/configured public addresses, TLS certificate fingerprint and remote-access switches. |
+| `GET` | `/api/v1/network/connections` | admin or `system.read` | PhoneServer-only active/recent connection records and aggregate counters. |
+| `GET` | `/api/v1/network/history?limit=N` | admin or `system.read` | Up to `N` bounded aggregate snapshots (`1..120`, default `60`). |
+| `GET` | `/api/v1/network/ddns` | admin or `system.read` | Credential-masked DDNS status, last IP, last success/error and timestamps. |
+| `GET` | `/api/v1/network/proxy` | admin or `system.read` | Reverse-proxy enabled flag and host-based rules. |
+| `POST` | `/api/v1/network/diagnostics` | admin | Bounded DNS/ping/port/HTTP/connectivity checks with real timings and errors. |
+
+Single-check diagnostics use `{"type":"dns|ping|port|http|connectivity",
+"target":"...", "port":8080, "httpUrl":"..."}`; `{"type":"all"}` runs the
+standard set. Connection checks accept loopback/private IP literals only, do
+not follow redirects and do not bypass TLS validation. See the full
+[Advanced Networking API reference](../advanced-networking/api-reference.md).
 
 ## Files and statistics
 

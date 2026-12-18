@@ -10,6 +10,8 @@
 - [Stage 4: Network Profiles and Bandwidth Control](stage4-profiles-bandwidth.md)
 - [Stage 5: Dynamic DNS and Reverse Proxy](stage5-ddns-reverse-proxy.md)
 - [Stage 6: Tunnel Manager (Tailscale and WireGuard)](stage6-tailscale-wireguard.md)
+- [Stage 7: Final status, API contract and tests](stage7-final-status.md)
+- [API reference](api-reference.md)
 
 This section tracks the incremental Advanced Networking module. It is an
 in-app feature set only: no admin website, no second HTTP server, and no new
@@ -46,7 +48,8 @@ Detailed reports: [Stage 1](stage1-network-overview-remote-access.md),
 4. Network Profiles + Bandwidth Control — **implemented**
 5. Dynamic DNS + Reverse Proxy — **implemented**
 6. Tailscale + WireGuard — **implemented (detection and config hand-off only)**
-7. Tests + documentation — incremental; final consolidation pending
+7. Tests + documentation — implemented; see the [final status report](stage7-final-status.md) for observed build/test results and remaining limits.
 
-Nothing in this section is marked complete until it has code, tests and a
-stage report with observed build/test results.
+All seven stages have code, tests where practical and a stage report. Manual
+on-device verification and the pre-existing repository lint baseline remain open;
+see the final status report for the exact list.

@@ -582,6 +582,12 @@ public final class DataApi {
         endpoints.put("POST " + BASE + "/remote/files/delete");
         endpoints.put("POST " + BASE + "/remote/files/rename");
         endpoints.put("POST " + BASE + "/remote/files/mkdir");
+        endpoints.put("GET " + BASE + "/network/overview");
+        endpoints.put("GET " + BASE + "/network/connections");
+        endpoints.put("GET " + BASE + "/network/history");
+        endpoints.put("GET " + BASE + "/network/ddns");
+        endpoints.put("GET " + BASE + "/network/proxy");
+        endpoints.put("POST " + BASE + "/network/diagnostics");
         endpoints.put("GET/POST " + BASE + "/projects");
         endpoints.put("GET/PATCH/DELETE " + BASE + "/projects/{id}");
         endpoints.put("GET/POST " + BASE + "/projects/{id}/databases");

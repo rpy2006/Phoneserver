@@ -5,6 +5,8 @@ import com.yadaventerprise.phoneserver.data.network.ConnectionHistoryStore;
 import com.yadaventerprise.phoneserver.data.network.ddns.DdnsStore;
 import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRule;
 import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRuleStore;
+import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
+import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.network.diagnostics.NetworkDiagnostic;
 import com.yadaventerprise.phoneserver.network.diagnostics.NetworkDiagnostics;
@@ -24,6 +26,7 @@ public final class NetworkApi {
     static void handle(Context context, SimpleHttpServer.Request req, OutputStream out,
                        DataApi.Auth auth, List<String> parts) throws Exception {
         if (parts.size() != 2) throw DataException.notFound("network endpoint");
+        enforceTransport(context, req);
         String section = parts.get(1);
         String method = req.method == null ? "GET" : req.method.toUpperCase(Locale.US);
 
@@ -132,11 +135,32 @@ public final class NetworkApi {
         if ("all".equals(type)) {
             checks = NetworkDiagnostics.runAll(context, target, port, httpUrl);
         } else {
+            // HTTP checks take a URL, while the other checks take a host/IP.
+            String checkTarget = "http".equals(type) ? httpUrl : target;
             checks = java.util.Collections.singletonList(
-                    NetworkDiagnostics.run(context, type, target, port));
+                    NetworkDiagnostics.run(context, type, checkTarget, port));
         }
         for (NetworkDiagnostic check : checks) results.put(check.toJson());
         return results;
+    }
+
+    /**
+     * When remote management is enabled and requires HTTPS, non-loopback callers
+     * cannot read network state or run diagnostics over plain HTTP. Local UI and
+     * loopback callers are unaffected.
+     */
+    private static void enforceTransport(Context context, SimpleHttpServer.Request req)
+            throws DataException {
+        RemoteSettings settings = RemoteSettingsStore.get(context).get();
+        if (!settings.enabled || !settings.requireHttps) return;
+        if (!req.secure && !isLoopback(req.remoteIp)) {
+            throw DataException.forbidden("HTTPS is required for network management");
+        }
+    }
+
+    private static boolean isLoopback(String ip) {
+        return "127.0.0.1".equals(ip) || "::1".equals(ip)
+                || "0:0:0:0:0:0:0:1".equals(ip);
     }
 
     private static int boundedInt(String value, int min, int max, int fallback) {
