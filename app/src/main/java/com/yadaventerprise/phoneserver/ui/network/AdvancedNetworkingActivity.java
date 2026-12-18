@@ -47,6 +47,7 @@ public class AdvancedNetworkingActivity extends AppCompatActivity {
         findViewById(R.id.row_bandwidth_control).setOnClickListener(v -> open(BandwidthControlActivity.class));
         findViewById(R.id.row_ddns).setOnClickListener(v -> open(DdnsActivity.class));
         findViewById(R.id.row_reverse_proxy).setOnClickListener(v -> open(ReverseProxyActivity.class));
+        findViewById(R.id.row_tunnel_manager).setOnClickListener(v -> open(TunnelManagerActivity.class));
     }
 
     @Override

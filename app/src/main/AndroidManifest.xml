@@ -17,6 +17,12 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
+    <!-- Needed on Android 11+ to detect the external VPN clients we hand off to. -->
+    <queries>
+        <package android:name="com.tailscale.ipn" />
+        <package android:name="com.wireguard.android" />
+    </queries>
+
     <application
         android:name="com.yadaventerprise.phoneserver.PhoneServerApplication"
         android:allowBackup="true"
@@ -121,6 +127,9 @@
         <activity android:name="com.yadaventerprise.phoneserver.ui.network.ConnectionMonitorActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.network.DdnsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.network.ReverseProxyActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.network.TunnelManagerActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.network.TailscaleActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.network.WireGuardActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.RemoteManagementActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.remote.RegisteredDevicesActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />

@@ -9,6 +9,7 @@
 - [Stage 3: IP Rules and Device Pairing](stage3-ip-rules-device-pairing.md)
 - [Stage 4: Network Profiles and Bandwidth Control](stage4-profiles-bandwidth.md)
 - [Stage 5: Dynamic DNS and Reverse Proxy](stage5-ddns-reverse-proxy.md)
+- [Stage 6: Tunnel Manager (Tailscale and WireGuard)](stage6-tailscale-wireguard.md)
 
 This section tracks the incremental Advanced Networking module. It is an
 in-app feature set only: no admin website, no second HTTP server, and no new
@@ -22,7 +23,7 @@ network dependency is introduced.
 | Remote Access | Implemented (existing subsystem surfaced) | Reuses `RemoteSettingsStore`, `RemoteAccessSettingsActivity` and `RemoteManagementActivity`; no duplicate configuration store or server. |
 | Dynamic DNS | Implemented | DuckDNS/No-IP/custom HTTPS providers, Keystore-encrypted credentials, public-IP change detection, real status/errors and scheduled/manual updates. |
 | Reverse Proxy | Implemented | Host-based, fixed loopback/private upstreams, HTTPS validation, no open proxy/SSRF, bounded forwarding and optional access-password gate. |
-| Tunnel Manager | Not started | Tailscale investigation planned; no VPN engine, permission bypass or background-limit bypass. |
+| Tunnel Manager | Implemented (external clients only) | Tailscale/WireGuard client detection, local address state, MagicDNS lookup and encrypted WireGuard config hand-off. No VPN engine, permission bypass or background-limit bypass. |
 | Network Diagnostics | Implemented | Bounded DNS, ping, port, HTTP and connectivity checks with real timings/errors; admin-only API and in-app runner. |
 | Connection Monitor | Implemented | Live PhoneServer-only connection records, measured request bytes and bounded aggregate history. |
 | Bandwidth Control | Implemented | Process-local PhoneServer-only throttling with measured rates; not system-wide. |
@@ -34,7 +35,8 @@ Detailed reports: [Stage 1](stage1-network-overview-remote-access.md),
 [Stage 2](stage2-diagnostics-connection-monitor.md),
 [Stage 3](stage3-ip-rules-device-pairing.md),
 [Stage 4](stage4-profiles-bandwidth.md),
-[Stage 5](stage5-ddns-reverse-proxy.md).
+[Stage 5](stage5-ddns-reverse-proxy.md),
+[Stage 6](stage6-tailscale-wireguard.md).
 
 ## Order of work
 
@@ -43,7 +45,7 @@ Detailed reports: [Stage 1](stage1-network-overview-remote-access.md),
 3. IP Access Rules + Device Pairing — **implemented**
 4. Network Profiles + Bandwidth Control — **implemented**
 5. Dynamic DNS + Reverse Proxy — **implemented**
-6. Tailscale + WireGuard — pending
+6. Tailscale + WireGuard — **implemented (detection and config hand-off only)**
 7. Tests + documentation — incremental; final consolidation pending
 
 Nothing in this section is marked complete until it has code, tests and a
