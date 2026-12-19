@@ -20,7 +20,15 @@ public class RemoteSession {
     public final LinkedHashSet<String> deniedPermissions = new LinkedHashSet<>();
 
     public boolean isActive() {
-        return !revoked && expiresAt > System.currentTimeMillis();
+        return isActive(System.currentTimeMillis(), 0L);
+    }
+
+    /** Absolute expiry, explicit revocation and idle expiry are all enforced. */
+    public boolean isActive(long now, long idleTimeoutMillis) {
+        if (revoked || expiresAt <= now) return false;
+        if (idleTimeoutMillis <= 0) return true;
+        long idleFor = now - lastSeenAt;
+        return idleFor <= idleTimeoutMillis;
     }
 
     public RemoteSession copy() {

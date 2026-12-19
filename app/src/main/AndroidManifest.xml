@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Local reauthentication for sensitive Security Center actions only. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <!-- Full device storage access, so uploads land in real Pictures/Movies/Music/
          Download folders (visible to Gallery, Music, and Video apps) and browsing
@@ -94,6 +96,9 @@
         <activity android:name="com.yadaventerprise.phoneserver.ui.projects.ProjectBackupsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.api.ApiTokensActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.security.SecurityCenterActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.security.AdvancedSecurityCenterActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.security.TwoFactorAuthActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
+        <activity android:name="com.yadaventerprise.phoneserver.ui.security.ActiveSessionsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.security.AccessLogActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.security.SecurityEventsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />
         <activity android:name="com.yadaventerprise.phoneserver.ui.security.BlockedIpsActivity" android:theme="@style/Theme.PhoneServer.Home" android:exported="false" />

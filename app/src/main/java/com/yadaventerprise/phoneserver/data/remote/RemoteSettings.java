@@ -9,6 +9,8 @@ public class RemoteSettings {
     public boolean allowServerControl;
     public boolean allowPairing = true;
     public int sessionTtlMinutes = 720;
+    /** Reject a session after this period of inactivity, even if it is not expired. */
+    public int sessionIdleMinutes = 30;
     public int deviceSessionTtlDays = 7;
     public int pairingTtlMinutes = 10;
     public int offlineThresholdSeconds = 180;
@@ -27,6 +29,7 @@ public class RemoteSettings {
         RemoteJson.put(json, "allowServerControl", allowServerControl);
         RemoteJson.put(json, "allowPairing", allowPairing);
         RemoteJson.put(json, "sessionTtlMinutes", sessionTtlMinutes);
+        RemoteJson.put(json, "sessionIdleMinutes", sessionIdleMinutes);
         RemoteJson.put(json, "deviceSessionTtlDays", deviceSessionTtlDays);
         RemoteJson.put(json, "pairingTtlMinutes", pairingTtlMinutes);
         RemoteJson.put(json, "offlineThresholdSeconds", offlineThresholdSeconds);
@@ -44,6 +47,7 @@ public class RemoteSettings {
         settings.allowServerControl = json.optBoolean("allowServerControl", false);
         settings.allowPairing = json.optBoolean("allowPairing", true);
         settings.sessionTtlMinutes = clamp(json.optInt("sessionTtlMinutes", 720), 15, 1440, 720);
+        settings.sessionIdleMinutes = clamp(json.optInt("sessionIdleMinutes", 30), 5, 720, 30);
         settings.deviceSessionTtlDays = clamp(json.optInt("deviceSessionTtlDays", 7), 1, 30, 7);
         settings.pairingTtlMinutes = clamp(json.optInt("pairingTtlMinutes", 10), 2, 60, 10);
         settings.offlineThresholdSeconds = clamp(json.optInt("offlineThresholdSeconds", 180), 30, 86400, 180);
@@ -61,6 +65,9 @@ public class RemoteSettings {
         if (json.has("allowPairing")) allowPairing = json.optBoolean("allowPairing", allowPairing);
         if (json.has("sessionTtlMinutes")) {
             sessionTtlMinutes = clamp(json.optInt("sessionTtlMinutes", sessionTtlMinutes), 15, 1440, sessionTtlMinutes);
+        }
+        if (json.has("sessionIdleMinutes")) {
+            sessionIdleMinutes = clamp(json.optInt("sessionIdleMinutes", sessionIdleMinutes), 5, 720, sessionIdleMinutes);
         }
         if (json.has("deviceSessionTtlDays")) {
             deviceSessionTtlDays = clamp(json.optInt("deviceSessionTtlDays", deviceSessionTtlDays), 1, 30, deviceSessionTtlDays);

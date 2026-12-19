@@ -17,6 +17,7 @@ public class RemoteAccessSettingsActivity extends AppCompatActivity {
     private Switch allowFilesSwitch;
     private Switch allowControlSwitch;
     private EditText sessionInput;
+    private EditText idleInput;
     private EditText deviceSessionInput;
     private EditText pairingInput;
     private EditText offlineInput;
@@ -34,6 +35,7 @@ public class RemoteAccessSettingsActivity extends AppCompatActivity {
         allowFilesSwitch = findViewById(R.id.switch_allow_remote_files);
         allowControlSwitch = findViewById(R.id.switch_allow_server_control);
         sessionInput = findViewById(R.id.input_session_ttl);
+        idleInput = findViewById(R.id.input_session_idle);
         deviceSessionInput = findViewById(R.id.input_device_session_ttl);
         pairingInput = findViewById(R.id.input_pairing_ttl);
         offlineInput = findViewById(R.id.input_offline_threshold);
@@ -61,6 +63,7 @@ public class RemoteAccessSettingsActivity extends AppCompatActivity {
                 allowFilesSwitch.setChecked(settings.allowRemoteFiles);
                 allowControlSwitch.setChecked(settings.allowServerControl);
                 sessionInput.setText(String.valueOf(settings.sessionTtlMinutes));
+                idleInput.setText(String.valueOf(settings.sessionIdleMinutes));
                 deviceSessionInput.setText(String.valueOf(settings.deviceSessionTtlDays));
                 pairingInput.setText(String.valueOf(settings.pairingTtlMinutes));
                 offlineInput.setText(String.valueOf(settings.offlineThresholdSeconds));
@@ -73,6 +76,8 @@ public class RemoteAccessSettingsActivity extends AppCompatActivity {
     private void save() {
         int session = parse(sessionInput, 15, 1440, "Session lifetime");
         if (session < 0) return;
+        int idle = parse(idleInput, 5, 720, "Idle timeout");
+        if (idle < 0) return;
         int deviceSession = parse(deviceSessionInput, 1, 30, "Device session lifetime");
         if (deviceSession < 0) return;
         int pairing = parse(pairingInput, 2, 60, "Pairing code lifetime");
@@ -91,6 +96,7 @@ public class RemoteAccessSettingsActivity extends AppCompatActivity {
         settings.allowRemoteFiles = allowFilesSwitch.isChecked();
         settings.allowServerControl = allowControlSwitch.isChecked();
         settings.sessionTtlMinutes = session;
+        settings.sessionIdleMinutes = idle;
         settings.deviceSessionTtlDays = deviceSession;
         settings.pairingTtlMinutes = pairing;
         settings.offlineThresholdSeconds = offline;

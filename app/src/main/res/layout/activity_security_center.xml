@@ -36,6 +36,16 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/advanced_security_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="Advanced"
+                android:textColor="@color/home_accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/scan_button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

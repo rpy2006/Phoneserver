@@ -18,6 +18,9 @@ import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUserStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
+import com.yadaventerprise.phoneserver.data.security.MfaGate;
+import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
+import com.yadaventerprise.phoneserver.data.security.SecurityEventStore;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
 import com.yadaventerprise.phoneserver.service.ServerRestartManager;
@@ -99,6 +102,15 @@ public final class RemoteApi {
                     logout(context, req, out, caller);
                     return;
                 }
+                if (parts.size() > 2 && parts.get(2).equals("sessions")) {
+                    handleSessions(context, req, out, caller, settings, method, parts);
+                    return;
+                }
+                if (parts.size() > 2 && parts.get(2).equals("rotate")) {
+                    DataApi.requireMethod(method, "POST");
+                    rotateToken(context, req, out, caller, settings);
+                    return;
+                }
                 throw DataException.notFound("endpoint");
             case "pairing":
                 handlePairing(context, req, out, caller, settings, method, parts);
@@ -173,6 +185,50 @@ public final class RemoteApi {
             }
             throw new DataException("invalid username or password", 401);
         }
+        // API tokens and existing remote sessions are not challenged. A remote
+        // password login is, but only when MFA is actually enabled on this device.
+        String mfaSubject = "remote:" + user.id;
+        if (MfaGate.isEnabled(context)) {
+            long now = System.currentTimeMillis();
+            String challengeId = body.optString("mfaChallengeId", "");
+            String code = body.optString("mfaCode", "");
+            if (code.isEmpty()) code = body.optString("recoveryCode", "");
+            if (challengeId.trim().isEmpty() || code.trim().isEmpty()) {
+                MfaGate.Started started = MfaGate.begin(context, mfaSubject, req.remoteIp, now);
+                JSONObject json = new JSONObject();
+                json.put("error", "second factor required");
+                json.put("mfaRequired", true);
+                json.put("challengeId", started == null ? "" : started.challengeId);
+                json.put("expiresAt", started == null ? 0 : started.expiresAt);
+                json.put("methods", new JSONArray().put("totp").put("recovery"));
+                DataApi.sendJson(context, req, out, 401, json);
+                return;
+            }
+            MfaGate.Outcome mfa = MfaGate.complete(context, mfaSubject, req.remoteIp,
+                    challengeId.trim(), code, now);
+            if (mfa != MfaGate.Outcome.OK) {
+                if (attempts == null) {
+                    attempts = new LoginAttempts();
+                    LOGIN_ATTEMPTS.put(req.remoteIp, attempts);
+                }
+                attempts.failed++;
+                attempts.firstFailureAt = attempts.firstFailureAt == 0
+                        ? System.currentTimeMillis() : attempts.firstFailureAt;
+                RemoteAuditStore.get(context).append(RemoteAuditEntry.AUTH_FAILED, user.username,
+                        user.id, req.remoteIp, "MFA challenge rejected", false);
+                IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
+                        "remote MFA rejected: " + mfa.name().toLowerCase(Locale.US));
+                recordMfaEvent(context, req, SecurityEvent.TYPE_MFA_FAILURE,
+                        SecurityEvent.SEVERITY_MEDIUM, "remote login MFA rejected");
+                if (attempts.locked(System.currentTimeMillis())) {
+                    throw DataException.forbidden("too many login attempts; try again later");
+                }
+                throw new DataException("second factor rejected", 401);
+            }
+            recordMfaEvent(context, req, SecurityEvent.TYPE_MFA_VERIFIED,
+                    SecurityEvent.SEVERITY_LOW, "remote login MFA verified");
+        }
+
         LOGIN_ATTEMPTS.remove(req.remoteIp);
         user.failedAttempts = 0;
         user.lockedUntil = 0;
@@ -200,6 +256,92 @@ public final class RemoteApi {
         RemoteAuditStore.get(context).append(RemoteAuditEntry.AUTH_LOGOUT, caller.actor, caller.session.subjectId,
                 req.remoteIp, "remote session revoked", true);
         DataApi.sendJson(context, req, out, 200, DataApi.ok());
+    }
+
+    private static void handleSessions(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                       Caller caller, RemoteSettings settings, String method,
+                                       List<String> parts) throws Exception {
+        if (caller.session == null) throw DataException.forbidden("session credential required");
+        RemoteSessionStore store = RemoteSessionStore.get(context);
+        String subjectType = caller.session.subjectType;
+        String subjectId = caller.session.subjectId;
+        if (parts.size() == 3) {
+            DataApi.requireMethod(method, "GET");
+            long now = System.currentTimeMillis();
+            long idle = settings.sessionIdleMinutes * 60_000L;
+            JSONArray array = new JSONArray();
+            for (RemoteSession session : store.all()) {
+                if (!subjectType.equals(session.subjectType) || !subjectId.equals(session.subjectId)) continue;
+                if (!session.isActive(now, idle)) continue;
+                array.put(RemoteSessionStore.publicJson(session, session.id.equals(caller.session.id)));
+            }
+            DataApi.sendJson(context, req, out, 200, DataApi.wrap("sessions", array));
+            return;
+        }
+        if (parts.size() == 4 && method.equals("POST")) {
+            String action = parts.get(3);
+            if (action.equals("revoke")) {
+                JSONObject body = DataApi.readJson(req);
+                String id = body.optString("sessionId", "").trim();
+                if (!store.revokeForSubject(id, subjectType, subjectId)) {
+                    throw DataException.notFound("session");
+                }
+                audit(context, req, RemoteAuditEntry.AUTH_SESSION_REVOKED, caller, id,
+                        "session revoked by its owner", true);
+                recordSessionEvent(context, "session revoked by its owner",
+                        SecurityEvent.SEVERITY_LOW, req.remoteIp);
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            if (action.equals("logout-all")) {
+                int revoked = store.revokeSubjectCount(subjectType, subjectId);
+                audit(context, req, RemoteAuditEntry.AUTH_SESSION_REVOKED, caller, subjectId,
+                        "all sessions revoked", true);
+                recordSessionEvent(context, "all sessions revoked for this identity",
+                        SecurityEvent.SEVERITY_MEDIUM, req.remoteIp);
+                JSONObject json = new JSONObject();
+                json.put("revoked", revoked);
+                DataApi.sendJson(context, req, out, 200, json);
+                return;
+            }
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static void rotateToken(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                    Caller caller, RemoteSettings settings) throws Exception {
+        if (caller.session == null) throw DataException.forbidden("session credential required");
+        long idle = settings.sessionIdleMinutes * 60_000L;
+        RemoteSessionStore.Created rotated = RemoteSessionStore.get(context)
+                .rotate(DataApi.bearerToken(req), idle);
+        if (rotated == null) throw DataException.forbidden("session is no longer valid");
+        audit(context, req, RemoteAuditEntry.AUTH_TOKEN_ROTATED, caller, caller.session.id,
+                "session token rotated; previous token invalidated", true);
+        recordSessionEvent(context, "session token rotated", SecurityEvent.SEVERITY_LOW, req.remoteIp);
+        JSONObject json = new JSONObject();
+        json.put("token", rotated.token);
+        json.put("expiresAt", rotated.session.expiresAt);
+        json.put("warning", "store this token securely; it is shown only once");
+        DataApi.sendJson(context, req, out, 200, json);
+    }
+
+    private static void recordSessionEvent(Context context, String reason, String severity, String ip) {
+        try {
+            SecurityEvent event = new SecurityEvent();
+            event.time = System.currentTimeMillis();
+            event.type = sessionEventType(reason);
+            event.severity = severity;
+            event.ip = ip == null ? "" : ip;
+            event.detail = reason;
+            SecurityEventStore.get(context).append(event);
+        } catch (Exception ignored) {
+            // Auditing must never change the outcome of a session operation.
+        }
+    }
+
+    private static String sessionEventType(String reason) {
+        return reason.toLowerCase(Locale.US).contains("rotated")
+                ? SecurityEvent.TYPE_TOKEN_ROTATED : SecurityEvent.TYPE_SESSION_REVOKED;
     }
 
     private static void requestPairing(Context context, SimpleHttpServer.Request req, OutputStream out,
@@ -1018,6 +1160,23 @@ public final class RemoteApi {
     private static String safe(String value) {
         if (value == null || value.isEmpty()) return "";
         return value.replaceAll("[^A-Za-z0-9.:\\-\\[\\]]", "");
+    }
+
+    private static void recordMfaEvent(Context context, SimpleHttpServer.Request req, String type,
+                                       String severity, String detail) {
+        try {
+            SecurityEvent event = new SecurityEvent();
+            event.time = System.currentTimeMillis();
+            event.type = type;
+            event.severity = severity;
+            event.ip = req.remoteIp == null ? "" : req.remoteIp;
+            event.method = req.method == null ? "" : req.method;
+            event.path = req.path == null ? "" : req.path;
+            event.detail = detail;
+            SecurityEventStore.get(context).append(event);
+        } catch (Exception ignored) {
+            // Auditing must never turn a rejected login into a 500 response.
+        }
     }
 
     private static final class Caller {

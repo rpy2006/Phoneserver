@@ -30,6 +30,10 @@
             android:id="@+id/nav_drawer_security"
             android:icon="@drawable/ic_shield"
             android:title="Security Center" />
+        <item
+            android:id="@+id/nav_drawer_advanced_security"
+            android:icon="@drawable/ic_lock"
+            android:title="Advanced Security Center" />
     </group>
 
     <group android:id="@+id/group_drawer_tools">

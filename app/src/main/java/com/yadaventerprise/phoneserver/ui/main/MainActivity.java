@@ -33,6 +33,7 @@ import com.yadaventerprise.phoneserver.ui.mail.MailActivity;
 import com.yadaventerprise.phoneserver.ui.network.AdvancedNetworkingActivity;
 import com.yadaventerprise.phoneserver.ui.projects.ProjectsActivity;
 import com.yadaventerprise.phoneserver.ui.remote.RemoteManagementActivity;
+import com.yadaventerprise.phoneserver.ui.security.AdvancedSecurityCenterActivity;
 import com.yadaventerprise.phoneserver.ui.security.SecurityCenterActivity;
 import com.yadaventerprise.phoneserver.ui.sharing.SharingOverviewActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AccountSettingsActivity;
@@ -407,6 +408,9 @@ public class MainActivity extends AppCompatActivity {
         }
         if (drawerNavId == R.id.nav_drawer_security) {
             return new Intent(this, SecurityCenterActivity.class);
+        }
+        if (drawerNavId == R.id.nav_drawer_advanced_security) {
+            return new Intent(this, AdvancedSecurityCenterActivity.class);
         }
         return null;
     }

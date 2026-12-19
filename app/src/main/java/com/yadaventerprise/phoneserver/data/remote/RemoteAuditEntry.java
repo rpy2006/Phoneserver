@@ -11,6 +11,8 @@ public class RemoteAuditEntry {
     public static final String AUTH_LOGIN = "remote.auth.login";
     public static final String AUTH_LOGOUT = "remote.auth.logout";
     public static final String AUTH_FAILED = "remote.auth.failed";
+    public static final String AUTH_SESSION_REVOKED = "remote.auth.session_revoked";
+    public static final String AUTH_TOKEN_ROTATED = "remote.auth.token_rotated";
     public static final String PAIRING_CREATED = "remote.pairing.created";
     public static final String PAIRING_APPROVED = "remote.pairing.approved";
     public static final String PAIRING_REJECTED = "remote.pairing.rejected";

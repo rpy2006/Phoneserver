@@ -77,6 +77,8 @@ public class SecurityCenterActivity extends AppCompatActivity {
         recycler.setAdapter(adapter);
 
         findViewById(R.id.back_button).setOnClickListener(v -> finish());
+        findViewById(R.id.advanced_security_button).setOnClickListener(v ->
+                startActivity(new Intent(this, AdvancedSecurityCenterActivity.class)));
         scanButton.setOnClickListener(v -> runScan());
         findViewById(R.id.row_access_log).setOnClickListener(v ->
                 startActivity(new Intent(this, AccessLogActivity.class)));

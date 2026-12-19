@@ -230,6 +230,20 @@
                     android:textSize="13sp" />
 
                 <EditText
+                    android:id="@+id/input_session_idle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_input_outline"
+                    android:hint="Idle timeout in minutes (5–720)"
+                    android:inputType="number"
+                    android:padding="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/home_text_primary"
+                    android:textColorHint="@color/home_text_secondary"
+                    android:textSize="13sp" />
+
+                <EditText
                     android:id="@+id/input_device_session_ttl"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

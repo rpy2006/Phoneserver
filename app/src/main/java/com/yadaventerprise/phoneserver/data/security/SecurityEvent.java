@@ -9,6 +9,14 @@ public class SecurityEvent {
     public static final String TYPE_SUSPICIOUS_PATH = "suspicious_path";
     public static final String TYPE_RATE_LIMIT = "rate_limit";
     public static final String TYPE_BLOCKED_REQUEST = "blocked_request";
+    public static final String TYPE_MFA_ENABLED = "mfa_enabled";
+    public static final String TYPE_MFA_VERIFIED = "mfa_verified";
+    public static final String TYPE_MFA_DISABLED = "mfa_disabled";
+    public static final String TYPE_MFA_FAILURE = "mfa_failure";
+    public static final String TYPE_RECOVERY_USED = "recovery_used";
+    public static final String TYPE_SESSION_REJECTED = "session_rejected";
+    public static final String TYPE_SESSION_REVOKED = "session_revoked";
+    public static final String TYPE_TOKEN_ROTATED = "token_rotated";
 
     public static final String SEVERITY_LOW = "low";
     public static final String SEVERITY_MEDIUM = "medium";

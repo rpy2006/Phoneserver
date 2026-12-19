@@ -15,6 +15,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class RemoteSessionStore {
+
+    /** Used only when a caller does not supply the configured idle timeout. */
+    public static final long DEFAULT_IDLE_MS = 30L * 60L * 1000L;
+
     private static volatile RemoteSessionStore instance;
 
     private final File file;
@@ -75,6 +79,11 @@ public final class RemoteSessionStore {
     }
 
     public RemoteSession verify(String token) {
+        return verify(token, DEFAULT_IDLE_MS);
+    }
+
+    /** Verifies a bearer token and refreshes its idle clock only on success. */
+    public RemoteSession verify(String token, long idleTimeoutMillis) {
         if (token == null || token.isEmpty()) return null;
         String hash = TokenUtil.hash(token);
         long now = System.currentTimeMillis();
@@ -83,12 +92,13 @@ public final class RemoteSessionStore {
             prune(now);
             RemoteSession match = null;
             for (RemoteSession session : sessions.values()) {
-                if (TokenUtil.constantTimeEquals(session.tokenHash, hash)) {
+                if (!session.tokenHash.isEmpty()
+                        && TokenUtil.constantTimeEquals(session.tokenHash, hash)) {
                     match = session;
                     break;
                 }
             }
-            if (match == null || !match.isActive()) {
+            if (match == null || !match.isActive(now, idleTimeoutMillis)) {
                 save();
                 return null;
             }
@@ -96,6 +106,34 @@ public final class RemoteSessionStore {
             save();
             return match.copy();
         }
+    }
+
+    /**
+     * Replaces a valid session's token without extending its absolute lifetime.
+     * The old token hash is overwritten, so it is rejected on the next request.
+     */
+    public Created rotate(String token, long idleTimeoutMillis) {
+        if (token == null || token.isEmpty()) return null;
+        String hash = TokenUtil.hash(token);
+        long now = System.currentTimeMillis();
+        synchronized (lock) {
+            ensureLoaded();
+            prune(now);
+            for (RemoteSession session : sessions.values()) {
+                if (session.tokenHash.isEmpty()
+                        || !TokenUtil.constantTimeEquals(session.tokenHash, hash)) continue;
+                if (!session.isActive(now, idleTimeoutMillis)) {
+                    save();
+                    return null;
+                }
+                String rotated = TokenUtil.generateToken();
+                session.tokenHash = TokenUtil.hash(rotated);
+                session.lastSeenAt = now;
+                save();
+                return new Created(rotated, session.copy());
+            }
+        }
+        return null;
     }
 
     public void touch(String id) {
@@ -117,16 +155,51 @@ public final class RemoteSessionStore {
     }
 
     public void revokeSubject(String subjectType, String subjectId) {
+        revokeSubjectCount(subjectType, subjectId);
+    }
+
+    /** Revokes every session for one identity and returns how many were live. */
+    public int revokeSubjectCount(String subjectType, String subjectId) {
         synchronized (lock) {
-            boolean changed = false;
+            int count = 0;
             for (RemoteSession session : sessions.values()) {
                 if (subjectType.equals(session.subjectType) && subjectId.equals(session.subjectId)
                         && !session.revoked) {
                     session.revoked = true;
-                    changed = true;
+                    count++;
                 }
             }
-            if (changed) save();
+            if (count > 0) save();
+            return count;
+        }
+    }
+
+    /** Revokes one session only when it belongs to the supplied identity. */
+    public boolean revokeForSubject(String id, String subjectType, String subjectId) {
+        if (id == null || id.isEmpty()) return false;
+        synchronized (lock) {
+            RemoteSession session = sessions.get(id);
+            if (session == null || session.revoked
+                    || !subjectType.equals(session.subjectType)
+                    || !subjectId.equals(session.subjectId)) return false;
+            session.revoked = true;
+            save();
+            return true;
+        }
+    }
+
+    /** Used by the local Security Center to end every remote session. */
+    public int revokeAll() {
+        synchronized (lock) {
+            int count = 0;
+            for (RemoteSession session : sessions.values()) {
+                if (!session.revoked) {
+                    session.revoked = true;
+                    count++;
+                }
+            }
+            if (count > 0) save();
+            return count;
         }
     }
 
@@ -191,6 +264,20 @@ public final class RemoteSessionStore {
         } catch (Exception e) {
             Log.e("RemoteSessionStore", "could not save sessions", e);
         }
+    }
+
+    /** JSON safe to return to a client: never includes the token hash. */
+    public static JSONObject publicJson(RemoteSession session, boolean current) {
+        JSONObject json = new JSONObject();
+        RemoteJson.put(json, "id", session.id);
+        RemoteJson.put(json, "subjectType", session.subjectType);
+        RemoteJson.put(json, "subjectId", session.subjectId);
+        RemoteJson.put(json, "createdAt", session.createdAt);
+        RemoteJson.put(json, "expiresAt", session.expiresAt);
+        RemoteJson.put(json, "lastSeenAt", session.lastSeenAt);
+        RemoteJson.put(json, "ip", session.ip);
+        RemoteJson.put(json, "current", current);
+        return json;
     }
 
     public static final class Created {

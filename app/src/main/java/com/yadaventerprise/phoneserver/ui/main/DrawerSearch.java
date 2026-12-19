@@ -38,6 +38,7 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_ai) return "ai assistant bot";
         if (itemId == R.id.nav_drawer_settings) return "server settings preferences config";
         if (itemId == R.id.nav_drawer_security) return "security center protection shield";
+        if (itemId == R.id.nav_drawer_advanced_security) return "advanced security center mfa totp biometric sessions trust audit zero trust";
         if (itemId == R.id.nav_drawer_system) return "system management logs device";
         if (itemId == R.id.nav_drawer_watchdog) return "watchdog health monitor recovery restart uptime failures heartbeat";
         if (itemId == R.id.nav_drawer_processes) return "process manager processes tasks cpu memory workers services running queued";

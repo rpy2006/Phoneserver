@@ -43,6 +43,11 @@ public final class SecurityPaths {
         return new File(securityDir(context), "security-reports.json");
     }
 
+    /** Encrypted MFA state: Keystore-wrapped secret plus hashed recovery codes. */
+    public static File mfa(Context context) {
+        return new File(securityDir(context), "mfa.json");
+    }
+
     public static File backupSchedule(Context context) {
         return new File(securityDir(context), "backup-schedule.json");
     }

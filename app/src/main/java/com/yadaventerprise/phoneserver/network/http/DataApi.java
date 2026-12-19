@@ -7,9 +7,14 @@ import com.yadaventerprise.phoneserver.data.database.DatabaseManager;
 import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.files.TrashStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
+import com.yadaventerprise.phoneserver.data.remote.RemoteSessionGuard;
+import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
+import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
-import com.yadaventerprise.phoneserver.data.remote.RemoteSessionStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
+import com.yadaventerprise.phoneserver.data.security.MfaGate;
+import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
+import com.yadaventerprise.phoneserver.data.security.SecurityEventStore;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicy;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicyStore;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
@@ -184,11 +189,13 @@ public final class DataApi {
 
         // Everything past here is authenticated.
         if (!enforceRateLimit(context, req, out)) return null;
-        Auth auth = authenticate(context, req);
-        if (auth == null) {
+        AuthOutcome outcome = authenticate(context, req, out);
+        if (outcome.handled) return null;
+        if (outcome.auth == null) {
             sendUnauthorized(req, out, context);
             return null;
         }
+        Auth auth = outcome.auth;
         if (auth.tokenId != null && !enforceTokenRateLimit(context, req, out, auth)) return null;
         String concurrentTokenId = null;
         if (auth.tokenId != null) {
@@ -260,17 +267,38 @@ public final class DataApi {
         }
     }
 
-    private static Auth authenticate(Context context, SimpleHttpServer.Request req) {
+    /** Authentication either resolved a caller or already wrote an MFA response. */
+    private static final class AuthOutcome {
+        final Auth auth;
+        final boolean handled;
+
+        private AuthOutcome(Auth auth, boolean handled) {
+            this.auth = auth;
+            this.handled = handled;
+        }
+
+        static AuthOutcome of(Auth auth) {
+            return new AuthOutcome(auth, false);
+        }
+
+        static final AuthOutcome DENIED = new AuthOutcome(null, false);
+        static final AuthOutcome HANDLED = new AuthOutcome(null, true);
+    }
+
+    private static AuthOutcome authenticate(Context context, SimpleHttpServer.Request req,
+                                            OutputStream out) throws IOException {
         // Bearer token first, so non-interactive clients have a scoped option.
         String bearer = bearerToken(req);
         if (bearer != null && req.path != null && req.path.startsWith(BASE + "/remote/")) {
-            RemoteSession session = RemoteSessionStore.get(context).verify(bearer);
+            RemoteSettings settings = RemoteSettingsStore.get(context).get();
+            long idle = settings.sessionIdleMinutes * 60_000L;
+            RemoteSession session = RemoteSessionGuard.verify(context, bearer, idle);
             if (session != null) {
                 Auth auth = new Auth();
                 auth.remoteSession = session;
                 auth.canWrite = false;
                 SimpleHttpServer.noteActor(session.subjectType, session.subjectId);
-                return auth;
+                return AuthOutcome.of(auth);
             }
         }
         if (bearer != null) {
@@ -278,13 +306,13 @@ public final class DataApi {
             if (token == null) {
                 IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
                         "invalid, suspended, or expired API token");
-                return null;
+                return AuthOutcome.DENIED;
             }
             TokenPolicy policy = TokenPolicyStore.get(context).get(token.id, token);
             if (policy.isExpired() || (token.expiresAt > 0 && token.expiresAt <= System.currentTimeMillis())) {
                 IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
                         "expired API token");
-                return null;
+                return AuthOutcome.DENIED;
             }
             Auth auth = new Auth();
             auth.tokenId = token.id;
@@ -293,7 +321,7 @@ public final class DataApi {
             auth.canWrite = policy.canWrite();
             auth.projectId = token.projectId;
             SimpleHttpServer.noteActor("token", token.id);
-            return auth;
+            return AuthOutcome.of(auth);
         }
 
         String stored = ContentStore.getPassword(context);
@@ -302,21 +330,52 @@ public final class DataApi {
             // API. A token is required (created from the app UI).
             IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
                     "no API credential");
-            return null;
+            return AuthOutcome.DENIED;
         }
         String supplied = req.headers.get("x-auth-password");
         if (supplied == null) supplied = req.query.get("pw");
-        if (TokenUtil.constantTimeEquals(stored, supplied)
-                || TokenUtil.constantTimeEquals(stored, basicPassword(req))) {
-            Auth auth = new Auth();
-            auth.admin = true;
-            auth.canWrite = true;
-            SimpleHttpServer.noteActor("password", "");
-            return auth;
+        boolean passwordOk = TokenUtil.constantTimeEquals(stored, supplied)
+                || TokenUtil.constantTimeEquals(stored, basicPassword(req));
+        if (!passwordOk) {
+            IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
+                    "wrong access password");
+            return AuthOutcome.DENIED;
         }
-        IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
-                "wrong access password");
-        return null;
+
+        // Tokens and remote sessions remain non-interactive; only the shared
+        // admin password is challenged when MFA is enabled.
+        if (MfaGate.isEnabled(context)) {
+            long now = System.currentTimeMillis();
+            String challengeId = req.headers.get("x-mfa-challenge-id");
+            String code = req.headers.get("x-mfa-code");
+            if (code == null) code = req.headers.get("x-mfa-recovery-code");
+            if (challengeId == null || challengeId.trim().isEmpty()
+                    || code == null || code.trim().isEmpty()) {
+                MfaGate.Started started = MfaGate.begin(context, "admin:local", req.remoteIp, now);
+                recordMfaEvent(context, req, SecurityEvent.TYPE_MFA_FAILURE,
+                        SecurityEvent.SEVERITY_LOW, "interactive password needs a second factor");
+                sendMfaChallenge(context, req, out, started);
+                return AuthOutcome.HANDLED;
+            }
+            MfaGate.Outcome mfa = MfaGate.complete(context, "admin:local", req.remoteIp,
+                    challengeId.trim(), code, now);
+            if (mfa != MfaGate.Outcome.OK) {
+                IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
+                        "MFA challenge rejected: " + mfa.name().toLowerCase(Locale.US));
+                recordMfaEvent(context, req, SecurityEvent.TYPE_MFA_FAILURE,
+                        SecurityEvent.SEVERITY_MEDIUM, "interactive password MFA rejected");
+                sendMfaDenied(context, req, out, mfa);
+                return AuthOutcome.HANDLED;
+            }
+            recordMfaEvent(context, req, SecurityEvent.TYPE_MFA_VERIFIED,
+                    SecurityEvent.SEVERITY_LOW, "interactive password MFA verified");
+        }
+
+        Auth auth = new Auth();
+        auth.admin = true;
+        auth.canWrite = true;
+        SimpleHttpServer.noteActor("password", "");
+        return AuthOutcome.of(auth);
     }
 
     private static boolean enforceTokenRateLimit(Context context, SimpleHttpServer.Request req,
@@ -415,7 +474,7 @@ public final class DataApi {
         }
     }
 
-    private static String bearerToken(SimpleHttpServer.Request req) {
+    static String bearerToken(SimpleHttpServer.Request req) {
         String auth = req.headers.get("authorization");
         if (auth == null) return null;
         String lower = auth.toLowerCase(Locale.US);
@@ -1897,6 +1956,52 @@ public final class DataApi {
         writeRaw(out, 401, "Unauthorized", "application/json; charset=utf-8", bytes, context, req, extra);
     }
 
+    private static void sendMfaChallenge(Context context, SimpleHttpServer.Request req,
+                                         OutputStream out, MfaGate.Started started) throws IOException {
+        JSONObject json = new JSONObject();
+        try {
+            json.put("error", "second factor required");
+            json.put("mfaRequired", true);
+            json.put("challengeId", started == null ? "" : started.challengeId);
+            json.put("expiresAt", started == null ? 0 : started.expiresAt);
+            JSONArray methods = new JSONArray();
+            methods.put("totp");
+            methods.put("recovery");
+            json.put("methods", methods);
+        } catch (JSONException ignored) {
+        }
+        sendJson(context, req, out, 401, json);
+    }
+
+    private static void sendMfaDenied(Context context, SimpleHttpServer.Request req,
+                                      OutputStream out, MfaGate.Outcome outcome) throws IOException {
+        JSONObject json = new JSONObject();
+        try {
+            json.put("error", "second factor rejected");
+            json.put("mfaChallengeStatus", outcome.name().toLowerCase(Locale.US));
+            json.put("status", 401);
+        } catch (JSONException ignored) {
+        }
+        sendJson(context, req, out, 401, json);
+    }
+
+    private static void recordMfaEvent(Context context, SimpleHttpServer.Request req, String type,
+                                       String severity, String detail) {
+        try {
+            SecurityEvent event = new SecurityEvent();
+            event.time = System.currentTimeMillis();
+            event.type = type;
+            event.severity = severity;
+            event.ip = req.remoteIp == null ? "" : req.remoteIp;
+            event.method = req.method == null ? "" : req.method;
+            event.path = req.path == null ? "" : req.path;
+            event.detail = detail;
+            SecurityEventStore.get(context).append(event);
+        } catch (Exception ignored) {
+            // Auditing must never turn a rejected login into a 500 response.
+        }
+    }
+
     private static void sendPreflight(Context context, SimpleHttpServer.Request req, OutputStream out)
             throws IOException {
         String origin = corsOrigin(context, req);
@@ -1905,7 +2010,7 @@ public final class DataApi {
             return;
         }
         String extra = "Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS\r\n"
-                + "Access-Control-Allow-Headers: Authorization, Content-Type, X-Auth-Password\r\n"
+                + "Access-Control-Allow-Headers: Authorization, Content-Type, X-Auth-Password, X-MFA-Challenge-Id, X-MFA-Code, X-MFA-Recovery-Code\r\n"
                 + "Access-Control-Max-Age: 600";
         writeRaw(out, 204, "No Content", "text/plain", new byte[0], context, req, extra);
     }

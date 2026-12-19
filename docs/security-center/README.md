@@ -1,0 +1,51 @@
+# Advanced Security Center
+
+Status: **Phase 1 implemented and verified**; later phases are not yet delivered.
+
+The Advanced Security Center is built inside the existing PhoneServer app and
+HTTP server. It does not add a second authentication system, a second HTTP
+server, SQL, Jetpack Compose, or an admin website. Existing token policies,
+remote sessions, pairing, intrusion detection, IP rules, access logs and
+encrypted JSON storage remain the source of truth.
+
+## Navigation
+
+- [Documentation index](../README.md)
+- [Existing security overview](../security/overview.md)
+- [Existing security audit](../security/audit.md)
+- [Endpoint authorization matrix](../security/phase9-endpoint-authorization-matrix.md)
+- [Phase 1 audit](phase1-audit.md)
+- [Phase 1 implementation report](phase1-report.md)
+- [Phase 2 implementation report](phase2-report.md)
+- [Phase 3 implementation report](phase3-report.md)
+
+## Section status
+
+| Section | Status | Notes |
+|---|---|---|
+| Security Overview | Delivered (Phase 1) | MFA state, biometric availability, 7-day real event count |
+| Two-Factor Authentication | Delivered (Phases 1–2) | TOTP enrollment, QR, verification, single-use recovery codes; enforced on interactive `/api/v1` password and remote login |
+| Biometric Authentication | Delivered (Phase 1) | Local reauth for sensitive local actions; password fallback |
+| Active Sessions | Delivered (Phase 3) | List/revoke/logout-all remote sessions, idle + absolute expiry, token rotation, revoked-identity guard |
+| Trusted Devices | Pending | Remote devices/pairing already exist and are reusable |
+| IP Blocking | Reuses existing | Existing `IpBlockStore` and `BlockedIpsActivity`; no new rules engine |
+| Threat Detection | Reuses existing | Existing `IntrusionDetector`/`SecurityEventStore`; explainability pending |
+| API Abuse Monitor | Pending | `ApiUsageStore`/`RateLimiter` exist but are not surfaced here |
+| File Access Logs | Pending | `AccessLogEntry` lacks file/op/result fields |
+| Security Notifications | Pending | `SystemNotifier` has no security-event method yet |
+| Encrypted Configuration | Partial (Phase 1) | New MFA secrets use Keystore ciphertext; legacy `.key` stores remain |
+| Audit Reports | Pending | No export endpoint or redaction profile yet |
+| Zero-Trust Policies | Pending | No centralized pipeline; Phase 1 does not weaken existing checks |
+
+## Entry points
+
+- Drawer: **Advanced Security Center** (`nav_drawer_advanced_security`).
+- Existing Security Center: **Advanced** button in the header.
+- Activities: `AdvancedSecurityCenterActivity`, `TwoFactorAuthActivity`.
+
+## Important scope note
+
+MFA is now enforced after a correct interactive password on `/api/v1` and
+remote login (Phase 2). API tokens and remote sessions remain non-interactive
+and are not challenged. BiometricPrompt is a local reauthentication gate only
+and never replaces server-side authentication or authorization.
