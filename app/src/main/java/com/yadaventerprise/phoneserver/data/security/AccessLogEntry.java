@@ -18,6 +18,12 @@ public class AccessLogEntry {
     public long durationMs;
     public boolean blocked;
 
+    /** File-access audit tuple (empty for ordinary requests). */
+    public String operation = "";
+    public String filePath = "";
+    public String result = "";
+    public String reason = "";
+
     public JSONObject toJson() throws JSONException {
         JSONObject json = new JSONObject();
         json.put("time", time);
@@ -32,6 +38,10 @@ public class AccessLogEntry {
         json.put("bytesOut", bytesOut);
         json.put("durationMs", durationMs);
         json.put("blocked", blocked);
+        if (operation != null && !operation.isEmpty()) json.put("operation", operation);
+        if (filePath != null && !filePath.isEmpty()) json.put("filePath", filePath);
+        if (result != null && !result.isEmpty()) json.put("result", result);
+        if (reason != null && !reason.isEmpty()) json.put("reason", reason);
         return json;
     }
 
@@ -49,6 +59,10 @@ public class AccessLogEntry {
         entry.bytesOut = json.optLong("bytesOut", 0);
         entry.durationMs = json.optLong("durationMs", 0);
         entry.blocked = json.optBoolean("blocked", false);
+        entry.operation = json.optString("operation", "");
+        entry.filePath = json.optString("filePath", "");
+        entry.result = json.optString("result", "");
+        entry.reason = json.optString("reason", "");
         return entry;
     }
 }

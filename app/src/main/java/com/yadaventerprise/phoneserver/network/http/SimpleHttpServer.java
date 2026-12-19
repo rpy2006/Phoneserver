@@ -6,6 +6,7 @@ import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRule;
 import com.yadaventerprise.phoneserver.data.network.proxy.ProxyRuleStore;
 import com.yadaventerprise.phoneserver.data.security.AccessLogEntry;
 import com.yadaventerprise.phoneserver.data.security.AccessLogStore;
+import com.yadaventerprise.phoneserver.data.security.FileAccessAudit;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
 import com.yadaventerprise.phoneserver.data.security.IpBlockStore;
 import com.yadaventerprise.phoneserver.data.security.SecuritySettingsStore;
@@ -533,13 +534,20 @@ public class SimpleHttpServer {
     private void logAccess(Request req, CountingOutputStream out, long started) {
         if (req == null) return;
         try {
-            if (!SecuritySettingsStore.get(appContext).get().accessLogEnabled) return;
+            // File operations are always audited (a security control), even
+            // when the ordinary access log is disabled. One enriched entry is
+            // written for file routes, covering legacy files, uploads, WebDAV,
+            // shares and remote file routes without a second audit system.
+            boolean fileRoute = FileAccessAudit.isFileRoute(req.path);
+            boolean logEnabled = SecuritySettingsStore.get(appContext).get().accessLogEnabled;
+            if (!fileRoute && !logEnabled) return;
+
             AccessLogEntry entry = new AccessLogEntry();
             entry.time = started;
             entry.ip = req.remoteIp == null ? "" : req.remoteIp;
             entry.method = req.method == null ? "" : req.method;
             entry.path = req.path == null ? "" : req.path;
-            entry.status = req.responseStatus;
+            entry.status = req.blocked ? 403 : req.responseStatus;
             entry.actor = req.actor;
             entry.tokenId = req.tokenId;
             entry.userAgent = req.headers.get("user-agent");
@@ -547,6 +555,9 @@ public class SimpleHttpServer {
             entry.bytesOut = out == null ? 0 : out.count();
             entry.durationMs = System.currentTimeMillis() - started;
             entry.blocked = req.blocked;
+            if (fileRoute) {
+                FileAccessAudit.decorate(entry, req, entry.status, req.blocked);
+            }
             AccessLogStore.get(appContext).append(entry);
         } catch (Exception e) {
             Log.w(TAG, "could not write access log", e);

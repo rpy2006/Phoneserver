@@ -1,6 +1,6 @@
 # Advanced Security Center
 
-Status: **Phases 1–7 implemented and verified**; later phases are in progress.
+Status: **Phases 1–8 implemented and verified**; later phases are in progress.
 
 The Advanced Security Center is built inside the existing PhoneServer app and
 HTTP server. It does not add a second authentication system, a second HTTP
@@ -22,6 +22,7 @@ encrypted JSON storage remain the source of truth.
 - [Phase 5 implementation report](phase5-report.md)
 - [Phase 6 implementation report](phase6-report.md)
 - [Phase 7 implementation report](phase7-report.md)
+- [Phase 8 implementation report](phase8-report.md)
 
 ## Section status
 
@@ -35,17 +36,18 @@ encrypted JSON storage remain the source of truth.
 | IP Blocking | Reuses existing | Existing `IpBlockStore` and `BlockedIpsActivity`; no new rules engine |
 | Threat Detection | Delivered (Phase 7) | Persistent failure streaks, explainable events and auto-block reasons |
 | API Abuse Monitor | Partial (Phase 7) | Persistent abuse counters surfaced in Threat Monitor; per-token API usage remains in the existing Developer section |
-| File Access Logs | Pending | `AccessLogEntry` lacks file/op/result fields |
+| File Access Logs | Delivered (Phase 8) | Entries carry file/op/result/reason; file routes audited on every request |
 | Security Notifications | Delivered (Phase 7) | `SystemNotifier.securityEvent` follows the existing alert policy and device notification setting |
 | Encrypted Configuration | Partial (Phases 1, 4, 6) | MFA secrets, the access password and webhook HMAC secrets use Keystore ciphertext; legacy `.key` stores remain |
-| Audit Reports | Pending | No export endpoint or redaction profile yet |
+| Audit Reports | Delivered (Phase 8) | Deny-by-default redaction, app-private redacted JSON reports |
 | Zero-Trust Policies | Pending | No centralized pipeline; Phase 1 does not weaken existing checks |
 
 ## Entry points
 
 - Drawer: **Advanced Security Center** (`nav_drawer_advanced_security`).
 - Existing Security Center: **Advanced** button in the header.
-- Activities: `AdvancedSecurityCenterActivity`, `TwoFactorAuthActivity`.
+- Activities: `AdvancedSecurityCenterActivity`, `TwoFactorAuthActivity`,
+  `ThreatMonitorActivity`, `AuditReportsActivity`.
 
 ## Important scope note
 
