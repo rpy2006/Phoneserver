@@ -17,6 +17,8 @@ public class SecurityEvent {
     public static final String TYPE_SESSION_REJECTED = "session_rejected";
     public static final String TYPE_SESSION_REVOKED = "session_revoked";
     public static final String TYPE_TOKEN_ROTATED = "token_rotated";
+    public static final String TYPE_DEVICE_APPROVED = "device_approved";
+    public static final String TYPE_DEVICE_REVOKED = "device_revoked";
 
     public static final String SEVERITY_LOW = "low";
     public static final String SEVERITY_MEDIUM = "medium";

@@ -11,6 +11,7 @@ import com.yadaventerprise.phoneserver.data.remote.RemotePairingRequest;
 import com.yadaventerprise.phoneserver.data.remote.RemotePairingStore;
 import com.yadaventerprise.phoneserver.data.remote.RemotePermissions;
 import com.yadaventerprise.phoneserver.data.remote.RemoteRole;
+import com.yadaventerprise.phoneserver.data.remote.TrustedDeviceService;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSessionStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
@@ -39,7 +40,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -454,27 +454,11 @@ public final class RemoteApi {
                 return;
             }
             if (action.equals("approve")) {
-                RemotePairingRequest pending = store.get(id);
-                if (pending == null) throw DataException.notFound("pairing request");
-                String deviceId = UUID.randomUUID().toString();
-                RemoteDevice draft = new RemoteDevice();
-                draft.name = pending.deviceName.isEmpty() ? pending.requestedName : pending.deviceName;
-                JSONObject info = null;
-                try {
-                    info = new JSONObject(pending.deviceInfo);
-                } catch (Exception ignored) {
-                }
-                if (info != null) draft.applyHeartbeat(info);
-                RemoteDevice registered = RemoteDeviceStore.get(context).register(deviceId, draft);
-                RemotePairingRequest approved = store.approve(id, caller.actor, deviceId);
-                if (approved == null) {
-                    if (registered != null) {
-                        RemoteDeviceStore.get(context).revoke(registered.id);
-                    }
-                    throw DataException.notFound("pairing request");
-                }
+                RemotePairingRequest approved = TrustedDeviceService.approvePairing(
+                        context, id, caller.actor);
+                if (approved == null) throw DataException.notFound("pairing request");
                 audit(context, req, RemoteAuditEntry.PAIRING_APPROVED, caller, id,
-                        "device " + deviceId + " approved", true);
+                        "device " + approved.deviceId + " approved", true);
                 DataApi.sendJson(context, req, out, 200, approved.publicJson());
                 return;
             }
@@ -555,10 +539,8 @@ public final class RemoteApi {
 
     private static void revokeDevice(Context context, String id, Caller caller,
                                      SimpleHttpServer.Request req) {
-        RemoteDevice device = RemoteDeviceStore.get(context).revoke(id);
+        RemoteDevice device = TrustedDeviceService.revokeDevice(context, id, "remote API");
         if (device == null) return;
-        if (!device.sessionId.isEmpty()) RemoteSessionStore.get(context).revoke(device.sessionId);
-        RemoteSessionStore.get(context).revokeSubject(RemoteSession.SUBJECT_DEVICE, id);
         audit(context, req, RemoteAuditEntry.DEVICE_REVOKED, caller, id, "device revoked", true);
     }
 

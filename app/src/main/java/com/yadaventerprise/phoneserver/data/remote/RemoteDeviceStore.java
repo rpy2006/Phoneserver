@@ -172,6 +172,17 @@ public final class RemoteDeviceStore {
         }
     }
 
+    /** Removes a device record entirely; used to roll back a failed pairing. */
+    public boolean remove(String id) {
+        if (id == null || id.isEmpty()) return false;
+        synchronized (lock) {
+            ensureLoaded();
+            RemoteDevice removed = devices.remove(id);
+            if (removed != null) save();
+            return removed != null;
+        }
+    }
+
     public void clear() {
         synchronized (lock) {
             devices.clear();

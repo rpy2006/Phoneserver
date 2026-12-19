@@ -10,11 +10,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.remote.RemoteDevice;
 import com.yadaventerprise.phoneserver.data.remote.RemoteDeviceStore;
-import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
-import com.yadaventerprise.phoneserver.data.remote.RemoteSessionStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
+import com.yadaventerprise.phoneserver.data.remote.TrustedDeviceService;
 import com.yadaventerprise.phoneserver.security.PathGuard;
+import com.yadaventerprise.phoneserver.ui.security.BiometricReauth;
 import java.util.Collections;
 import java.util.List;
 
@@ -135,10 +135,11 @@ public class RegisteredDevicesActivity extends AppCompatActivity {
             disconnect.setLayoutParams(params);
             disconnect.setOnClickListener(v -> RemoteUi.confirm(this, "Mark disconnected?",
                     "The device will be treated as offline until it reports again.",
-                    "Disconnect", () -> {
-                        RemoteDeviceStore.get(getApplicationContext()).disconnect(device.id);
-                        load();
-                    }));
+                    "Disconnect", () -> BiometricReauth.require(this, "Disconnect device",
+                            () -> {
+                                RemoteDeviceStore.get(getApplicationContext()).disconnect(device.id);
+                                load();
+                            })));
             actions.addView(disconnect);
         }
         if (!device.revoked) {
@@ -148,14 +149,16 @@ public class RegisteredDevicesActivity extends AppCompatActivity {
             params.setMarginStart(RemoteUi.dp(this, 8));
             revoke.setLayoutParams(params);
             revoke.setOnClickListener(v -> RemoteUi.confirm(this, "Revoke device?",
-                    "This permanently blocks " + device.name + " and revokes its sessions.",
-                    "Revoke", () -> {
-                        RemoteDeviceStore.get(getApplicationContext()).revoke(device.id);
-                        RemoteSessionStore.get(getApplicationContext())
-                                .revokeSubject(RemoteSession.SUBJECT_DEVICE, device.id);
-                        Toast.makeText(this, "Device revoked", Toast.LENGTH_SHORT).show();
-                        load();
-                    }));
+                    "This permanently blocks " + device.name
+                            + ", ends every session it holds and cannot be undone without pairing again.",
+                    "Revoke", () -> BiometricReauth.require(this, "Revoke trusted device",
+                            () -> {
+                                TrustedDeviceService.revokeDevice(getApplicationContext(), device.id,
+                                        "local Security Center");
+                                Toast.makeText(this, "Device revoked · sessions ended",
+                                        Toast.LENGTH_SHORT).show();
+                                load();
+                            })));
             actions.addView(revoke);
         }
         card.addView(actions);

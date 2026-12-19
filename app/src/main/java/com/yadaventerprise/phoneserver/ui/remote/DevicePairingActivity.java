@@ -12,12 +12,12 @@ import com.yadaventerprise.phoneserver.data.remote.RemotePairingRequest;
 import com.yadaventerprise.phoneserver.data.remote.RemotePairingStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
+import com.yadaventerprise.phoneserver.data.remote.TrustedDeviceService;
 import com.yadaventerprise.phoneserver.network.tls.HttpsConfig;
 import com.yadaventerprise.phoneserver.network.tls.HttpsConfigStore;
 import com.yadaventerprise.phoneserver.util.NetworkUtils;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 import org.json.JSONObject;
 
 public class DevicePairingActivity extends AppCompatActivity {
@@ -184,11 +184,11 @@ public class DevicePairingActivity extends AppCompatActivity {
     }
 
     private void approve(String id) {
-        String deviceId = UUID.randomUUID().toString();
-        RemotePairingRequest approved = RemotePairingStore.get(getApplicationContext())
-                .approve(id, "local-admin", deviceId);
+        RemotePairingRequest approved = TrustedDeviceService.approvePairing(
+                getApplicationContext(), id, "local-admin");
         Toast.makeText(this, approved == null
-                ? "Request is no longer active" : "Pairing approved", Toast.LENGTH_SHORT).show();
+                ? "Request is no longer active"
+                : "Pairing approved · device is now trusted", Toast.LENGTH_SHORT).show();
         loadRequests();
     }
 

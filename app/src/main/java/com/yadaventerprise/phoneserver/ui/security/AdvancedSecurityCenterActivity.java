@@ -7,6 +7,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import com.yadaventerprise.phoneserver.R;
+import com.yadaventerprise.phoneserver.data.remote.RemoteDevice;
+import com.yadaventerprise.phoneserver.data.remote.RemoteDeviceStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSession;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSessionStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
@@ -22,6 +24,7 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
     private TextView biometricSummary;
     private TextView eventsSummary;
     private TextView sessionSummary;
+    private TextView devicesSummary;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,6 +34,7 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
         mfaSummary = findViewById(R.id.overview_mfa);
         biometricSummary = findViewById(R.id.overview_biometric);
         eventsSummary = findViewById(R.id.overview_events);
+        devicesSummary = findViewById(R.id.overview_devices);
         sessionSummary = findViewById(R.id.row_sessions_subtitle);
 
         findViewById(R.id.back_button).setOnClickListener(v -> finish());
@@ -42,6 +46,12 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
                                 Toast.LENGTH_SHORT).show()));
         findViewById(R.id.row_sessions).setOnClickListener(v ->
                 startActivity(new Intent(this, ActiveSessionsActivity.class)));
+        findViewById(R.id.row_trusted_devices).setOnClickListener(v ->
+                startActivity(new Intent(this,
+                        com.yadaventerprise.phoneserver.ui.remote.TrustedDevicesActivity.class)));
+        findViewById(R.id.row_pair_device).setOnClickListener(v ->
+                startActivity(new Intent(this,
+                        com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity.class)));
         findViewById(R.id.row_events).setOnClickListener(v ->
                 startActivity(new Intent(this, SecurityEventsActivity.class)));
         findViewById(R.id.row_security_center).setOnClickListener(v ->
@@ -62,10 +72,21 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
                 if (session.isActive(now, settings.sessionIdleMinutes * 60_000L)) active++;
             }
             int activeSessions = active;
+            int trusted = 0;
+            int onlineDevices = 0;
+            long offlineThreshold = settings.offlineThresholdSeconds * 1000L;
+            for (RemoteDevice device : RemoteDeviceStore.get(getApplicationContext()).all()) {
+                if (!device.revoked) trusted++;
+                if (device.isOnline(now, offlineThreshold)) onlineDevices++;
+            }
+            final int trustedDevices = trusted;
+            final int onlineDevicesCount = onlineDevices;
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 eventsSummary.setText("Security events (7 days): " + events);
                 sessionSummary.setText(activeSessions + " active remote session(s) · idle/absolute expiry enforced");
+                devicesSummary.setText("Trusted devices: " + trustedDevices
+                        + " · online: " + onlineDevicesCount);
             });
         }).start();
     }

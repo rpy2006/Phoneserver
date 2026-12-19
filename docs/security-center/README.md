@@ -1,6 +1,6 @@
 # Advanced Security Center
 
-Status: **Phases 1–4 implemented and verified**; later phases are in progress.
+Status: **Phases 1–5 implemented and verified**; later phases are in progress.
 
 The Advanced Security Center is built inside the existing PhoneServer app and
 HTTP server. It does not add a second authentication system, a second HTTP
@@ -19,6 +19,7 @@ encrypted JSON storage remain the source of truth.
 - [Phase 2 implementation report](phase2-report.md)
 - [Phase 3 implementation report](phase3-report.md)
 - [Phase 4 implementation report](phase4-report.md)
+- [Phase 5 implementation report](phase5-report.md)
 
 ## Section status
 
@@ -28,7 +29,7 @@ encrypted JSON storage remain the source of truth.
 | Two-Factor Authentication | Delivered (Phases 1–2) | TOTP enrollment, QR, verification, single-use recovery codes; enforced on interactive `/api/v1` password and remote login |
 | Biometric Authentication | Delivered (Phase 1) | Local reauth for sensitive local actions; password fallback |
 | Active Sessions | Delivered (Phase 3) | List/revoke/logout-all remote sessions, idle + absolute expiry, token rotation, revoked-identity guard |
-| Trusted Devices | Pending | Remote devices/pairing already exist and are reusable |
+| Trusted Devices | Delivered (Phase 5) | Shared approval/revocation service, local pairing registers devices, reauth for reauthorize/revoke |
 | IP Blocking | Reuses existing | Existing `IpBlockStore` and `BlockedIpsActivity`; no new rules engine |
 | Threat Detection | Reuses existing | Existing `IntrusionDetector`/`SecurityEventStore`; explainability pending |
 | API Abuse Monitor | Pending | `ApiUsageStore`/`RateLimiter` exist but are not surfaced here |

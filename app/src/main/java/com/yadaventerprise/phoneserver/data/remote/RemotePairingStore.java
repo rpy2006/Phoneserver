@@ -105,7 +105,9 @@ public final class RemotePairingStore {
     public RemotePairingRequest approve(String id, String approver, String deviceId) {
         synchronized (lock) {
             RemotePairingRequest request = requests.get(id);
-            if (request == null || !request.isActive(System.currentTimeMillis())) return null;
+            if (request == null
+                    || !RemotePairingRequest.STATUS_PENDING.equals(request.status)
+                    || !request.isActive(System.currentTimeMillis())) return null;
             request.status = RemotePairingRequest.STATUS_APPROVED;
             request.approvedBy = RemotePairingRequest.sanitize(approver);
             request.approvedAt = System.currentTimeMillis();
