@@ -59,6 +59,7 @@ public class SecurityEventAdapter extends RecyclerView.Adapter<SecurityEventAdap
             detail.append(" · ").append(event.detail);
         }
         if (event.autoBlocked) detail.append(" · IP auto-blocked");
+        if (event.alerted) detail.append(" · notification sent");
         holder.detail.setText(detail.toString());
 
         boolean canBlock = event.ip != null && !event.ip.isEmpty()
@@ -78,6 +79,16 @@ public class SecurityEventAdapter extends RecyclerView.Adapter<SecurityEventAdap
             case SecurityEvent.TYPE_SUSPICIOUS_PATH: return "Suspicious path";
             case SecurityEvent.TYPE_RATE_LIMIT: return "Rate limit exceeded";
             case SecurityEvent.TYPE_BLOCKED_REQUEST: return "Blocked request";
+            case SecurityEvent.TYPE_MFA_ENABLED: return "Two-factor enabled";
+            case SecurityEvent.TYPE_MFA_VERIFIED: return "Two-factor verified";
+            case SecurityEvent.TYPE_MFA_DISABLED: return "Two-factor disabled";
+            case SecurityEvent.TYPE_MFA_FAILURE: return "Two-factor failure";
+            case SecurityEvent.TYPE_RECOVERY_USED: return "Recovery code used";
+            case SecurityEvent.TYPE_SESSION_REJECTED: return "Session rejected";
+            case SecurityEvent.TYPE_SESSION_REVOKED: return "Session revoked";
+            case SecurityEvent.TYPE_TOKEN_ROTATED: return "Token rotated";
+            case SecurityEvent.TYPE_DEVICE_APPROVED: return "Device approved";
+            case SecurityEvent.TYPE_DEVICE_REVOKED: return "Device revoked";
             default: return type;
         }
     }

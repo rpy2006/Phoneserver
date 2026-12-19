@@ -1,6 +1,6 @@
 # Advanced Security Center
 
-Status: **Phases 1–6 implemented and verified**; later phases are in progress.
+Status: **Phases 1–7 implemented and verified**; later phases are in progress.
 
 The Advanced Security Center is built inside the existing PhoneServer app and
 HTTP server. It does not add a second authentication system, a second HTTP
@@ -21,6 +21,7 @@ encrypted JSON storage remain the source of truth.
 - [Phase 4 implementation report](phase4-report.md)
 - [Phase 5 implementation report](phase5-report.md)
 - [Phase 6 implementation report](phase6-report.md)
+- [Phase 7 implementation report](phase7-report.md)
 
 ## Section status
 
@@ -32,10 +33,10 @@ encrypted JSON storage remain the source of truth.
 | Active Sessions | Delivered (Phase 3) | List/revoke/logout-all remote sessions, idle + absolute expiry, token rotation, revoked-identity guard |
 | Trusted Devices | Delivered (Phase 5) | Shared approval/revocation service, local pairing registers devices, reauth for reauthorize/revoke |
 | IP Blocking | Reuses existing | Existing `IpBlockStore` and `BlockedIpsActivity`; no new rules engine |
-| Threat Detection | Reuses existing | Existing `IntrusionDetector`/`SecurityEventStore`; explainability pending |
-| API Abuse Monitor | Pending | `ApiUsageStore`/`RateLimiter` exist but are not surfaced here |
+| Threat Detection | Delivered (Phase 7) | Persistent failure streaks, explainable events and auto-block reasons |
+| API Abuse Monitor | Partial (Phase 7) | Persistent abuse counters surfaced in Threat Monitor; per-token API usage remains in the existing Developer section |
 | File Access Logs | Pending | `AccessLogEntry` lacks file/op/result fields |
-| Security Notifications | Pending | `SystemNotifier` has no security-event method yet |
+| Security Notifications | Delivered (Phase 7) | `SystemNotifier.securityEvent` follows the existing alert policy and device notification setting |
 | Encrypted Configuration | Partial (Phases 1, 4, 6) | MFA secrets, the access password and webhook HMAC secrets use Keystore ciphertext; legacy `.key` stores remain |
 | Audit Reports | Pending | No export endpoint or redaction profile yet |
 | Zero-Trust Policies | Pending | No centralized pipeline; Phase 1 does not weaken existing checks |

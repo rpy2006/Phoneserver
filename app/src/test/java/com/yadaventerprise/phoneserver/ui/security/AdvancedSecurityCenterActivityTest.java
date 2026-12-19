@@ -23,6 +23,7 @@ public class AdvancedSecurityCenterActivityTest {
         assertTrue(activity.findViewById(R.id.row_biometric) != null);
         assertTrue(activity.findViewById(R.id.row_trusted_devices) != null);
         assertTrue(activity.findViewById(R.id.row_pair_device) != null);
+        assertTrue(activity.findViewById(R.id.row_threat_monitor) != null);
         String mfa = ((android.widget.TextView) activity.findViewById(R.id.overview_mfa))
                 .getText().toString();
         assertTrue(mfa.contains("Two-factor authentication"));

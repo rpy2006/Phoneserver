@@ -18,6 +18,7 @@ import com.yadaventerprise.phoneserver.data.remote.RemoteSettings;
 import com.yadaventerprise.phoneserver.data.remote.RemoteSettingsStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUser;
 import com.yadaventerprise.phoneserver.data.remote.RemoteUserStore;
+import com.yadaventerprise.phoneserver.data.security.AbuseCounterStore;
 import com.yadaventerprise.phoneserver.data.security.IntrusionDetector;
 import com.yadaventerprise.phoneserver.data.security.MfaGate;
 import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
@@ -38,15 +39,14 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class RemoteApi {
 
-    private static final Map<String, LoginAttempts> LOGIN_ATTEMPTS = new ConcurrentHashMap<>();
+    private static final int LOGIN_THRESHOLD = 10;
+    private static final long LOGIN_WINDOW_MS = 10L * 60L * 1000L;
 
     private RemoteApi() {
     }
@@ -155,19 +155,15 @@ public final class RemoteApi {
         JSONObject body = DataApi.readJson(req);
         String username = RemoteUser.normalizeUsername(body.optString("username", ""));
         String password = body.optString("password", "");
-        LoginAttempts attempts = LOGIN_ATTEMPTS.get(req.remoteIp);
-        if (attempts != null && attempts.locked(System.currentTimeMillis())) {
+        AbuseCounterStore attempts = AbuseCounterStore.get(context);
+        if (attempts.isLocked(AbuseCounterStore.CATEGORY_REMOTE_LOGIN,
+                req.remoteIp, LOGIN_THRESHOLD, LOGIN_WINDOW_MS)) {
             throw DataException.forbidden("too many login attempts; try again later");
         }
         RemoteUser user = RemoteUserStore.get(context).findByUsername(username);
         boolean ok = user != null && user.isActive() && user.verifyPassword(password);
         if (!ok) {
-            if (attempts == null) {
-                attempts = new LoginAttempts();
-                LOGIN_ATTEMPTS.put(req.remoteIp, attempts);
-            }
-            attempts.failed = attempts.failed + 1;
-            attempts.firstFailureAt = attempts.firstFailureAt == 0 ? System.currentTimeMillis() : attempts.firstFailureAt;
+            attempts.record(AbuseCounterStore.CATEGORY_REMOTE_LOGIN, req.remoteIp, LOGIN_WINDOW_MS);
             if (user != null) {
                 user.failedAttempts++;
                 if (user.failedAttempts >= settings.maxFailedLoginAttempts) {
@@ -180,7 +176,8 @@ public final class RemoteApi {
                     req.remoteIp, "remote login rejected", false);
             IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
                     "remote login rejected");
-            if (attempts.locked(System.currentTimeMillis())) {
+            if (attempts.isLocked(AbuseCounterStore.CATEGORY_REMOTE_LOGIN,
+                    req.remoteIp, LOGIN_THRESHOLD, LOGIN_WINDOW_MS)) {
                 throw DataException.forbidden("too many login attempts; try again later");
             }
             throw new DataException("invalid username or password", 401);
@@ -207,20 +204,16 @@ public final class RemoteApi {
             MfaGate.Outcome mfa = MfaGate.complete(context, mfaSubject, req.remoteIp,
                     challengeId.trim(), code, now);
             if (mfa != MfaGate.Outcome.OK) {
-                if (attempts == null) {
-                    attempts = new LoginAttempts();
-                    LOGIN_ATTEMPTS.put(req.remoteIp, attempts);
-                }
-                attempts.failed++;
-                attempts.firstFailureAt = attempts.firstFailureAt == 0
-                        ? System.currentTimeMillis() : attempts.firstFailureAt;
+                attempts.record(AbuseCounterStore.CATEGORY_REMOTE_LOGIN,
+                        req.remoteIp, LOGIN_WINDOW_MS);
                 RemoteAuditStore.get(context).append(RemoteAuditEntry.AUTH_FAILED, user.username,
                         user.id, req.remoteIp, "MFA challenge rejected", false);
                 IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
                         "remote MFA rejected: " + mfa.name().toLowerCase(Locale.US));
                 recordMfaEvent(context, req, SecurityEvent.TYPE_MFA_FAILURE,
                         SecurityEvent.SEVERITY_MEDIUM, "remote login MFA rejected");
-                if (attempts.locked(System.currentTimeMillis())) {
+                if (attempts.isLocked(AbuseCounterStore.CATEGORY_REMOTE_LOGIN,
+                        req.remoteIp, LOGIN_THRESHOLD, LOGIN_WINDOW_MS)) {
                     throw DataException.forbidden("too many login attempts; try again later");
                 }
                 throw new DataException("second factor rejected", 401);
@@ -229,7 +222,7 @@ public final class RemoteApi {
                     SecurityEvent.SEVERITY_LOW, "remote login MFA verified");
         }
 
-        LOGIN_ATTEMPTS.remove(req.remoteIp);
+        attempts.clear(AbuseCounterStore.CATEGORY_REMOTE_LOGIN, req.remoteIp);
         user.failedAttempts = 0;
         user.lockedUntil = 0;
         user.lastLoginAt = System.currentTimeMillis();
@@ -1176,12 +1169,4 @@ public final class RemoteApi {
         }
     }
 
-    private static final class LoginAttempts {
-        int failed;
-        long firstFailureAt;
-
-        boolean locked(long now) {
-            return failed >= 10 && firstFailureAt > 0 && now - firstFailureAt < 10 * 60_000L;
-        }
-    }
 }

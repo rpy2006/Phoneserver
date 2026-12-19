@@ -35,6 +35,11 @@ public final class SecurityPaths {
         return new File(securityDir(context), "security-settings.json");
     }
 
+    /** Encrypted, bounded failure counters so abuse limits survive a restart. */
+    public static File abuseCounters(Context context) {
+        return new File(securityDir(context), "abuse-counters.json");
+    }
+
     public static File tokenPolicies(Context context) {
         return new File(securityDir(context), "token-policies.json");
     }

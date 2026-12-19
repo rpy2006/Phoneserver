@@ -8,11 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import androidx.core.app.NotificationManagerCompat;
+import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
+import com.yadaventerprise.phoneserver.data.security.SecuritySettings;
+import com.yadaventerprise.phoneserver.data.security.SecuritySettingsStore;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettings;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettingsStore;
 import com.yadaventerprise.phoneserver.data.tasks.ScheduledTask;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettings;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
+import com.yadaventerprise.phoneserver.ui.security.AdvancedSecurityCenterActivity;
 import com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity;
 
 public final class SystemNotifier {
@@ -25,6 +29,7 @@ public final class SystemNotifier {
     private static final int ID_MAINTENANCE = 3004;
     private static final int ID_WATCHDOG = 3005;
     private static final int ID_RESOURCE = 3006;
+    private static final int ID_SECURITY = 3007;
     private static volatile long lastResourceWarnAt = 0;
 
     private SystemNotifier() {
@@ -184,6 +189,66 @@ public final class SystemNotifier {
                 : invalid + " invalid backup(s) found (" + valid + " valid).";
         notify(context, ok ? CHANNEL_ROUTINE : CHANNEL_ALERTS, ID_MAINTENANCE, title, body,
                 ok ? android.R.drawable.ic_dialog_info : android.R.drawable.stat_notify_error);
+    }
+
+    /**
+     * Surfaces an already-classified security event as a notification. The
+     * caller supplies the alert decision ({@link SecurityEvent#alerted}) so a
+     * single policy (severity, per-type toggles and hourly cap) governs both
+     * webhooks and device notifications. Nothing here weakens server checks:
+     * this is a local, user-configurable heads-up.
+     */
+    public static void securityEvent(Context context, SecurityEvent event, SecuritySettings settings) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null || event == null || !event.alerted) return;
+        SecuritySettings config = settings == null ? SecuritySettingsStore.get(app).get() : settings;
+        if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) return;
+        if (SecurityEvent.TYPE_AUTH_FAILURE.equals(event.type) && !config.authFailureAlerts) return;
+        if (SecurityEvent.TYPE_SUSPICIOUS_PATH.equals(event.type)
+                && !config.suspiciousActivityAlerts) return;
+        if (!event.severity.isEmpty() && rank(event.severity) < rank(config.alertMinimumSeverity)) return;
+
+        String title = "Security alert: " + label(event.type);
+        StringBuilder body = new StringBuilder(event.detail.isEmpty() ? label(event.type) : event.detail);
+        if (event.ip != null && !event.ip.isEmpty()) body.append(" · from ").append(event.ip);
+        if (event.autoBlocked) body.append(" · IP auto-blocked");
+        notifySecurity(app, title, body.toString());
+    }
+
+    private static int rank(String severity) {
+        if (SecurityEvent.SEVERITY_HIGH.equalsIgnoreCase(severity)) return 3;
+        if (SecurityEvent.SEVERITY_MEDIUM.equalsIgnoreCase(severity)) return 2;
+        if (SecurityEvent.SEVERITY_LOW.equalsIgnoreCase(severity)) return 1;
+        return 0;
+    }
+
+    private static String label(String type) {
+        if (type == null) return "event";
+        switch (type) {
+            case SecurityEvent.TYPE_AUTH_FAILURE: return "authentication failure";
+            case SecurityEvent.TYPE_SUSPICIOUS_PATH: return "suspicious request";
+            case SecurityEvent.TYPE_RATE_LIMIT: return "rate limit";
+            case SecurityEvent.TYPE_BLOCKED_REQUEST: return "blocked request";
+            case SecurityEvent.TYPE_MFA_FAILURE: return "second-factor failure";
+            case SecurityEvent.TYPE_DEVICE_REVOKED: return "device revoked";
+            default: return type.replace('_', ' ');
+        }
+    }
+
+    private static void notifySecurity(Context app, String title, String message) {
+        createChannels(app);
+        Intent open = new Intent(app, AdvancedSecurityCenterActivity.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent contentIntent = PendingIntent.getActivity(app, ID_SECURITY, open, flags);
+        Notification notification = new Notification.Builder(app, CHANNEL_ALERTS)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setSmallIcon(android.R.drawable.stat_sys_warning)
+                .setContentIntent(contentIntent)
+                .setAutoCancel(true)
+                .build();
+        NotificationManagerCompat.from(app).notify(ID_SECURITY, notification);
     }
 
     private static void notify(Context context, String channel, int id, String title,

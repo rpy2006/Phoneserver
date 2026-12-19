@@ -52,6 +52,8 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
         findViewById(R.id.row_pair_device).setOnClickListener(v ->
                 startActivity(new Intent(this,
                         com.yadaventerprise.phoneserver.ui.remote.DevicePairingActivity.class)));
+        findViewById(R.id.row_threat_monitor).setOnClickListener(v ->
+                startActivity(new Intent(this, ThreatMonitorActivity.class)));
         findViewById(R.id.row_events).setOnClickListener(v ->
                 startActivity(new Intent(this, SecurityEventsActivity.class)));
         findViewById(R.id.row_security_center).setOnClickListener(v ->
