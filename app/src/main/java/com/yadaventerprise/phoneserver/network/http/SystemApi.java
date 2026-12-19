@@ -595,7 +595,7 @@ public final class SystemApi {
         json.put("url", SystemLogSanitizer.sanitize(hook.url));
         json.put("enabled", hook.enabled);
         json.put("method", hook.method);
-        json.put("hasSecret", hook.secret != null && !hook.secret.isEmpty());
+        json.put("hasSecret", hook.hasSecret());
         json.put("hasHeaders", hook.headersJson != null && !hook.headersJson.isEmpty());
         json.put("timeoutSeconds", hook.timeoutSeconds);
         json.put("maxAttempts", hook.maxAttempts);

@@ -9,7 +9,10 @@ public class WebhookConfig {
     public String id = "";
     public String name = "";
     public String url = "";
+    /** Plaintext HMAC secret; held in memory only, never serialized. */
     public String secret = "";
+    /** Keystore ciphertext of {@link #secret}, the only persisted form. */
+    public String secretEncrypted = "";
     public boolean enabled = true;
     public String method = "POST";
     public String headersJson = "";
@@ -37,8 +40,10 @@ public class WebhookConfig {
         json.put("id", id);
         json.put("name", name);
         json.put("url", url);
-        if (includeSecret) json.put("secret", secret);
-        json.put("hasSecret", secret != null && !secret.isEmpty());
+        if (includeSecret && secretEncrypted != null && !secretEncrypted.isEmpty()) {
+            json.put("secretEncrypted", secretEncrypted);
+        }
+        json.put("hasSecret", hasSecret());
         json.put("enabled", enabled);
         json.put("method", method);
         json.put("headersJson", sanitizeHeadersJson(headersJson));
@@ -55,6 +60,11 @@ public class WebhookConfig {
         return json;
     }
 
+
+    public boolean hasSecret() {
+        return (secret != null && !secret.isEmpty())
+                || (secretEncrypted != null && !secretEncrypted.isEmpty());
+    }
 
     private static String sanitizeHeadersJson(String raw) {
         if (raw == null || raw.trim().isEmpty()) return "";
@@ -82,7 +92,10 @@ public class WebhookConfig {
         config.id = json.optString("id", "");
         config.name = json.optString("name", "");
         config.url = json.optString("url", "");
-        config.secret = json.optString("secret", "");
+        config.secretEncrypted = json.optString("secretEncrypted", "");
+        // Legacy files may still hold plaintext; keep it only in memory so the
+        // store can migrate it into Keystore ciphertext on the next save.
+        config.secret = config.secretEncrypted.isEmpty() ? json.optString("secret", "") : "";
         config.enabled = json.optBoolean("enabled", true);
         config.method = json.optString("method", "POST");
         if (config.method.trim().isEmpty()) config.method = "POST";
@@ -110,6 +123,7 @@ public class WebhookConfig {
         copy.name = source.name;
         copy.url = source.url;
         copy.secret = source.secret;
+        copy.secretEncrypted = source.secretEncrypted;
         copy.enabled = source.enabled;
         copy.method = source.method;
         copy.headersJson = source.headersJson;

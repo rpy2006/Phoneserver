@@ -3,15 +3,21 @@ package com.yadaventerprise.phoneserver.data.webhooks;
 import android.content.Context;
 import android.util.Log;
 import com.yadaventerprise.phoneserver.data.database.JsonStorage;
+import com.yadaventerprise.phoneserver.data.security.HostSecretBox;
+import com.yadaventerprise.phoneserver.data.security.SecretBox;
 import com.yadaventerprise.phoneserver.data.security.SecurityPaths;
+import com.yadaventerprise.phoneserver.data.security.SecuritySecretStore;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 public final class WebhookStore {
 
     private static volatile WebhookStore instance;
+    private static volatile SecretBox injectedBox;
+
     private final File file;
     private final Object lock = new Object();
     private List<WebhookConfig> cached;
@@ -38,6 +44,24 @@ public final class WebhookStore {
         instance = null;
     }
 
+    /** Test seam; production always uses the Android Keystore box. */
+    public static synchronized void setSecretBox(SecretBox box) {
+        injectedBox = box;
+    }
+
+    private static SecretBox box() {
+        SecretBox injected = injectedBox;
+        if (injected != null) return injected;
+        try {
+            if ("robolectric".equalsIgnoreCase(android.os.Build.FINGERPRINT)) {
+                return new HostSecretBox();
+            }
+        } catch (Throwable ignored) {
+            // Not a test runtime.
+        }
+        return SecuritySecretStore.BOX;
+    }
+
     public List<WebhookConfig> all() {
         synchronized (lock) {
             ensureLoaded();
@@ -61,15 +85,19 @@ public final class WebhookStore {
         if (config == null) return;
         synchronized (lock) {
             ensureLoaded();
+            WebhookConfig stored = WebhookConfig.copy(config);
+            // An explicit save replaces the secret; any previous ciphertext is
+            // stale, so it is re-encrypted from the supplied value below.
+            stored.secretEncrypted = "";
             boolean found = false;
             for (int i = 0; i < cached.size(); i++) {
-                if (cached.get(i).id.equals(config.id)) {
-                    cached.set(i, WebhookConfig.copy(config));
+                if (cached.get(i).id.equals(stored.id)) {
+                    cached.set(i, stored);
                     found = true;
                     break;
                 }
             }
-            if (!found) cached.add(WebhookConfig.copy(config));
+            if (!found) cached.add(stored);
             persist();
         }
     }
@@ -108,8 +136,24 @@ public final class WebhookStore {
         try {
             JSONArray array = JsonStorage.readJsonArray(file);
             for (int i = 0; i < array.length(); i++) {
-                org.json.JSONObject json = array.optJSONObject(i);
-                if (json != null) cached.add(WebhookConfig.fromJson(json));
+                JSONObject json = array.optJSONObject(i);
+                if (json == null) continue;
+                WebhookConfig config = WebhookConfig.fromJson(json);
+                if (!config.secretEncrypted.isEmpty()) {
+                    try {
+                        SecretBox secrets = box();
+                        config.secret = secrets.isEncrypted(config.secretEncrypted)
+                                ? secrets.decrypt(config.secretEncrypted) : "";
+                        if (config.secret.isEmpty()) config.secretEncrypted = "";
+                    } catch (Exception e) {
+                        // Unreadable secret is dropped; signing fails closed
+                        // instead of sending an HMAC with an unknown key.
+                        config.secret = "";
+                        config.secretEncrypted = "";
+                        Log.w("WebhookStore", "could not open webhook secret");
+                    }
+                }
+                cached.add(config);
             }
         } catch (Exception e) {
             Log.w("WebhookStore", "could not read webhooks", e);
@@ -119,7 +163,16 @@ public final class WebhookStore {
     private void persist() {
         try {
             JSONArray array = new JSONArray();
-            for (WebhookConfig config : cached) array.put(config.toJson());
+            for (WebhookConfig config : cached) {
+                if (config.secret != null && !config.secret.isEmpty()) {
+                    config.secretEncrypted = box().encrypt(config.secret);
+                } else {
+                    config.secretEncrypted = "";
+                }
+                // includeSecret writes only ciphertext; plaintext is never
+                // serialized to JSON.
+                array.put(config.toJson(true));
+            }
             JsonStorage.writeJsonArrayAtomic(file, array, true);
             SecurityPaths.restrict(file);
         } catch (Exception e) {

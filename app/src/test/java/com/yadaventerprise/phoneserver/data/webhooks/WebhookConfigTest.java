@@ -56,6 +56,22 @@ public class WebhookConfigTest {
     }
 
     @Test
+    public void jsonNeverContainsPlaintextSecret() throws Exception {
+        WebhookConfig config = new WebhookConfig();
+        config.id = "hook-secret";
+        config.secret = "hmac-plaintext-value";
+        config.secretEncrypted = "ks2:ciphertext";
+
+        String ordinary = config.toJson().toString();
+        String persisted = config.toJson(true).toString();
+        assertFalse(ordinary.contains("hmac-plaintext-value"));
+        assertFalse(persisted.contains("hmac-plaintext-value"));
+        assertFalse(persisted.contains("\"secret\""));
+        assertTrue(persisted.contains("ks2:ciphertext"));
+        assertTrue(config.hasSecret());
+    }
+
+    @Test
     public void wildcardMatchesEverything() {
         WebhookConfig config = new WebhookConfig();
         config.events.add("*");

@@ -105,7 +105,9 @@ public class WebhookEditActivity extends AppCompatActivity {
         urlInput.setText(config.url);
         methodInput.setText(config.method);
         headersInput.setText(config.headersJson);
-        secretInput.setText(config.secret);
+        // The HMAC secret is write-only: never echo it back into the editor.
+        secretInput.setText("");
+        secretInput.setHint("Leave blank to keep the existing secret");
         enabledSwitch.setChecked(config.enabled);
         boolean all = config.events.contains("*") || config.events.isEmpty();
         checkAll.setChecked(all);
@@ -129,7 +131,8 @@ public class WebhookEditActivity extends AppCompatActivity {
         config.method = methodInput.getText().toString().trim().toUpperCase(java.util.Locale.US);
         if (config.method.isEmpty()) config.method = "POST";
         config.headersJson = headersInput.getText().toString().trim();
-        config.secret = secretInput.getText().toString().trim();
+        String enteredSecret = secretInput.getText().toString().trim();
+        if (!enteredSecret.isEmpty()) config.secret = enteredSecret;
         config.enabled = enabledSwitch.isChecked();
         config.events.clear();
         if (checkAll.isChecked()) {
