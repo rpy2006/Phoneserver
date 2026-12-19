@@ -24,7 +24,7 @@ CA-signed certificate is configured.
 | Route group | Accepted credentials |
 |---|---|
 | Public website / `/status` | None |
-| File API / WebDAV | `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>` |
+| File API / WebDAV | `X-Auth-Password`, HTTP Basic, or `Authorization: Bearer <token>` (legacy `?pw=` requires explicit opt-in) |
 | `/api/v1` data/storage | Access password or bearer token with the required permission/scope |
 | `/api/pair` | Pairing code in the JSON body |
 | `/s/<token>` share links | Unpredictable token, plus optional per-link password |
@@ -222,7 +222,7 @@ Grants admin rights to all projects. Supply it in any one of these ways:
 | Method | Example |
 |---|---|
 | Header | `X-Auth-Password: my-secret` |
-| Query parameter | `?pw=my-secret` |
+| Query parameter (disabled by default) | `?pw=my-secret` |
 | HTTP Basic | `Authorization: Basic base64(user:my-secret)` (only the password part is checked) |
 
 If **no password is configured** on the device, anonymous admin access is

@@ -1,7 +1,6 @@
 package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
-import android.util.Base64;
 import android.util.Log;
 import com.yadaventerprise.phoneserver.data.database.DatabaseManager;
 import com.yadaventerprise.phoneserver.data.database.Records;
@@ -332,13 +331,10 @@ public final class DataApi {
                     "no API credential");
             return AuthOutcome.DENIED;
         }
-        String supplied = req.headers.get("x-auth-password");
-        if (supplied == null) supplied = req.query.get("pw");
-        boolean passwordOk = TokenUtil.constantTimeEquals(stored, supplied)
-                || TokenUtil.constantTimeEquals(stored, basicPassword(req));
-        if (!passwordOk) {
-            IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path,
-                    "wrong access password");
+        if (!CredentialVerifier.verify(context, req)) {
+            String detail = CredentialVerifier.rejectedQueryPassword(context, req)
+                    ? "query-string credentials are disabled" : "wrong access password";
+            IntrusionDetector.recordAuthFailure(context, req.remoteIp, req.method, req.path, detail);
             return AuthOutcome.DENIED;
         }
 
@@ -480,19 +476,6 @@ public final class DataApi {
         String lower = auth.toLowerCase(Locale.US);
         if (lower.startsWith("bearer ")) return auth.substring("bearer ".length()).trim();
         return null;
-    }
-
-    private static String basicPassword(SimpleHttpServer.Request req) {
-        String auth = req.headers.get("authorization");
-        if (auth == null || !auth.startsWith("Basic ")) return null;
-        try {
-            byte[] decoded = Base64.decode(auth.substring("Basic ".length()).trim(), Base64.DEFAULT);
-            String userPass = new String(decoded, StandardCharsets.UTF_8);
-            int colon = userPass.indexOf(':');
-            return colon < 0 ? userPass : userPass.substring(colon + 1);
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private static boolean enforceRateLimit(Context context, SimpleHttpServer.Request req, OutputStream out)

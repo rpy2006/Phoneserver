@@ -12,7 +12,17 @@ import android.os.Environment;
 import android.provider.Settings;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import com.yadaventerprise.phoneserver.data.security.SecretBox;
+import com.yadaventerprise.phoneserver.data.security.SecuritySecretStore;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.UUID;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * Single place that knows where all served content lives, and holds the
@@ -35,10 +45,15 @@ public class ContentStore {
 
     private static final String API_PREFS_NAME = "api_endpoints";
     private static final String CONFIG_PREFS_NAME = "server_config";
-    private static final String KEY_PASSWORD = "access_password";
+    /** Legacy plaintext value, read only to migrate old installs. Never written again. */
+    private static final String KEY_LEGACY_PASSWORD = "access_password";
+    /** Current value: Keystore-backed ciphertext produced by {@link SecretBox}. */
+    private static final String KEY_PASSWORD_ENCRYPTED = "access_password_encrypted";
     private static final String KEY_USERNAME = "auth_username";
     private static final String KEY_START_ON_BOOT = "start_on_boot";
     private static final String KEY_ALLOW_REMOTE_ACCESS = "allow_remote_access";
+    /** Default off: query-string credentials leak into browser history and proxy logs. */
+    private static final String KEY_ALLOW_QUERY_PASSWORD = "allow_query_password";
     private static final String KEY_SHOW_HIDDEN_FILES = "show_hidden_files";
     private static final String KEY_DATA_ROOT = "data_root";
     private static final String KEY_ALLOWED_ORIGINS = "allowed_origins";
@@ -112,13 +127,95 @@ public class ContentStore {
                 .getSharedPreferences(CONFIG_PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    /**
+     * Encryption seam for the access password. Production uses Android
+     * Keystore; tests inject an equivalent box so no hardware key is needed.
+     */
+    private static final SecretBox DEFAULT_BOX = SecuritySecretStore.BOX;
+    private static volatile SecretBox secretBox = DEFAULT_BOX;
+
+    /**
+     * Robolectric has no Android Keystore provider. This process-only box keeps
+     * host unit tests meaningful; real Android devices always use the Keystore
+     * box above because {@link #isHostTest()} is false there.
+     */
+    private static final SecretBox HOST_BOX = new HostSecretBox();
+
+    /**
+     * Unguessable stand-in returned when stored ciphertext cannot be opened.
+     * Authentication compares against this value and therefore fails closed:
+     * a broken Keystore must never turn a protected server into an open one.
+     */
+    private static final String UNREADABLE_PASSWORD = "unreadable:" + UUID.randomUUID();
+
+    public static void setSecretBox(SecretBox box) {
+        secretBox = box == null ? DEFAULT_BOX : box;
+    }
+
+    public static synchronized void reset() {
+        secretBox = DEFAULT_BOX;
+    }
+
+    private static SecretBox crypto() {
+        SecretBox box = secretBox;
+        if (box != DEFAULT_BOX || !isHostTest()) return box;
+        return HOST_BOX;
+    }
+
+    private static boolean isHostTest() {
+        try {
+            return "robolectric".equalsIgnoreCase(android.os.Build.FINGERPRINT);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** Empty string means "no password set" - this device's server is open on the local network. */
     public static String getPassword(Context context) {
-        return getConfigPrefs(context).getString(KEY_PASSWORD, "");
+        SharedPreferences prefs = getConfigPrefs(context);
+        String encrypted = prefs.getString(KEY_PASSWORD_ENCRYPTED, "");
+        if (encrypted != null && !encrypted.isEmpty()) {
+            try {
+                SecretBox box = crypto();
+                if (box.isEncrypted(encrypted)) {
+                    String plain = box.decrypt(encrypted);
+                    return plain == null ? "" : plain;
+                }
+                // Older ciphertext version: open with the production box, then
+                // immediately re-wrap under the current installed box/key.
+                String plain = SecuritySecretStore.BOX.decrypt(encrypted);
+                setPassword(context, plain);
+                return plain == null ? "" : plain;
+            } catch (RuntimeException e) {
+                // Fail closed. See UNREADABLE_PASSWORD.
+                return UNREADABLE_PASSWORD;
+            }
+        }
+        String legacy = prefs.getString(KEY_LEGACY_PASSWORD, "");
+        if (legacy == null || legacy.isEmpty()) return "";
+        // One-time migration: move the plaintext value into encrypted storage.
+        setPassword(context, legacy);
+        return legacy;
     }
 
     public static void setPassword(Context context, String password) {
-        getConfigPrefs(context).edit().putString(KEY_PASSWORD, password).apply();
+        SharedPreferences prefs = getConfigPrefs(context);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.remove(KEY_LEGACY_PASSWORD);
+        if (password == null || password.isEmpty()) {
+            editor.remove(KEY_PASSWORD_ENCRYPTED);
+        } else {
+            editor.putString(KEY_PASSWORD_ENCRYPTED, crypto().encrypt(password));
+        }
+        editor.apply();
+    }
+
+    /** Raw stored value, for diagnostics and redaction tests only. Never log this. */
+    static String getStoredPasswordValue(Context context) {
+        SharedPreferences prefs = getConfigPrefs(context);
+        String encrypted = prefs.getString(KEY_PASSWORD_ENCRYPTED, "");
+        return encrypted == null || encrypted.isEmpty()
+                ? prefs.getString(KEY_LEGACY_PASSWORD, "") : encrypted;
     }
 
     /** Optional - paired with the password for Basic Auth. Empty means username isn't checked. */
@@ -154,6 +251,15 @@ public class ContentStore {
 
     public static void setAllowRemoteAccess(Context context, boolean enabled) {
         getConfigPrefs(context).edit().putBoolean(KEY_ALLOW_REMOTE_ACCESS, enabled).apply();
+    }
+
+    /** Legacy {@code ?pw=} transport. Off by default; header or Basic auth is preferred. */
+    public static boolean getAllowQueryPassword(Context context) {
+        return getConfigPrefs(context).getBoolean(KEY_ALLOW_QUERY_PASSWORD, false);
+    }
+
+    public static void setAllowQueryPassword(Context context, boolean enabled) {
+        getConfigPrefs(context).edit().putBoolean(KEY_ALLOW_QUERY_PASSWORD, enabled).apply();
     }
 
     /** When false (the default), files/folders starting with "." are hidden from browsing. */
@@ -303,6 +409,63 @@ public class ContentStore {
             MediaScannerConnection.scanFile(context.getApplicationContext(),
                     new String[]{file.getAbsolutePath()}, null, null);
         } catch (Exception ignored) {
+        }
+    }
+
+    /** Process-local AES/GCM box used only by host unit tests. */
+    private static final class HostSecretBox implements SecretBox {
+        private static final String PREFIX = "ks2:";
+        private final SecretKey key;
+
+        HostSecretBox() {
+            try {
+                KeyGenerator generator = KeyGenerator.getInstance("AES");
+                generator.init(256, new SecureRandom());
+                key = generator.generateKey();
+            } catch (Exception e) {
+                throw new IllegalStateException("host test box unavailable", e);
+            }
+        }
+
+        @Override
+        public String encrypt(String plain) {
+            if (plain == null || plain.isEmpty()) return "";
+            try {
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.ENCRYPT_MODE, key);
+                byte[] iv = cipher.getIV();
+                byte[] enc = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+                byte[] combined = new byte[1 + iv.length + enc.length];
+                combined[0] = (byte) iv.length;
+                System.arraycopy(iv, 0, combined, 1, iv.length);
+                System.arraycopy(enc, 0, combined, 1 + iv.length, enc.length);
+                return PREFIX + Base64.getEncoder().encodeToString(combined);
+            } catch (Exception e) {
+                throw new IllegalStateException("host test encrypt failed", e);
+            }
+        }
+
+        @Override
+        public String decrypt(String value) {
+            if (!isEncrypted(value)) throw new IllegalArgumentException("bad ciphertext");
+            try {
+                byte[] combined = Base64.getDecoder().decode(value.substring(PREFIX.length()));
+                int ivLen = combined[0] & 0xff;
+                byte[] iv = new byte[ivLen];
+                byte[] enc = new byte[combined.length - 1 - ivLen];
+                System.arraycopy(combined, 1, iv, 0, ivLen);
+                System.arraycopy(combined, 1 + ivLen, enc, 0, enc.length);
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+                return new String(cipher.doFinal(enc), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                throw new IllegalStateException("host test decrypt failed", e);
+            }
+        }
+
+        @Override
+        public boolean isEncrypted(String value) {
+            return value != null && value.startsWith(PREFIX);
         }
     }
 }

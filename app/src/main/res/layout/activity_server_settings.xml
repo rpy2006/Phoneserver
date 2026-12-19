@@ -40,6 +40,23 @@
             android:padding="14dp"
             android:inputType="textVisiblePassword" />
 
+        <Switch
+            android:id="@+id/switch_query_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Allow legacy ?pw= credentials"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Off by default. URLs containing passwords can leak through browser history, referrers and proxy logs."
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
         <Button
             android:id="@+id/save_button"
             android:layout_width="match_parent"

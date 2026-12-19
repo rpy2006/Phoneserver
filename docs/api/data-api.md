@@ -38,7 +38,7 @@ Grants admin rights to all projects. Supply it in any one of these ways:
 | Method | Example |
 |---|---|
 | Header | `X-Auth-Password: my-secret` |
-| Query parameter | `?pw=my-secret` |
+| Query parameter (disabled by default) | `?pw=my-secret` |
 | HTTP Basic | `Authorization: Basic base64(user:my-secret)` (only the password part is checked) |
 
 If **no password is configured** on the device, anonymous admin access is

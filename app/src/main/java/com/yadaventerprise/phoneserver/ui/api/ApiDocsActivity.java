@@ -42,7 +42,8 @@ public class ApiDocsActivity extends AppCompatActivity {
         sb.append("   A token can be scoped to one project, and can be read-only or read/write.\n\n");
         sb.append("2) Access password (admin access):\n");
         sb.append("   X-Auth-Password: <password>\n");
-        sb.append("   or HTTP Basic auth, or ?pw=<password>.\n\n");
+        sb.append("   or HTTP Basic auth with the configured username.\n");
+        sb.append("   Legacy ?pw=<password> is disabled unless enabled in settings.\n\n");
 
         sb.append("Endpoints\n");
         sb.append("---------\n");

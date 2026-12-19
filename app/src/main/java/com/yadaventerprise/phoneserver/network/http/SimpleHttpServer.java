@@ -26,7 +26,6 @@ import com.yadaventerprise.phoneserver.model.ApiEndpointConfig;
 import com.yadaventerprise.phoneserver.model.KeyValue;
 import com.yadaventerprise.phoneserver.network.tls.HttpsConfigStore;
 import com.yadaventerprise.phoneserver.security.PathGuard;
-import com.yadaventerprise.phoneserver.security.TokenUtil;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -585,37 +584,14 @@ public class SimpleHttpServer {
         String stored = ContentStore.getPassword(appContext);
         if (stored == null || stored.isEmpty()) return true;
 
-        String supplied = req.headers.get("x-auth-password");
-        if (supplied == null) supplied = req.query.get("pw");
-        if (TokenUtil.constantTimeEquals(stored, supplied)) {
+        if (CredentialVerifier.verify(appContext, req)) {
             noteActor("password", "");
             return true;
         }
-
-        String basicPassword = extractBasicAuthPassword(req);
-        if (TokenUtil.constantTimeEquals(stored, basicPassword)) {
-            noteActor("password", "");
-            return true;
-        }
-        IntrusionDetector.recordAuthFailure(appContext, req.remoteIp, req.method, req.path,
-                "wrong access password");
+        String detail = CredentialVerifier.rejectedQueryPassword(appContext, req)
+                ? "query-string credentials are disabled" : "wrong access password";
+        IntrusionDetector.recordAuthFailure(appContext, req.remoteIp, req.method, req.path, detail);
         return false;
-    }
-
-    /** Pulls the password out of a "Authorization: Basic base64(user:pass)" header, if present. */
-    private String extractBasicAuthPassword(Request req) {
-        String auth = req.headers.get("authorization");
-        if (auth == null || !auth.startsWith("Basic ")) return null;
-        try {
-            String encoded = auth.substring("Basic ".length()).trim();
-            byte[] decoded = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT);
-            String userPass = new String(decoded, StandardCharsets.UTF_8);
-            int colon = userPass.indexOf(':');
-            if (colon < 0) return userPass; // no username given, whole thing is the password
-            return userPass.substring(colon + 1);
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     /** Returns true when the request was handled as a reverse-proxy request. */
@@ -715,6 +691,9 @@ public class SimpleHttpServer {
         boolean fileApi = path.equals("/api/browse") || path.startsWith("/files/") || path.equals("/files")
                 || path.equals("/api/mkdir") || path.equals("/api/delete")
                 || path.equals("/api/rename") || path.equals("/api/upload")
+                || path.equals("/api/upload/session") || path.equals("/api/upload/status")
+                || path.equals("/api/upload/chunk") || path.equals("/api/upload/complete")
+                || path.equals("/api/upload/abort")
                 || path.equals("/api/versions") || path.startsWith("/api/versions/");
 
         // "Allow remote access" is the documented master switch for the file

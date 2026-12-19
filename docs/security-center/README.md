@@ -1,6 +1,6 @@
 # Advanced Security Center
 
-Status: **Phase 1 implemented and verified**; later phases are not yet delivered.
+Status: **Phases 1–4 implemented and verified**; later phases are in progress.
 
 The Advanced Security Center is built inside the existing PhoneServer app and
 HTTP server. It does not add a second authentication system, a second HTTP
@@ -18,6 +18,7 @@ encrypted JSON storage remain the source of truth.
 - [Phase 1 implementation report](phase1-report.md)
 - [Phase 2 implementation report](phase2-report.md)
 - [Phase 3 implementation report](phase3-report.md)
+- [Phase 4 implementation report](phase4-report.md)
 
 ## Section status
 
@@ -33,7 +34,7 @@ encrypted JSON storage remain the source of truth.
 | API Abuse Monitor | Pending | `ApiUsageStore`/`RateLimiter` exist but are not surfaced here |
 | File Access Logs | Pending | `AccessLogEntry` lacks file/op/result fields |
 | Security Notifications | Pending | `SystemNotifier` has no security-event method yet |
-| Encrypted Configuration | Partial (Phase 1) | New MFA secrets use Keystore ciphertext; legacy `.key` stores remain |
+| Encrypted Configuration | Partial (Phases 1, 4) | MFA secrets and the access password use Keystore ciphertext; legacy `.key` stores remain |
 | Audit Reports | Pending | No export endpoint or redaction profile yet |
 | Zero-Trust Policies | Pending | No centralized pipeline; Phase 1 does not weaken existing checks |
 
@@ -49,3 +50,6 @@ MFA is now enforced after a correct interactive password on `/api/v1` and
 remote login (Phase 2). API tokens and remote sessions remain non-interactive
 and are not challenged. BiometricPrompt is a local reauthentication gate only
 and never replaces server-side authentication or authorization.
+
+The access password is stored as Keystore ciphertext, and the legacy `?pw=`
+query transport is disabled unless explicitly enabled (Phase 4).

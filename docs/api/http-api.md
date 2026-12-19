@@ -24,7 +24,7 @@ CA-signed certificate is configured.
 | Route group | Accepted credentials |
 |---|---|
 | Public website / `/status` | None |
-| File API / WebDAV | `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>` |
+| File API / WebDAV | `X-Auth-Password`, HTTP Basic, or `Authorization: Bearer <token>` (legacy `?pw=` requires explicit opt-in) |
 | `/api/v1` data/storage | Access password or bearer token with the required permission/scope |
 | `/api/v1/network/*` | Admin credential or token with `system.read`; diagnostics requires admin. Non-loopback callers must use HTTPS when remote management requires HTTPS. |
 | `/api/pair` | Pairing code in the JSON body |

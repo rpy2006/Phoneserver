@@ -20,7 +20,7 @@ PhoneServer settings are stored app-private. Most are edited in the app's settin
 | Allow remote access | Permits connections from non-loopback interfaces | `allow_remote_access` |
 | Show hidden files | Controls hidden-file visibility in browse UI/API | `show_hidden_files` |
 
-If no password is configured, anonymous admin API access is refused. Protected file routes accept `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>`. `/api/v1` requires a bearer token except `GET /health` and CORS preflight.
+If no password is configured, anonymous admin API access is refused. Protected file routes accept `X-Auth-Password`, HTTP Basic, or `Authorization: Bearer <token>` (legacy `?pw=` requires explicit opt-in). `/api/v1` requires a bearer token except `GET /health` and CORS preflight.
 
 See [HTTP API](../api/http-api.md) and [Data API](../api/data-api.md).
 

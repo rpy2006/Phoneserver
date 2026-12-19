@@ -18,7 +18,7 @@ Remote access is gated by the `allow_remote_access` setting. Public share links 
 
 ## Authentication
 
-- File API and WebDAV accept `X-Auth-Password`, `?pw=`, HTTP Basic, or `Authorization: Bearer <token>`.
+- File API and WebDAV accept `X-Auth-Password`, HTTP Basic, or `Authorization: Bearer <token>` (legacy `?pw=` requires explicit opt-in).
 - `/status` and the hosted website are public.
 - `/api/v1` requires a bearer token except `GET /health` and CORS preflight.
 - Admin-only routes require the `auth.admin` token policy.
