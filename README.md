@@ -31,9 +31,10 @@ See [installation](docs/getting-started/installation.md), [configuration](docs/g
 - External SMTP/IMAP mail accounts with TLS/STARTTLS, Keystore-protected credentials, inbox/sent/drafts, attachments, and local search.
 - An optional ad network with its own port, encrypted JSON store, accounts, campaigns, placements, creatives, tracking, and payouts.
 - A small on-device chat surface backed by the bundled `llama_bridge` native library; only `arm64-v8a` is bundled today.
+- An AI Assistant that answers from real PhoneServer state and proposes backend-authorized actions; destructive actions require explicit confirmation and are audited.
 - Built-in offline developer docs with searchable navigation, an API explorer, and an OpenAPI document.
 
-Feature details live in [feature overview](docs/features/overview.md), [mail](docs/features/mail.md), [remote access](docs/features/remote-access.md), and [ad network](docs/features/ad-network.md).
+Feature details live in [feature overview](docs/features/overview.md), [AI Assistant](docs/features/ai-assistant.md), [mail](docs/features/mail.md), [remote access](docs/features/remote-access.md), and [ad network](docs/features/ad-network.md).
 
 ## Repository layout
 
@@ -79,7 +80,7 @@ Use an Android SDK and a JDK supported by the Gradle wrapper. The test environme
 ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest assembleDebug --offline
 ```
 
-Latest documented result: `352` tests, `0` failures, `0` errors, `177` skipped. The skipped HTTP/Robolectric tests require a supported x86_64 host. The build emits a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is.
+Latest verified result: `619` tests, `0` failures, `0` errors, `230` skipped on the aarch64 Linux build host. The skipped Robolectric/SQLite-backed tests require a supported x86_64/macOS/Windows host. The build emits a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is.
 
 See [testing](docs/development/testing.md).
 

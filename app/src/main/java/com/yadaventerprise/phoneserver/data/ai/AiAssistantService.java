@@ -2,7 +2,9 @@ package com.yadaventerprise.phoneserver.data.ai;
 
 import android.content.Context;
 import com.yadaventerprise.phoneserver.data.database.Records;
+import com.yadaventerprise.phoneserver.data.developer.ApiUsageEntry;
 import com.yadaventerprise.phoneserver.data.developer.ApiUsageStore;
+import com.yadaventerprise.phoneserver.data.files.DuplicateFinder;
 import com.yadaventerprise.phoneserver.data.security.AccessLogEntry;
 import com.yadaventerprise.phoneserver.data.security.AccessLogStore;
 import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
@@ -12,23 +14,38 @@ import com.yadaventerprise.phoneserver.data.sharing.ShareStore;
 import com.yadaventerprise.phoneserver.data.storage.BackupManager;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.storage.ProjectStore;
+import com.yadaventerprise.phoneserver.data.system.CrashDiagnosticStore;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
+import com.yadaventerprise.phoneserver.data.system.ServerRestartStore;
+import com.yadaventerprise.phoneserver.data.system.MaintenanceReport;
+import com.yadaventerprise.phoneserver.data.system.SystemDiagnostics;
+import com.yadaventerprise.phoneserver.data.system.SystemEvent;
+import com.yadaventerprise.phoneserver.data.system.SystemEventStore;
 import com.yadaventerprise.phoneserver.data.system.SystemLogCollector;
+import com.yadaventerprise.phoneserver.data.system.SystemMaintenance;
 import com.yadaventerprise.phoneserver.data.tasks.ScheduledTask;
 import com.yadaventerprise.phoneserver.data.tasks.ScheduledTaskStore;
+import com.yadaventerprise.phoneserver.data.tasks.TaskHistoryEntry;
 import com.yadaventerprise.phoneserver.data.tasks.TaskHistoryStore;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookConfig;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookHistoryEntry;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookHistoryStore;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookStore;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogState;
+import com.yadaventerprise.phoneserver.data.watchdog.WatchdogStateStore;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.UUID;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -87,13 +104,24 @@ public final class AiAssistantService {
         StringBuilder sb = new StringBuilder();
         sb.append(serverStatus(context)).append("\n\n");
         String lower = question.toLowerCase(Locale.US);
-        if (settings.shareDiagnostics || lower.contains("status") || lower.contains("storage") || lower.contains("insight")) {
+        if (settings.shareDiagnostics || lower.contains("status") || lower.contains("storage")
+                || lower.contains("insight") || lower.contains("health")) {
             sb.append(storageSummary(context)).append("\n\n");
             sb.append(apiSummary(context)).append("\n\n");
         }
+        if (lower.contains("restart")) sb.append(restartExplanation(context)).append("\n\n");
+        if (lower.contains("failed api") || (lower.contains("api") && lower.contains("fail"))) sb.append(failedApiRequests(context)).append("\n\n");
+        if (lower.contains("yesterday") && lower.contains("log")) sb.append(yesterdayLogs(context)).append("\n\n");
+        if (lower.contains("suspicious") && (lower.contains("login") || lower.contains("auth"))) sb.append(suspiciousLogins(context)).append("\n\n");
+        if (lower.contains("offline") || lower.contains("service down")) sb.append(serviceOffline(context)).append("\n\n");
+        if (lower.contains("duplicate")) sb.append(duplicateFiles(context)).append("\n\n");
+        if (lower.contains("temporary") || lower.contains("temp")) sb.append(tempCleanupSummary(context)).append("\n\n");
+        if (lower.contains("investigate") || lower.contains("why did it fail")) sb.append(investigateErrors(context)).append("\n\n");
+        if ((lower.contains("unusual") || lower.contains("largest")) && lower.contains("file")) sb.append(largestFiles(context)).append("\n\n");
         if (settings.shareLogs || lower.contains("log") || lower.contains("error")) sb.append(logSummary(context)).append("\n\n");
         if (settings.shareSecurityEvents || lower.contains("security") || lower.contains("auth")) sb.append(securitySummary(context)).append("\n\n");
-        if (lower.contains("backup")) sb.append(backupSummary(context)).append("\n\n");
+        if (lower.contains("backup report")) sb.append(backupReport(context)).append("\n\n");
+        else if (lower.contains("backup")) sb.append(backupSummary(context)).append("\n\n");
         if (lower.contains("webhook")) sb.append(failedWebhooks(context)).append("\n\n");
         if (lower.contains("sharing")) sb.append(expiredSharingLinks(context)).append("\n\n");
         return AiRedactor.redact(sanitizePromptInput(sb.toString()));
@@ -111,7 +139,19 @@ public final class AiAssistantService {
     private static String localAnswer(Context context, String q, AiSettings settings) {
         String lower = q.toLowerCase(Locale.US);
         if (lower.contains("server status") || lower.equals("status")) return serverStatus(context);
-        if (lower.contains("largest files") || lower.contains("largest file")) return largestFiles(context);
+        if (lower.contains("backup my data") || lower.contains("back up my data")) return backupSummary(context)
+                + "\n\nTo prepare and execute an authorized backup, approve the proposed 'Generate backup' action.";
+        if (lower.contains("backup report") || lower.contains("report on backups")) return backupReport(context);
+        if (lower.contains("duplicate file") || lower.contains("duplicates")) return duplicateFiles(context);
+        if (lower.contains("largest file") || (lower.contains("unusual") && lower.contains("file"))) return largestFiles(context);
+        if (lower.contains("restart") && (lower.contains("why") || lower.contains("reason") || lower.contains("last"))) return restartExplanation(context);
+        if (lower.contains("failed api") || (lower.contains("api") && lower.contains("fail"))) return failedApiRequests(context);
+        if (lower.contains("yesterday") && lower.contains("log")) return yesterdayLogs(context);
+        if (lower.contains("suspicious") && (lower.contains("login") || lower.contains("auth") || lower.contains("attempt"))) return suspiciousLogins(context);
+        if (lower.contains("offline") || lower.contains("service down")) return serviceOffline(context);
+        if (lower.contains("investigate") || lower.contains("why did it fail")) return investigateErrors(context);
+        if (lower.contains("clean temporary") || lower.contains("clean temp") || lower.contains("temporary files")) return tempCleanupSummary(context)
+                + "\n\nTo actually clean these files, approve the proposed 'Clean eligible temporary files' action.";
         if (lower.contains("expired sharing") || lower.contains("sharing links")) return expiredSharingLinks(context);
         if (lower.contains("failed webhook")) return failedWebhooks(context);
         if (lower.contains("today") && (lower.contains("activity") || lower.contains("summar"))) return todaySummary(context);
@@ -120,9 +160,10 @@ public final class AiAssistantService {
         if (lower.contains("log")) return logSummary(context);
         if (lower.contains("api") && (lower.contains("error") || lower.contains("usage") || lower.contains("analytic"))) return apiSummary(context);
         if (lower.contains("backup")) return backupSummary(context);
-        if (lower.contains("insight") || lower.contains("unusual") || lower.contains("anomal")) return insights(context);
-        if (lower.contains("offline") && lower.contains("device")) return "Device offline data is available in Remote Management/registered devices when remote monitoring has actual records. I cannot fabricate offline device counts.";
-        return "I can help with server status, diagnostics, logs, backups, sharing links, webhooks, security events, storage, and API usage using actual PhoneServer records.\n\n" + serverStatus(context)
+        if (lower.contains("insight") || lower.contains("unusual") || lower.contains("anomal") || lower.contains("health")) return insights(context);
+        return "I can help with server status, storage, large/duplicate files, restart history, failed API requests, yesterday's logs, "
+                + "suspicious login attempts, backups, offline services, error investigation, temporary-file cleanup, sharing links, "
+                + "webhooks, security events, and API usage using actual PhoneServer records.\n\n" + serverStatus(context)
                 + "\n\nData sharing: logs=" + settings.shareLogs + ", security=" + settings.shareSecurityEvents + ", diagnostics=" + settings.shareDiagnostics + ", externalConsent=" + settings.consentExternalSharing + ".";
     }
 
@@ -156,6 +197,16 @@ public final class AiAssistantService {
             else if (AiActionCatalog.TASK_DISABLE.equals(type)) result = setTaskEnabled(context, normalized.optString("taskId", ""), false);
             else if (AiActionCatalog.TASK_DELETE.equals(type)) result = deleteTask(context, normalized.optString("taskId", ""));
             else if (AiActionCatalog.ADS_ANALYTICS.equals(type)) result = adsAnalytics(context);
+            else if (AiActionCatalog.FILES_LARGEST.equals(type)) result = largestFiles(context);
+            else if (AiActionCatalog.FILES_DUPLICATES.equals(type)) result = duplicateFiles(context);
+            else if (AiActionCatalog.RESTART_REASON.equals(type)) result = restartExplanation(context);
+            else if (AiActionCatalog.API_FAILED.equals(type)) result = failedApiRequests(context);
+            else if (AiActionCatalog.LOGS_ANALYZE.equals(type)) result = yesterdayLogs(context);
+            else if (AiActionCatalog.SECURITY_SUSPICIOUS_LOGINS.equals(type)) result = suspiciousLogins(context);
+            else if (AiActionCatalog.BACKUP_REPORT.equals(type)) result = backupReport(context);
+            else if (AiActionCatalog.SERVICE_OFFLINE.equals(type)) result = serviceOffline(context);
+            else if (AiActionCatalog.ERRORS_INVESTIGATE.equals(type)) result = investigateErrors(context);
+            else if (AiActionCatalog.MAINTENANCE_CLEAN_TEMP.equals(type)) result = cleanTempFiles(context);
             else throw new IllegalArgumentException("Unsupported action");
         } catch (Exception e) {
             success = false;
@@ -424,6 +475,410 @@ public final class AiAssistantService {
             return "Ad Network analytics unavailable: " + AiRedactor.redact(e.getMessage());
         }
     }
+    private static String formatTime(long millis) {
+        if (millis <= 0) return "unknown";
+        try {
+            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date(millis));
+        } catch (Exception e) {
+            return String.valueOf(millis);
+        }
+    }
+
+    private static String topCounts(Map<String, Integer> counts, int limit) {
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(counts.entrySet());
+        Collections.sort(entries, new Comparator<Map.Entry<String, Integer>>() {
+            @Override
+            public int compare(Map.Entry<String, Integer> a, Map.Entry<String, Integer> b) {
+                return Integer.compare(b.getValue(), a.getValue());
+            }
+        });
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (Map.Entry<String, Integer> e : entries) {
+            sb.append("- ").append(AiRedactor.redact(e.getKey())).append(": ").append(e.getValue()).append('\n');
+            if (++shown >= limit) break;
+        }
+        if (shown == 0) sb.append("- none\n");
+        return sb.toString();
+    }
+
+    private static String restartExplanation(Context context) {
+        ServerRestartState state = ServerRestartStore.get(context).get();
+        StringBuilder sb = new StringBuilder("Last recorded server restart:\n");
+        if (state.lastRestartRequestMillis <= 0 && state.lastRestartCompletedMillis <= 0) {
+            sb.append("No restart is recorded in the persisted restart state.\n");
+        } else {
+            sb.append("Requested: ").append(formatTime(state.lastRestartRequestMillis)).append('\n');
+            sb.append("Completed: ").append(formatTime(state.lastRestartCompletedMillis)).append('\n');
+            sb.append("Status: ").append(AiRedactor.redact(state.status)).append('\n');
+            sb.append("Source: ").append(AiRedactor.redact(state.lastRestartSource))
+                    .append(" | actor: ").append(AiRedactor.redact(state.lastRestartActor)).append('\n');
+            sb.append("Result: ").append(state.lastRestartSuccess ? "succeeded" : "failed or not yet verified").append('\n');
+            if (state.lastRestartError != null && !state.lastRestartError.isEmpty()) {
+                sb.append("Error: ").append(AiRedactor.redact(state.lastRestartError)).append('\n');
+            }
+            if (state.progressMessage != null && !state.progressMessage.isEmpty()) {
+                sb.append("Progress: ").append(AiRedactor.redact(state.progressMessage)).append('\n');
+            }
+        }
+        WatchdogState watchdog = WatchdogStateStore.get(context).get();
+        sb.append("Watchdog status: ").append(AiRedactor.redact(watchdog.status)).append('\n');
+        SystemEventStore.Query query = new SystemEventStore.Query();
+        query.search = "restart";
+        query.limit = 10;
+        List<SystemEvent> events = SystemEventStore.get(context).read(query);
+        sb.append("Recent restart-related system events:\n");
+        if (events.isEmpty()) {
+            sb.append("None stored.\n");
+        } else {
+            for (SystemEvent event : events) {
+                sb.append("- ").append(formatTime(event.time)).append(" [")
+                        .append(AiRedactor.redact(event.source)).append("] ")
+                        .append(AiRedactor.redact(event.message)).append('\n');
+            }
+        }
+        sb.append("I report recorded restart state only; I do not infer causes that are not in these records.");
+        return sb.toString();
+    }
+
+    private static String failedApiRequests(Context context) {
+        long since = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+        List<ApiUsageEntry> entries = ApiUsageStore.get(context).list(300);
+        Map<String, Integer> byStatus = new HashMap<>();
+        Map<String, Integer> byEndpoint = new HashMap<>();
+        int failed = 0;
+        int rateLimited = 0;
+        List<String> samples = new ArrayList<>();
+        for (ApiUsageEntry e : entries) {
+            if (e.time < since || "/__quota__/reserve".equals(e.path)) continue;
+            boolean isFailure = e.status >= 400 || e.rateLimited;
+            if (!isFailure) continue;
+            failed++;
+            if (e.rateLimited || e.status == 429) rateLimited++;
+            String status = String.valueOf(e.status);
+            byStatus.put(status, byStatus.getOrDefault(status, 0) + 1);
+            String endpoint = (e.method == null ? "" : e.method) + " " + (e.path == null ? "/" : e.path);
+            byEndpoint.put(endpoint, byEndpoint.getOrDefault(endpoint, 0) + 1);
+            if (samples.size() < 10) {
+                samples.add(formatTime(e.time) + " " + AiRedactor.redact(endpoint)
+                        + " -> " + status + " (" + e.durationMs + " ms)");
+            }
+        }
+        JSONObject summary = ApiUsageStore.get(context).summary(since);
+        StringBuilder sb = new StringBuilder("Failed API requests (last 24h, from recorded usage):\n");
+        sb.append("Recorded requests: ").append(summary.optInt("totalRequests", 0)).append('\n');
+        sb.append("Failed: ").append(failed).append('\n');
+        sb.append("Rate limited: ").append(rateLimited).append('\n');
+        sb.append("By status:\n").append(topCounts(byStatus, 10));
+        sb.append("By endpoint:\n").append(topCounts(byEndpoint, 10));
+        if (samples.isEmpty()) {
+            sb.append("No failed API requests recorded in the last 24h.\n");
+        } else {
+            sb.append("Recent failures:\n");
+            for (String sample : samples) sb.append("- ").append(sample).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String yesterdayLogs(Context context) {
+        long todayStart = ApiUsageStore.utcDayStart(System.currentTimeMillis());
+        Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        calendar.setTimeInMillis(todayStart);
+        calendar.add(Calendar.DATE, -1);
+        long yesterdayStart = calendar.getTimeInMillis();
+        SystemLogCollector.Query query = new SystemLogCollector.Query();
+        query.limit = 500;
+        List<SystemLogCollector.SystemLogEntry> logs = SystemLogCollector.collect(context, query);
+        int errors = 0;
+        int warnings = 0;
+        List<String> selected = new ArrayList<>();
+        for (SystemLogCollector.SystemLogEntry entry : logs) {
+            if (entry.time < yesterdayStart || entry.time >= todayStart) continue;
+            if ("error".equalsIgnoreCase(entry.level)) errors++;
+            if ("warn".equalsIgnoreCase(entry.level)) warnings++;
+            if (selected.size() < 15) {
+                selected.add(formatTime(entry.time) + " [" + entry.source + "/" + entry.level + "] "
+                        + AiRedactor.redact(entry.message));
+            }
+        }
+        StringBuilder sb = new StringBuilder("Yesterday's server logs (UTC day ");
+        sb.append(formatTime(yesterdayStart)).append(" to ").append(formatTime(todayStart)).append("):\n");
+        sb.append("Error/warning signals in retained log: ").append(errors + warnings).append('\n');
+        sb.append("Errors: ").append(errors).append("\nWarnings: ").append(warnings).append('\n');
+        sb.append("Note: only the bounded retained log is available; rotated-out entries cannot be recovered.\n");
+        if (selected.isEmpty()) {
+            sb.append("No retained log entries were recorded for that UTC day.\n");
+        } else {
+            sb.append("Recent retained entries:\n");
+            for (String line : selected) sb.append("- ").append(line).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String suspiciousLogins(Context context) {
+        long since = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+        SecurityEventStore.Query query = new SecurityEventStore.Query();
+        query.limit = 500;
+        List<SecurityEvent> events = SecurityEventStore.get(context).read(query);
+        Map<String, Integer> byIp = new HashMap<>();
+        int authFailures = 0;
+        int mfaFailures = 0;
+        int sessionRejections = 0;
+        int rateLimits = 0;
+        int blocked = 0;
+        int high = 0;
+        List<String> samples = new ArrayList<>();
+        for (SecurityEvent event : events) {
+            if (event.time < since) continue;
+            boolean relevant = SecurityEvent.TYPE_AUTH_FAILURE.equals(event.type)
+                    || SecurityEvent.TYPE_MFA_FAILURE.equals(event.type)
+                    || SecurityEvent.TYPE_SESSION_REJECTED.equals(event.type)
+                    || SecurityEvent.TYPE_RATE_LIMIT.equals(event.type)
+                    || SecurityEvent.TYPE_BLOCKED_REQUEST.equals(event.type);
+            if (!relevant) continue;
+            if (SecurityEvent.TYPE_AUTH_FAILURE.equals(event.type)) authFailures++;
+            else if (SecurityEvent.TYPE_MFA_FAILURE.equals(event.type)) mfaFailures++;
+            else if (SecurityEvent.TYPE_SESSION_REJECTED.equals(event.type)) sessionRejections++;
+            else if (SecurityEvent.TYPE_RATE_LIMIT.equals(event.type)) rateLimits++;
+            else blocked++;
+            if (SecurityEvent.SEVERITY_HIGH.equals(event.severity)) high++;
+            String ip = event.ip == null || event.ip.isEmpty() ? "unknown" : event.ip;
+            byIp.put(ip, byIp.getOrDefault(ip, 0) + 1);
+            if (samples.size() < 10) {
+                samples.add(formatTime(event.time) + " " + event.type + " [" + event.severity + "] from " + ip
+                        + AiRedactor.redact(event.detail.isEmpty() ? "" : " - " + event.detail));
+            }
+        }
+        AccessLogStore.Query accessQuery = new AccessLogStore.Query();
+        accessQuery.limit = 500;
+        accessQuery.statusClass = 4;
+        int unauthorized = 0;
+        int forbidden = 0;
+        for (AccessLogEntry entry : AccessLogStore.get(context).read(accessQuery)) {
+            if (entry.time < since) continue;
+            if (entry.status == 401) unauthorized++;
+            if (entry.status == 403) forbidden++;
+        }
+        StringBuilder sb = new StringBuilder("Suspicious login/access attempts (last 24h, from recorded signals):\n");
+        sb.append("Auth failures: ").append(authFailures).append("\nMFA failures: ").append(mfaFailures)
+                .append("\nRejected sessions: ").append(sessionRejections)
+                .append("\nRate-limit events: ").append(rateLimits)
+                .append("\nBlocked requests: ").append(blocked)
+                .append("\nHigh-severity events: ").append(high).append('\n');
+        sb.append("Access log 401: ").append(unauthorized).append(" | 403: ").append(forbidden).append('\n');
+        sb.append("By source IP:\n").append(topCounts(byIp, 10));
+        if (samples.isEmpty()) {
+            sb.append("No suspicious login events recorded in the last 24h.\n");
+        } else {
+            sb.append("Recent events:\n");
+            for (String sample : samples) sb.append("- ").append(sample).append('\n');
+        }
+        sb.append("The assistant does not block IPs or revoke sessions without an explicitly approved action.");
+        return sb.toString();
+    }
+
+    private static String backupReport(Context context) {
+        List<Records.ProjectRecord> projects = ProjectStore.list(context);
+        int backups = 0;
+        int valid = 0;
+        int invalid = 0;
+        long bytes = 0;
+        long newest = 0;
+        List<String> samples = new ArrayList<>();
+        for (Records.ProjectRecord project : projects) {
+            List<Records.BackupRecord> list;
+            try {
+                list = BackupManager.list(context, project.id);
+            } catch (Exception e) {
+                continue;
+            }
+            for (Records.BackupRecord backup : list) {
+                backups++;
+                if (backup.valid) valid++; else invalid++;
+                bytes += Math.max(0, backup.sizeBytes);
+                if (backup.createdAt > newest) newest = backup.createdAt;
+                if (samples.size() < 10) {
+                    samples.add(AiRedactor.redact(project.name) + " / " + AiRedactor.redact(backup.fileName)
+                            + " valid=" + backup.valid
+                            + " size=" + com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(backup.sizeBytes)
+                            + " created=" + formatTime(backup.createdAt));
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder("Backup report (from recorded backups):\n");
+        sb.append("Projects: ").append(projects.size()).append("\nBackups: ").append(backups)
+                .append("\nValid: ").append(valid).append("\nInvalid: ").append(invalid)
+                .append("\nTotal size: ").append(com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(bytes))
+                .append("\nNewest: ").append(formatTime(newest)).append('\n');
+        if (samples.isEmpty()) {
+            sb.append("No backups are recorded.\n");
+        } else {
+            sb.append("Recent backups:\n");
+            for (String sample : samples) sb.append("- ").append(sample).append('\n');
+        }
+        sb.append("This report does not create, alter, or verify backup contents; use the authorized backup controls for that.");
+        return sb.toString();
+    }
+
+    private static String serviceOffline(Context context) {
+        StringBuilder sb = new StringBuilder("Service status explanation (from live diagnostics):\n");
+        try {
+            JSONObject diagnostics = SystemDiagnostics.collect(context);
+            JSONObject server = diagnostics.optJSONObject("server");
+            boolean running = server != null && server.optBoolean("running");
+            boolean desired = server != null && server.optBoolean("desiredRunning");
+            sb.append("HTTP listener: ").append(running ? "running" : "stopped")
+                    .append(" | desired: ").append(desired ? "running" : "stopped").append('\n');
+            if (server != null) {
+                sb.append("HTTP port: ").append(server.optInt("port"))
+                        .append(" | HTTPS listener: ").append(server.optBoolean("httpsRunning"))
+                        .append('\n');
+            }
+            JSONArray checks = diagnostics.optJSONArray("checks");
+            int failing = 0;
+            if (checks != null) {
+                for (int i = 0; i < checks.length(); i++) {
+                    JSONObject check = checks.optJSONObject(i);
+                    if (check != null && !check.optBoolean("ok", true)) {
+                        failing++;
+                        sb.append("Failing check: ").append(AiRedactor.redact(check.optString("name")))
+                                .append(" - ").append(AiRedactor.redact(check.optString("detail"))).append('\n');
+                    }
+                }
+            }
+            if (failing == 0) sb.append("Failing checks: none\n");
+            WatchdogState watchdog = WatchdogStateStore.get(context).get();
+            sb.append("Watchdog: ").append(AiRedactor.redact(watchdog.status))
+                    .append(" | last message: ").append(AiRedactor.redact(watchdog.lastMessage)).append('\n');
+            ServerRestartState restart = ServerRestartStore.get(context).get();
+            sb.append("Last restart: ").append(AiRedactor.redact(restart.status))
+                    .append(" | success=").append(restart.lastRestartSuccess);
+            if (restart.lastRestartError != null && !restart.lastRestartError.isEmpty()) {
+                sb.append(" | error=").append(AiRedactor.redact(restart.lastRestartError));
+            }
+            sb.append('\n');
+            JSONObject content = diagnostics.optJSONObject("content");
+            int failedTasks = content == null ? 0 : content.optInt("failedTasks", 0);
+            int failedWebhooks = 0;
+            for (WebhookHistoryEntry entry : WebhookHistoryStore.get(context).list()) {
+                if (!entry.success) failedWebhooks++;
+            }
+            sb.append("Failed scheduled tasks: ").append(failedTasks)
+                    .append(" | failed webhook deliveries: ").append(failedWebhooks).append('\n');
+            if (!running && desired) {
+                sb.append("The listener is stopped although app configuration expects it to run. Check the watchdog and last restart records above.");
+            } else if (!running) {
+                sb.append("The listener is stopped and app configuration does not currently expect it to run.");
+            } else if (failedTasks > 0 || failedWebhooks > 0) {
+                sb.append("The listener is running; recorded failures are in tasks/webhooks rather than the HTTP listener.");
+            } else {
+                sb.append("No offline service is indicated by the available diagnostics.");
+            }
+        } catch (Exception e) {
+            sb.append("Diagnostics unavailable: ").append(AiRedactor.redact(e.getMessage()));
+        }
+        return sb.toString();
+    }
+
+    private static String duplicateFiles(Context context) {
+        DuplicateFinder.Result result = DuplicateFinder.scan(context);
+        StringBuilder sb = new StringBuilder("Duplicate-file candidates (from checksums, no files changed):\n");
+        sb.append("Files scanned: ").append(result.filesScanned)
+                .append("\nDuplicate groups: ").append(result.groups.size())
+                .append("\nReclaimable if approved: ")
+                .append(com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(result.reclaimableBytes)).append('\n');
+        if (result.groups.isEmpty()) {
+            sb.append("No duplicate files were found.\n");
+        } else {
+            for (int i = 0; i < Math.min(10, result.groups.size()); i++) {
+                DuplicateFinder.Group group = result.groups.get(i);
+                sb.append("- ").append(group.entries.size()).append(" copies of ")
+                        .append(AiRedactor.redact(group.entries.get(0).name)).append(" (")
+                        .append(com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(group.size)).append(" each)\n");
+            }
+        }
+        sb.append("The assistant only displays candidates; deletion requires a separate authorized action.");
+        return sb.toString();
+    }
+
+    private static String tempCleanupSummary(Context context) {
+        MaintenanceReport report = SystemMaintenance.inspect(context);
+        StringBuilder sb = new StringBuilder("Temporary-file cleanup candidates (app view-cache only):\n");
+        sb.append("Eligible files: ").append(report.tempFilesCount)
+                .append("\nEligible bytes: ")
+                .append(com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(report.tempBytes)).append('\n');
+        if (report.issues.isEmpty()) {
+            sb.append("No maintenance issues detected in the inspection.\n");
+        } else {
+            sb.append("Inspection issues:\n");
+            for (String issue : report.issues) sb.append("- ").append(AiRedactor.redact(issue)).append('\n');
+        }
+        sb.append("Cleanup is destructive and requires explicit approval of the 'Clean eligible temporary files' action.");
+        return sb.toString();
+    }
+
+    private static String cleanTempFiles(Context context) {
+        MaintenanceReport report = SystemMaintenance.cleanTempFiles(context, false);
+        StringBuilder sb = new StringBuilder("Temporary-file cleanup completed:\n");
+        sb.append("Removed files: ").append(report.removedFiles)
+                .append("\nRemoved bytes: ")
+                .append(com.yadaventerprise.phoneserver.data.stats.ServerStats.formatBytes(report.removedBytes)).append('\n');
+        if (report.issues.isEmpty()) {
+            sb.append("No cleanup issues reported.");
+        } else {
+            sb.append("Issues:\n");
+            for (String issue : report.issues) sb.append("- ").append(AiRedactor.redact(issue)).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String investigateErrors(Context context) {
+        StringBuilder sb = new StringBuilder("Error investigation (from recorded signals):\n");
+        SystemLogCollector.Query query = new SystemLogCollector.Query();
+        query.limit = 500;
+        List<SystemLogCollector.SystemLogEntry> logs = SystemLogCollector.collect(context, query);
+        int errors = 0;
+        int warnings = 0;
+        List<String> samples = new ArrayList<>();
+        for (SystemLogCollector.SystemLogEntry entry : logs) {
+            if ("error".equalsIgnoreCase(entry.level)) errors++;
+            if ("warn".equalsIgnoreCase(entry.level)) warnings++;
+            if (samples.size() < 10 && ("error".equalsIgnoreCase(entry.level) || "warn".equalsIgnoreCase(entry.level))) {
+                samples.add(formatTime(entry.time) + " [" + entry.source + "/" + entry.level + "] "
+                        + AiRedactor.redact(entry.message));
+            }
+        }
+        JSONObject usage = ApiUsageStore.get(context).summary(System.currentTimeMillis() - 24L * 60L * 60L * 1000L);
+        sb.append("Log errors: ").append(errors).append(" | warnings: ").append(warnings).append('\n');
+        sb.append("API failures (24h): ").append(usage.optInt("failedRequests", 0))
+                .append(" | rate limited: ").append(usage.optInt("rateLimitViolations", 0)).append('\n');
+        int failedWebhooks = 0;
+        for (WebhookHistoryEntry entry : WebhookHistoryStore.get(context).list()) {
+            if (!entry.success) failedWebhooks++;
+        }
+        int failedTasks = 0;
+        for (TaskHistoryEntry entry : TaskHistoryStore.get(context).list()) {
+            if (!entry.success) failedTasks++;
+        }
+        List<CrashDiagnosticStore.Record> crashes = CrashDiagnosticStore.get(context).read(10);
+        sb.append("Failed webhook deliveries: ").append(failedWebhooks)
+                .append(" | failed task runs: ").append(failedTasks)
+                .append(" | recorded crash diagnostics: ").append(crashes.size()).append('\n');
+        if (samples.isEmpty()) {
+            sb.append("No error or warning entries in the retained log.\n");
+        } else {
+            sb.append("Recent error/warning entries:\n");
+            for (String sample : samples) sb.append("- ").append(sample).append('\n');
+        }
+        for (int i = 0; i < Math.min(5, crashes.size()); i++) {
+            CrashDiagnosticStore.Record crash = crashes.get(i);
+            sb.append("- crash ").append(formatTime(crash.time)).append(": ")
+                    .append(AiRedactor.redact(crash.message)).append('\n');
+        }
+        sb.append("Likely causes are limited to these recorded signals; no prediction is made without supporting data.");
+        return sb.toString();
+    }
+
     public static JSONObject automationSuggestion(Context context) throws Exception {
         JSONObject suggestion = new JSONObject();
         suggestion.put("name", "Daily backup");

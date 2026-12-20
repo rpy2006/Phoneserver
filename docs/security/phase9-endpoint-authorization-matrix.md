@@ -112,6 +112,16 @@ Status: **partial, evidence-based**. "Verified" means a dedicated automated test
 | `/api/v1/ai/action-catalog` | GET | Required | `AI_USE` | `handle` | `AiApiAuthTest` | Covered (host-skipped) |
 | `/api/v1/ai/providers` | GET | Required | no route | `AiApi.handle` default branch returns 404 | `AuthorizationMatrixTest`, `AiApiAuthTest` expect 404 | Not an endpoint |
 
+`POST /api/v1/ai/actions` additionally enforces the permission attached to the
+selected `AiActionCatalog` type and requires `confirmed=true` for all mutating
+types. Read-only analysis commands (`server.restart_reason`, `api.failed`,
+`logs.analyze`, `security.suspicious_logins`, `backup.report`,
+`service.offline`, `errors.investigate`, `files.largest`, `files.duplicates`)
+never request confirmation. The new `maintenance.clean_temp` action is
+mutating, requires `system.write`, and deletes only `cache/view_cache`. The
+model cannot bypass these checks; it only returns a proposal. See
+[PhoneServer AI Assistant](../features/ai-assistant.md).
+
 ## MailApi `/api/v1/mail/*`
 
 | Endpoint | Methods | AuthN | AuthZ | Implementation | Test evidence | Status |

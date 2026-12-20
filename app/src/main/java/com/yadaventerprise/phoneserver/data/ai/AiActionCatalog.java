@@ -37,12 +37,24 @@ public final class AiActionCatalog {
     public static final String TASK_DELETE = "tasks.delete";
     public static final String ADS_ANALYTICS = "ads.analytics";
     public static final String API_USAGE = "api.usage";
+    public static final String FILES_LARGEST = "files.largest";
+    public static final String FILES_DUPLICATES = "files.duplicates";
+    public static final String RESTART_REASON = "server.restart_reason";
+    public static final String API_FAILED = "api.failed";
+    public static final String LOGS_ANALYZE = "logs.analyze";
+    public static final String SECURITY_SUSPICIOUS_LOGINS = "security.suspicious_logins";
+    public static final String BACKUP_REPORT = "backup.report";
+    public static final String SERVICE_OFFLINE = "service.offline";
+    public static final String ERRORS_INVESTIGATE = "errors.investigate";
+    public static final String MAINTENANCE_CLEAN_TEMP = "maintenance.clean_temp";
 
     private static final Set<String> ALLOWED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            SERVER_STATUS, MONITORING_SUMMARY, FILES_LIST, FILES_CREATE_FOLDER,
-            SHARING_EXPIRED, SHARING_REVOKE, BACKUP_CREATE, BACKUP_LIST,
+            SERVER_STATUS, MONITORING_SUMMARY, FILES_LIST, FILES_LARGEST, FILES_DUPLICATES,
+            FILES_CREATE_FOLDER, SHARING_EXPIRED, SHARING_REVOKE, BACKUP_CREATE, BACKUP_LIST,
+            RESTART_REASON, API_FAILED, API_USAGE, LOGS_ANALYZE, SECURITY_SUSPICIOUS_LOGINS,
+            BACKUP_REPORT, SERVICE_OFFLINE, ERRORS_INVESTIGATE, MAINTENANCE_CLEAN_TEMP,
             WEBHOOKS_FAILED, TASKS_LIST, TASK_ENABLE, TASK_DISABLE, TASK_DELETE,
-            ADS_ANALYTICS, API_USAGE)));
+            ADS_ANALYTICS)));
 
     public static boolean isAllowed(String type) { return type != null && ALLOWED.contains(type); }
 
@@ -63,6 +75,16 @@ public final class AiActionCatalog {
         arr.put(d(TASK_DELETE, "Delete scheduled task", true, TokenPolicy.TASKS_WRITE));
         arr.put(d(ADS_ANALYTICS, "Show Ad Network analytics", false, TokenPolicy.ADS_READ));
         arr.put(d(API_USAGE, "Show API usage report", false, TokenPolicy.ANALYTICS_READ));
+        arr.put(d(FILES_LARGEST, "Find unusually large files", false, TokenPolicy.FILES_READ));
+        arr.put(d(FILES_DUPLICATES, "Find duplicate files", false, TokenPolicy.FILES_READ));
+        arr.put(d(RESTART_REASON, "Explain the last server restart", false, TokenPolicy.SYSTEM_READ));
+        arr.put(d(API_FAILED, "Show failed API requests", false, TokenPolicy.ANALYTICS_READ));
+        arr.put(d(LOGS_ANALYZE, "Analyze yesterday's server logs", false, TokenPolicy.SYSTEM_READ));
+        arr.put(d(SECURITY_SUSPICIOUS_LOGINS, "Find suspicious login attempts", false, TokenPolicy.SYSTEM_READ));
+        arr.put(d(BACKUP_REPORT, "Generate a backup report", false, TokenPolicy.BACKUPS_READ));
+        arr.put(d(SERVICE_OFFLINE, "Explain why a service is offline", false, TokenPolicy.SYSTEM_READ));
+        arr.put(d(ERRORS_INVESTIGATE, "Investigate errors", false, TokenPolicy.SYSTEM_READ));
+        arr.put(d(MAINTENANCE_CLEAN_TEMP, "Clean eligible temporary files", true, TokenPolicy.SYSTEM_WRITE));
         return arr;
     }
 
@@ -73,8 +95,21 @@ public final class AiActionCatalog {
     public static JSONObject propose(String question) {
         String q = question == null ? "" : question.toLowerCase();
         try {
+            // Specific intents must be checked before broad words such as "unusual",
+            // "backup" or "error" so a read-only question never proposes a mutating action.
+            if (has(q, "backup report", "report on backups", "backup summary")) return d(BACKUP_REPORT, "Generate a backup report", false, TokenPolicy.BACKUPS_READ);
+            if (has(q, "backup my data", "back up my data")) return d(BACKUP_CREATE, "Generate backup", true, TokenPolicy.BACKUPS_WRITE);
+            if (has(q, "duplicate file", "duplicates")) return d(FILES_DUPLICATES, "Find duplicate files", false, TokenPolicy.FILES_READ);
+            if (has(q, "largest file", "unusually large", "large file")) return d(FILES_LARGEST, "Find unusually large files", false, TokenPolicy.FILES_READ);
+            if (has(q, "restart") && has(q, "why", "reason", "last")) return d(RESTART_REASON, "Explain the last server restart", false, TokenPolicy.SYSTEM_READ);
+            if ((has(q, "failed api") || has(q, "api") && has(q, "fail"))) return d(API_FAILED, "Show failed API requests", false, TokenPolicy.ANALYTICS_READ);
+            if (has(q, "yesterday") && has(q, "log")) return d(LOGS_ANALYZE, "Analyze yesterday's server logs", false, TokenPolicy.SYSTEM_READ);
+            if (has(q, "suspicious") && has(q, "login", "auth", "attempt")) return d(SECURITY_SUSPICIOUS_LOGINS, "Find suspicious login attempts", false, TokenPolicy.SYSTEM_READ);
+            if (has(q, "offline", "service down", "why is service")) return d(SERVICE_OFFLINE, "Explain why a service is offline", false, TokenPolicy.SYSTEM_READ);
+            if (has(q, "investigate error", "why did it fail", "analyze error")) return d(ERRORS_INVESTIGATE, "Investigate errors", false, TokenPolicy.SYSTEM_READ);
+            if (has(q, "clean temporary", "clean temp", "temporary files", "temp files")) return d(MAINTENANCE_CLEAN_TEMP, "Clean eligible temporary files", true, TokenPolicy.SYSTEM_WRITE);
             if (has(q, "server status", "is server running")) return d(SERVER_STATUS, "Show server status", false, TokenPolicy.SYSTEM_READ);
-            if (has(q, "monitor", "insight", "unusual")) return d(MONITORING_SUMMARY, "Show monitoring summary", false, TokenPolicy.ANALYTICS_READ);
+            if (has(q, "monitor", "insight", "unusual", "health")) return d(MONITORING_SUMMARY, "Show monitoring summary", false, TokenPolicy.ANALYTICS_READ);
             if (has(q, "list files", "show files")) return d(FILES_LIST, "List project files", false, TokenPolicy.FILES_READ);
             if (has(q, "create folder", "new folder")) return d(FILES_CREATE_FOLDER, "Create project folder", true, TokenPolicy.FILES_WRITE);
             if (has(q, "expired sharing", "expired links")) return d(SHARING_EXPIRED, "Show expired sharing links", false, TokenPolicy.SHARING_READ);
@@ -121,8 +156,13 @@ public final class AiActionCatalog {
         if (WEBHOOKS_FAILED.equals(type)) return TokenPolicy.WEBHOOKS_READ;
         if (TASKS_LIST.equals(type)) return TokenPolicy.TASKS_READ;
         if (ADS_ANALYTICS.equals(type)) return TokenPolicy.ADS_READ;
-        if (API_USAGE.equals(type) || MONITORING_SUMMARY.equals(type)) return TokenPolicy.ANALYTICS_READ;
-        if (SERVER_STATUS.equals(type)) return TokenPolicy.SYSTEM_READ;
+        if (API_USAGE.equals(type) || MONITORING_SUMMARY.equals(type) || API_FAILED.equals(type)) return TokenPolicy.ANALYTICS_READ;
+        if (FILES_LARGEST.equals(type) || FILES_DUPLICATES.equals(type)) return TokenPolicy.FILES_READ;
+        if (BACKUP_REPORT.equals(type)) return TokenPolicy.BACKUPS_READ;
+        if (MAINTENANCE_CLEAN_TEMP.equals(type)) return TokenPolicy.SYSTEM_WRITE;
+        if (SERVER_STATUS.equals(type) || RESTART_REASON.equals(type) || LOGS_ANALYZE.equals(type)
+                || SECURITY_SUSPICIOUS_LOGINS.equals(type) || SERVICE_OFFLINE.equals(type)
+                || ERRORS_INVESTIGATE.equals(type)) return TokenPolicy.SYSTEM_READ;
         return TokenPolicy.AI_ACTIONS;
     }
 
@@ -130,7 +170,8 @@ public final class AiActionCatalog {
     public static boolean requiresConfirmation(JSONObject action) { return action != null && requiresConfirmation(action.optString("type", "")); }
     public static boolean requiresConfirmation(String type) {
         return FILES_CREATE_FOLDER.equals(type) || SHARING_REVOKE.equals(type) || BACKUP_CREATE.equals(type)
-                || TASK_ENABLE.equals(type) || TASK_DISABLE.equals(type) || TASK_DELETE.equals(type);
+                || TASK_ENABLE.equals(type) || TASK_DISABLE.equals(type) || TASK_DELETE.equals(type)
+                || MAINTENANCE_CLEAN_TEMP.equals(type);
     }
 
     private static String labelFor(String type) {
@@ -149,6 +190,16 @@ public final class AiActionCatalog {
         if (TASK_DELETE.equals(type)) return "Delete scheduled task";
         if (ADS_ANALYTICS.equals(type)) return "Show Ad Network analytics";
         if (API_USAGE.equals(type)) return "Show API usage report";
+        if (FILES_LARGEST.equals(type)) return "Find unusually large files";
+        if (FILES_DUPLICATES.equals(type)) return "Find duplicate files";
+        if (RESTART_REASON.equals(type)) return "Explain the last server restart";
+        if (API_FAILED.equals(type)) return "Show failed API requests";
+        if (LOGS_ANALYZE.equals(type)) return "Analyze yesterday's server logs";
+        if (SECURITY_SUSPICIOUS_LOGINS.equals(type)) return "Find suspicious login attempts";
+        if (BACKUP_REPORT.equals(type)) return "Generate a backup report";
+        if (SERVICE_OFFLINE.equals(type)) return "Explain why a service is offline";
+        if (ERRORS_INVESTIGATE.equals(type)) return "Investigate errors";
+        if (MAINTENANCE_CLEAN_TEMP.equals(type)) return "Clean eligible temporary files";
         return "Action";
     }
 

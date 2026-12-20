@@ -97,7 +97,8 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `security` | Path containment, SQL safety, rate limiting and constant-time comparison. | `PathGuard`, `SqlGuard`, `RateLimiter`, `TokenUtil` |
 | `model` | Plain data objects shared across layers. | `ServerProfile`, `KeyValue`, `RemoteEntry` |
 | `util` | Small cross-cutting helpers. | `ByteUtils`, `MimeTypes`, `TimeFormat`, `NetworkUtils` |
-| `ai` | Local language-model inference bridge. | `LlmEngine` |
+| `data.ai` | Assistant facts, provider client, action allow-list, consent/history/audit stores and redaction. | `AiAssistantService`, `AiActionCatalog`, `AiProviderClient`, `AiActionAuditStore` |
+| `ai` | Local language-model inference bridge used by the assistant and chat (`ModelStore` lives in `data.storage`). | `LlmEngine` |
 
 ### Package inventory
 

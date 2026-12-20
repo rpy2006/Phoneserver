@@ -48,6 +48,7 @@ public class AiAssistantActivity extends AppCompatActivity {
         findViewById(R.id.ai_btn_audit).setOnClickListener(v -> startActivity(new Intent(this, AiAuditHistoryActivity.class)));
         findViewById(R.id.ai_btn_ask).setOnClickListener(v -> ask());
         executeButton.setOnClickListener(v -> confirmExecute());
+        wireSuggestedPrompts();
         refreshStatus();
     }
 
@@ -67,6 +68,18 @@ public class AiAssistantActivity extends AppCompatActivity {
         AiSettings s = AiSettingsStore.get(this).get();
         String provider = s.localInference || AiSettings.PROVIDER_LOCAL.equals(s.provider) ? "local" : s.provider;
         status.setText("AI: " + (s.enabled ? "enabled" : "disabled") + " | provider: " + provider + " | external consent: " + s.consentExternalSharing + " | data sharing is explicit and redacted");
+    }
+
+    private void wireSuggestedPrompts() {
+        findViewById(R.id.ai_example_storage).setOnClickListener(v -> runPrompt("How much storage is available?"));
+        findViewById(R.id.ai_example_restart).setOnClickListener(v -> runPrompt("Why did the server restart?"));
+        findViewById(R.id.ai_example_failed_api).setOnClickListener(v -> runPrompt("Show failed API requests."));
+        findViewById(R.id.ai_example_logs).setOnClickListener(v -> runPrompt("Analyze yesterday's server logs."));
+        findViewById(R.id.ai_example_logins).setOnClickListener(v -> runPrompt("Find suspicious login attempts."));
+        findViewById(R.id.ai_example_backup).setOnClickListener(v -> runPrompt("Generate a backup report."));
+        findViewById(R.id.ai_example_offline).setOnClickListener(v -> runPrompt("Explain why a service is offline."));
+        findViewById(R.id.ai_example_duplicates).setOnClickListener(v -> runPrompt("Find duplicate files."));
+        findViewById(R.id.ai_example_errors).setOnClickListener(v -> runPrompt("Investigate errors."));
     }
 
     private void runPrompt(String q) {
