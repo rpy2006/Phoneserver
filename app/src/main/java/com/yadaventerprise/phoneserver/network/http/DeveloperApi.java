@@ -117,6 +117,7 @@ public final class DeveloperApi {
                 String role = body.optString("role", TokenPolicy.ROLE_VIEWER);
                 if (!TokenPolicy.isValidRole(role)) throw new DataException("unknown token role", 400);
                 TokenPolicy policy = TokenPolicy.preset(role);
+                DataApi.guardTokenPrivilegeEscalation(auth, body);
                 DataApi.applyPolicyBody(policy, body);
                 long expiresAt = body.optLong("expiresAt", policy.expiresAt);
                 long dailyQuota = Math.max(0, body.optLong("dailyQuota", 0));
@@ -153,6 +154,7 @@ public final class DeveloperApi {
             if (body.has("name")) TokenStore.rename(context, id, body.optString("name", record.name));
             if (body.has("suspended")) TokenStore.setSuspended(context, id, body.optBoolean("suspended", false));
             if (body.has("revoked") && body.optBoolean("revoked", false)) TokenStore.revoke(context, id);
+            DataApi.guardTokenPrivilegeEscalation(auth, body);
             if (body.has("expiresAt")) TokenStore.setExpiresAt(context, id, Math.max(0, body.optLong("expiresAt", 0)));
             if (body.has("dailyQuota") || body.has("monthlyQuota") || body.has("concurrentLimit")) {
                 TokenStore.updateQuotas(context, id, Math.max(0, body.optLong("dailyQuota", record.dailyQuota)), Math.max(0, body.optLong("monthlyQuota", record.monthlyQuota)), Math.max(0, body.optInt("concurrentLimit", record.concurrentLimit)));

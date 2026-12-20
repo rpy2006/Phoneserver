@@ -327,6 +327,12 @@ public final class WebDavHandler {
 
     private static void putResumable(Context context, SimpleHttpServer.Request req, OutputStream out, File target, long offset, long total) throws IOException {
         try {
+            if (total > ZeroTrustPipeline.maxDeclaredUploadBytes(context)) {
+                send(context, out, 413, "application/json",
+                        "{\"error\":\"declared upload size exceeds the configured limit\"}"
+                                .getBytes(StandardCharsets.UTF_8));
+                return;
+            }
             String rel = relativePath(req.path);
             com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore us = com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(context);
             com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s = findPublicSession(us, rel);

@@ -610,6 +610,8 @@ public class SimpleHttpServer {
         ProxyRule rule = ProxyRuleStore.get(appContext).findForHost(req.headers.get("host"));
         if (rule == null) return false;
         if (!rule.matchesPath(req.path)) {
+            ZeroTrustPipeline.recordDecision(appContext, req, false, "proxy_path_denied",
+                    "reverse proxy path not allowed");
             writeResponse(out, 403, "application/json",
                     "{\"error\":\"proxy path not allowed\"}".getBytes(StandardCharsets.UTF_8));
             return true;
@@ -617,6 +619,8 @@ public class SimpleHttpServer {
         boolean write = req.method != null && (req.method.equals("POST") || req.method.equals("PUT")
                 || req.method.equals("PATCH") || req.method.equals("DELETE"));
         if (rule.requireAuth && !isAuthorizedForFiles(req, write)) {
+            ZeroTrustPipeline.recordDecision(appContext, req, false, "proxy_auth_denied",
+                    "reverse proxy credential rejected");
             writeUnauthorized(out);
             return true;
         }
@@ -646,6 +650,16 @@ public class SimpleHttpServer {
         if (req.bodyTooLarge) {
             writeResponse(out, 413, "application/json",
                     "{\"error\":\"request body too large\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        // One zero-trust pre-flight gate for every sensitive surface: IP block,
+        // remote-access switches, transport, path safety. Handler-level
+        // authentication and authorization still run afterwards.
+        ZeroTrustPipeline.Decision zeroTrust = ZeroTrustPipeline.enforce(appContext, req);
+        if (!zeroTrust.allowed) {
+            writeResponse(out, zeroTrust.status, "application/json",
+                    ZeroTrustPipeline.denialJson(zeroTrust).getBytes(StandardCharsets.UTF_8));
             return;
         }
 
@@ -1162,6 +1176,9 @@ public class SimpleHttpServer {
             String rel = relativePublicPath(dest);
             if (rel == null) throw new IllegalArgumentException("invalid path");
             long total = body.has("totalBytes") ? body.optLong("totalBytes", -1) : -1;
+            if (total > ZeroTrustPipeline.maxDeclaredUploadBytes(appContext)) {
+                throw new IllegalArgumentException("declared upload size exceeds the configured limit");
+            }
             String expectedChecksum = body.optString("expectedChecksum", "");
             com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.Session s =
                     com.yadaventerprise.phoneserver.data.transfer.UploadSessionStore.get(appContext)

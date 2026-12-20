@@ -557,6 +557,7 @@ public final class RemoteApi {
                 draft.role = RemoteRole.normalize(body.optString("role", RemoteRole.VIEWER));
                 readPermissionSet(body.optJSONArray("grantedPermissions"), draft.grantedPermissions);
                 readPermissionSet(body.optJSONArray("deniedPermissions"), draft.deniedPermissions);
+                guardRemotePrivilegeGrant(caller, draft.role, draft.grantedPermissions);
                 String password = body.optString("password", "");
                 if (password.length() < 10) throw new DataException("password must be at least 10 characters", 400);
                 RemoteUser created = store.create(draft, password);
@@ -587,6 +588,7 @@ public final class RemoteApi {
                     if (current.isOwner() && !RemoteRole.OWNER.equals(role)) {
                         throw DataException.forbidden("the owner role cannot be changed");
                     }
+                    guardRemotePrivilegeGrant(caller, role, new LinkedHashSet<>());
                     current.role = role;
                 }
                 if (body.has("status")) {
@@ -607,6 +609,7 @@ public final class RemoteApi {
                 }
                 if (body.has("grantedPermissions")) {
                     readPermissionSet(body.optJSONArray("grantedPermissions"), current.grantedPermissions);
+                    guardRemotePermissionGrant(caller, current.grantedPermissions);
                 }
                 if (body.has("deniedPermissions")) {
                     readPermissionSet(body.optJSONArray("deniedPermissions"), current.deniedPermissions);
@@ -1040,6 +1043,30 @@ public final class RemoteApi {
         for (int i = 0; i < array.length(); i++) {
             String permission = array.optString(i, "");
             if (RemotePermissions.isValid(permission)) target.add(permission);
+        }
+    }
+
+    /** Privilege-graph guard for remote user creation and role changes. */
+    private static void guardRemotePrivilegeGrant(Caller caller, String role, Set<String> granted)
+            throws DataException {
+        boolean admin = caller != null && caller.admin;
+        String callerRole = admin ? RemoteRole.OWNER
+                : (caller != null && caller.user != null ? caller.user.role : "");
+        if (!ZeroTrustPipeline.canAssignRemoteRole(callerRole, admin, role)) {
+            throw DataException.forbidden("cannot assign a role above the caller");
+        }
+        guardRemotePermissionGrant(caller, granted);
+    }
+
+    /** A non-admin may only hand out permissions they already hold. */
+    private static void guardRemotePermissionGrant(Caller caller, Set<String> granted)
+            throws DataException {
+        if (caller != null && caller.admin) return;
+        Set<String> allowed = caller == null ? new LinkedHashSet<>() : caller.permissions;
+        for (String permission : granted) {
+            if (!allowed.contains(permission)) {
+                throw DataException.forbidden("cannot grant the " + permission + " permission");
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 # Advanced Security Center
 
-Status: **Phases 1–8 implemented and verified**; later phases are in progress.
+Status: **Phases 1–9 implemented and verified**; remaining ASC polish and final manual checks are pending.
 
 The Advanced Security Center is built inside the existing PhoneServer app and
 HTTP server. It does not add a second authentication system, a second HTTP
@@ -23,6 +23,7 @@ encrypted JSON storage remain the source of truth.
 - [Phase 6 implementation report](phase6-report.md)
 - [Phase 7 implementation report](phase7-report.md)
 - [Phase 8 implementation report](phase8-report.md)
+- [Phase 9 implementation report](phase9-report.md)
 
 ## Section status
 
@@ -40,7 +41,7 @@ encrypted JSON storage remain the source of truth.
 | Security Notifications | Delivered (Phase 7) | `SystemNotifier.securityEvent` follows the existing alert policy and device notification setting |
 | Encrypted Configuration | Partial (Phases 1, 4, 6) | MFA secrets, the access password and webhook HMAC secrets use Keystore ciphertext; legacy `.key` stores remain |
 | Audit Reports | Delivered (Phase 8) | Deny-by-default redaction, app-private redacted JSON reports |
-| Zero-Trust Policies | Pending | No centralized pipeline; Phase 1 does not weaken existing checks |
+| Zero-Trust Policies | Delivered (Phase 9) | `ZeroTrustPipeline` pre-flight gate for sensitive surfaces + privilege-graph fixes (SQL query write, token/admin escalation, remote role grants, blank-owner mail, upload preallocation size) |
 
 ## Entry points
 

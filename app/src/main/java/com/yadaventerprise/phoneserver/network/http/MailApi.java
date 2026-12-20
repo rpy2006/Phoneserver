@@ -184,7 +184,11 @@ public final class MailApi {
         if (auth == null || auth.admin) return true;
         if (account == null) return false;
         String owner = account.ownerId == null ? "" : account.ownerId;
-        return owner.isEmpty() || owner.equals(auth.ownerId());
+        // An account without an owner is not implicitly everyone's account.
+        // Only a true admin may reach it, so a blank owner cannot become an
+        // IDOR path for ordinary tokens or remote sessions.
+        if (owner.isEmpty()) return ZeroTrustPipeline.allowsBlankOwner(auth);
+        return owner.equals(auth.ownerId());
     }
 
     private static void requireAccountOwner(DataApi.Auth auth, MailAccount account) throws DataException {

@@ -63,11 +63,13 @@ public class CredentialHardeningApiTest {
             SimpleHttpServer.Request req = new SimpleHttpServer.Request();
             req.method = methods[i];
             req.path = paths[i];
-            req.remoteIp = "10.0.0.7";
+            // Fresh IP per request so earlier 401s don't trip brute-force blocking.
+            req.remoteIp = "10.0.0." + (10 + i);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             server.route(req, out);
-            assertTrue(paths[i] + " was anonymous",
-                    new String(out.toByteArray(), StandardCharsets.UTF_8).startsWith("HTTP/1.1 401"));
+            String resp = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            assertTrue(paths[i] + " was anonymous: " + resp.substring(0, Math.min(120, resp.length())),
+                    resp.startsWith("HTTP/1.1 401"));
         }
     }
 }

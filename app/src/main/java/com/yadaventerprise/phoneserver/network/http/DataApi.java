@@ -880,6 +880,12 @@ public final class DataApi {
             requirePermission(auth, TokenPolicy.DATABASES_READ);
             JSONObject body = readJson(req);
             String sql = body.optString("sql", null);
+            // A write statement on /query must carry the same write permission
+            // as /transaction and /import. Without this, read permission plus
+            // any unrelated "*.write" permission could mutate the database.
+            if (ZeroTrustPipeline.sqlRequiresWrite(sql)) {
+                requireWrite(auth, TokenPolicy.DATABASES_WRITE);
+            }
             List<Object> params = toList(body.optJSONArray("params"));
             Integer limit = body.has("limit") ? body.optInt("limit") : null;
             Integer offset = body.has("offset") ? body.optInt("offset") : null;
@@ -1229,6 +1235,9 @@ public final class DataApi {
                 String folder = body.optString("folder", "");
                 String mime = body.optString("mimeType", "");
                 long total = body.has("totalBytes") ? body.optLong("totalBytes", -1) : -1;
+                if (total > ZeroTrustPipeline.maxDeclaredUploadBytes(context)) {
+                    throw DataException.tooLarge("declared upload size exceeds the configured limit");
+                }
                 String desc = body.optString("description", "");
                 String tags = body.optString("tags", "");
                 String expectedChecksum = body.optString("expectedChecksum", "");
@@ -1632,6 +1641,7 @@ public final class DataApi {
                     role = canWrite ? TokenPolicy.ROLE_EDITOR : TokenPolicy.ROLE_VIEWER;
                 }
                 TokenPolicy policy = TokenPolicy.preset(role);
+                guardTokenPrivilegeEscalation(auth, body);
                 applyPolicyBody(policy, body);
                 long expiresAt = policy.expiresAt;
                 if (expiresAt <= 0) expiresAt = body.optLong("expiresAt", 0);
@@ -1678,6 +1688,7 @@ public final class DataApi {
             if (body.has("suspended")) TokenStore.setSuspended(context, id, body.optBoolean("suspended", false));
             if (body.has("expiresAt")) TokenStore.setExpiresAt(context, id, Math.max(0, body.optLong("expiresAt", 0)));
             if (body.has("revoked") && body.optBoolean("revoked", false)) TokenStore.revoke(context, id);
+            guardTokenPrivilegeEscalation(auth, body);
             if (body.has("dailyQuota") || body.has("monthlyQuota") || body.has("concurrentLimit")) {
                 TokenStore.updateQuotas(context, id, Math.max(0, body.optLong("dailyQuota", record.dailyQuota)), Math.max(0, body.optLong("monthlyQuota", record.monthlyQuota)), Math.max(0, body.optInt("concurrentLimit", record.concurrentLimit)));
             }
@@ -1714,6 +1725,29 @@ public final class DataApi {
         json.put("revoked", token.revoked);
         json.put("status", token.revoked ? "revoked" : (token.suspended ? "suspended" : "active"));
         return json;
+    }
+
+    /**
+     * Token policy changes are privilege-graph mutations. A holder of
+     * tokens.manage may create ordinary tokens, but only a true admin may
+     * create or promote an admin token or grant admin-level permissions.
+     */
+    static void guardTokenPrivilegeEscalation(Auth auth, JSONObject body) throws DataException {
+        if (ZeroTrustPipeline.canCreateAdminToken(auth)) return;
+        if (body.has("role") && TokenPolicy.ROLE_ADMIN.equals(body.optString("role", ""))) {
+            throw DataException.forbidden("administrator access required to assign the admin role");
+        }
+        JSONArray permissions = body.optJSONArray("permissions");
+        if (permissions != null) {
+            for (int i = 0; i < permissions.length(); i++) {
+                String permission = permissions.optString(i, "");
+                if (TokenPolicy.TOKENS_MANAGE.equals(permission)
+                        || TokenPolicy.SYSTEM_WRITE.equals(permission)) {
+                    throw DataException.forbidden(
+                            "administrator access required to grant " + permission);
+                }
+            }
+        }
     }
 
     static void applyPolicyBody(TokenPolicy policy, JSONObject body) throws DataException {
