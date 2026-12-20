@@ -1,13 +1,17 @@
 package com.yadaventerprise.phoneserver.service;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
+import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import com.yadaventerprise.phoneserver.data.security.SecurityEvent;
 import com.yadaventerprise.phoneserver.data.security.SecuritySettings;
 import com.yadaventerprise.phoneserver.data.security.SecuritySettingsStore;
@@ -101,8 +105,32 @@ public final class SystemNotifier {
 
     private static boolean notificationEnabled(Context app) {
         WatchdogSettings settings = WatchdogSettingsStore.get(app).get();
-        return settings.notifyFailures
-                && NotificationManagerCompat.from(app).areNotificationsEnabled();
+        return settings.notifyFailures && canPostNotifications(app);
+    }
+
+    private static boolean canPostNotifications(Context app) {
+        if (app == null) return false;
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        try {
+            return NotificationManagerCompat.from(app).areNotificationsEnabled();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private static void post(Context app, int id, Notification notification) {
+        if (!canPostNotifications(app) || notification == null) return;
+        try {
+            NotificationManagerCompat.from(app).notify(id, notification);
+        } catch (SecurityException ignored) {
+            // Permission can be revoked between check and post.
+        } catch (RuntimeException ignored) {
+            // Never crash callers for a best-effort local notification.
+        }
     }
 
     private static void notifyWatchdog(Context app, String channel, String title,
@@ -112,14 +140,14 @@ public final class SystemNotifier {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent contentIntent = PendingIntent.getActivity(app, ID_WATCHDOG, open, flags);
-        Notification notification = new Notification.Builder(app, channel)
+        Notification notification = new NotificationCompat.Builder(app, channel)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setSmallIcon(smallIcon)
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true)
                 .build();
-        NotificationManagerCompat.from(app).notify(ID_WATCHDOG, notification);
+        post(app, ID_WATCHDOG, notification);
     }
 
     public static void taskResult(Context context, ScheduledTask task, boolean success, String error) {
@@ -241,33 +269,33 @@ public final class SystemNotifier {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent contentIntent = PendingIntent.getActivity(app, ID_SECURITY, open, flags);
-        Notification notification = new Notification.Builder(app, CHANNEL_ALERTS)
+        Notification notification = new NotificationCompat.Builder(app, CHANNEL_ALERTS)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setSmallIcon(android.R.drawable.stat_sys_warning)
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true)
                 .build();
-        NotificationManagerCompat.from(app).notify(ID_SECURITY, notification);
+        post(app, ID_SECURITY, notification);
     }
 
     private static void notify(Context context, String channel, int id, String title,
                                String message, int smallIcon) {
         Context app = context.getApplicationContext();
-        if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) return;
+        if (!canPostNotifications(app)) return;
         createChannels(app);
         Intent open = new Intent(app, SystemManagementActivity.class);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent contentIntent = PendingIntent.getActivity(app, id, open, flags);
-        Notification notification = new Notification.Builder(app, channel)
+        Notification notification = new NotificationCompat.Builder(app, channel)
                 .setContentTitle(title)
                 .setContentText(message)
                 .setSmallIcon(smallIcon)
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true)
                 .build();
-        NotificationManagerCompat.from(app).notify(id, notification);
+        post(app, id, notification);
     }
 
     private static void createChannels(Context context) {

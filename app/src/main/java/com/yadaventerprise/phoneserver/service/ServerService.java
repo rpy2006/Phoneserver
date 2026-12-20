@@ -288,7 +288,7 @@ public class ServerService extends Service {
         String text = ip != null ? "Running at " + ip + ":" + PORT : "Running on port " + PORT;
         if (https.enabled) text += " · HTTPS " + https.port;
 
-        return new Notification.Builder(this, CHANNEL_ID)
+        return new androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("PhoneServer is online")
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.presence_online)

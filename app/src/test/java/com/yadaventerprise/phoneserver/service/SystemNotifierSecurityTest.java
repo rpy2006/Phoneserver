@@ -34,6 +34,9 @@ public class SystemNotifierSecurityTest {
     @Before
     public void setUp() {
         context = RuntimeEnvironment.getApplication();
+        org.robolectric.shadows.ShadowApplication shadowApp =
+                Shadows.shadowOf((android.app.Application) context);
+        shadowApp.grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
         NotificationManager manager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notifications = Shadows.shadowOf(manager);

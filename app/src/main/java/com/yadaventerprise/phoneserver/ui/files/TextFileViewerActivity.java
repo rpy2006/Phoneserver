@@ -13,7 +13,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * Views (and, for local files, edits) plain text files: .txt, .md, .json, .csv,
@@ -60,7 +59,7 @@ public class TextFileViewerActivity extends AppCompatActivity {
         }
 
         try {
-            byte[] bytes = Files.readAllBytes(file.toPath());
+            byte[] bytes = readAllBytes(file);
             textInput.setText(new String(bytes, StandardCharsets.UTF_8));
         } catch (IOException e) {
             Toast.makeText(this, "Could not read this file", Toast.LENGTH_SHORT).show();
@@ -77,6 +76,16 @@ public class TextFileViewerActivity extends AppCompatActivity {
             saveButton.setVisibility(View.GONE);
             readOnlyNotice.setVisibility(View.VISIBLE);
             textInput.setEnabled(false);
+        }
+    }
+
+    private static byte[] readAllBytes(File file) throws IOException {
+        try (java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+             java.io.FileInputStream fis = new java.io.FileInputStream(file)) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = fis.read(buffer)) != -1) out.write(buffer, 0, read);
+            return out.toByteArray();
         }
     }
 

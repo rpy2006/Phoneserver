@@ -2,7 +2,7 @@ package com.yadaventerprise.phoneserver.data.security;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
-import java.util.Base64;
+import android.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -41,7 +41,7 @@ public final class HostSecretBox implements SecretBox {
             combined[0] = (byte) iv.length;
             System.arraycopy(iv, 0, combined, 1, iv.length);
             System.arraycopy(enc, 0, combined, 1 + iv.length, enc.length);
-            return PREFIX + Base64.getEncoder().encodeToString(combined);
+            return PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP);
         } catch (Exception e) {
             throw new IllegalStateException("host test encrypt failed", e);
         }
@@ -51,7 +51,7 @@ public final class HostSecretBox implements SecretBox {
     public String decrypt(String value) {
         if (!isEncrypted(value)) throw new IllegalArgumentException("bad ciphertext");
         try {
-            byte[] combined = Base64.getDecoder().decode(value.substring(PREFIX.length()));
+            byte[] combined = Base64.decode(value.substring(PREFIX.length()), Base64.NO_WRAP);
             int ivLen = combined[0] & 0xff;
             byte[] iv = new byte[ivLen];
             byte[] enc = new byte[combined.length - 1 - ivLen];

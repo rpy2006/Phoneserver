@@ -58,6 +58,8 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
                 startActivity(new Intent(this, AuditReportsActivity.class)));
         findViewById(R.id.row_events).setOnClickListener(v ->
                 startActivity(new Intent(this, SecurityEventsActivity.class)));
+        findViewById(R.id.row_ip_rules).setOnClickListener(v ->
+                startActivity(new Intent(this, BlockedIpsActivity.class)));
         findViewById(R.id.row_security_center).setOnClickListener(v ->
                 startActivity(new Intent(this, SecurityCenterActivity.class)));
     }
@@ -85,12 +87,18 @@ public class AdvancedSecurityCenterActivity extends AppCompatActivity {
             }
             final int trustedDevices = trusted;
             final int onlineDevicesCount = onlineDevices;
+            int blockedRules = com.yadaventerprise.phoneserver.data.security.IpBlockStore.get(getApplicationContext()).countActive();
+            final int blockedCount = blockedRules;
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 eventsSummary.setText("Security events (7 days): " + events);
                 sessionSummary.setText(activeSessions + " active remote session(s) · idle/absolute expiry enforced");
                 devicesSummary.setText("Trusted devices: " + trustedDevices
                         + " · online: " + onlineDevicesCount);
+                TextView ipSubtitle = findViewById(R.id.row_ip_rules_subtitle);
+                if (ipSubtitle != null) {
+                    ipSubtitle.setText(blockedCount + " active block rule(s) · tap to review");
+                }
             });
         }).start();
     }
