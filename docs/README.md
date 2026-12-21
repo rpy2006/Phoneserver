@@ -34,6 +34,7 @@ PhoneServer is a single-module Android app that runs an HTTP server on the devic
 - [HTTP API](api/http-api.md) — file, website, stats, auth, WebDAV, sharing, tokens, and system routes.
 - [Data and storage API](api/data-api.md) — `/api/v1` JSON API for projects, databases, files, backups, tokens, mail, and `/system/*` management.
 - [Remote access API](api/remote-api.md) — `/api/v1/remote` login, pairing, RBAC, devices, files, audit and settings endpoints.
+- [MCP server](api/mcp-server.md) — authenticated Model Context Protocol endpoint, read-only tools, confirmation-gated write tools and developer activity log.
 - [OpenAPI document](api/openapi.json) — machine-readable description of the `/api/v1` surface, including remote management and system management.
 
 ## Security and development

@@ -78,7 +78,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | Package | Responsibility | Examples |
 |---|---|---|
 | `ui.*` | Activities, Fragments, RecyclerView adapters and custom views. Renders state and calls into lower layers. | `MainActivity`, `DashboardFragment`, `SystemManagementActivity` |
-| `network.http` | Socket HTTP/HTTPS server, request parsing, multipart uploads, pairing, WebDAV and the `/api/v1` facade. | `SimpleHttpServer`, `DataApi`, `SystemApi`, `MultipartParser`, `PairingApi`, `WebDavHandler` |
+| `network.http` | Socket HTTP/HTTPS server, request parsing, multipart uploads, pairing, WebDAV and the `/api/v1` facade, including the MCP endpoint. | `SimpleHttpServer`, `DataApi`, `SystemApi`, `DeveloperApi`, `McpApi`, `McpToolExecutor` |
 | `network.tls` | Self-signed certificate generation/import, encrypted identity storage, SSL contexts and pinned clients. | `TlsCertificateFactory`, `TlsCertificateStore`, `TlsContextFactory`, `TlsClient` |
 | `network.pairing` | One-time pairing code storage and QR payload parsing. | `PairingStore`, `PairingCode`, `PairingPayload` |
 | `network.remote` | Client for talking to another PhoneServer instance. | `RemoteApiClient` |
@@ -98,6 +98,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `model` | Plain data objects shared across layers. | `ServerProfile`, `KeyValue`, `RemoteEntry` |
 | `util` | Small cross-cutting helpers. | `ByteUtils`, `MimeTypes`, `TimeFormat`, `NetworkUtils` |
 | `data.ai` | Assistant facts, provider client, action allow-list, consent/history/audit stores and redaction. | `AiAssistantService`, `AiActionCatalog`, `AiProviderClient`, `AiActionAuditStore` |
+| `data.mcp` | MCP allow-list, permission context, JSON-RPC protocol/envelope, encrypted settings, bounded activity history, origin guard and one-use confirmations. | `McpToolRegistry`, `McpProtocol`, `McpOriginGuard`, `McpConfirmationStore`, `McpActivityStore` |
 | `ai` | Local language-model inference bridge used by the assistant and chat (`ModelStore` lives in `data.storage`). | `LlmEngine` |
 
 ### Package inventory
@@ -133,6 +134,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `security` (4) | `PathGuard`, `SqlGuard`, `RateLimiter`, `TokenUtil` |
 | `model` (4) | `ApiEndpointConfig`, `KeyValue`, `RemoteEntry`, `ServerProfile` |
 | `util` (6) | `ByteUtils`, `FileTypeUtils`, `IconSwitcher`, `MimeTypes`, `NetworkUtils`, `TimeFormat` |
+| `data.mcp` (12) | `McpActivityEntry`, `McpActivityStore`, `McpAuthContext`, `McpConfirmation`, `McpConfirmationStore`, `McpOriginGuard`, `McpProtocol`, `McpSettings`, `McpSettingsStore`, `McpTool`, `McpToolRegistry`, `McpToolResult` |
 | `ai` (1) | `LlmEngine` |
 
 Each package has a `package-info.java` describing its role.

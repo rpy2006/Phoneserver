@@ -13,12 +13,34 @@ public class DocsAssetsTest {
     public void offlineDocsAreBundled() throws Exception {
         File docs = new File("src/main/assets/docs");
         assertTrue("offline docs directory is missing", docs.isDirectory());
-        for (String name : new String[]{"index.html", "styles.css", "docs.js", "openapi.json", "changelog.md", "mail.md", "email-setup.md", "remote-access.md", "remote-api.md"}) {
+        for (String name : new String[]{"index.html", "styles.css", "docs.js", "openapi.json", "changelog.md", "mail.md", "email-setup.md", "remote-access.md", "remote-api.md", "mcp-server.md"}) {
             assertTrue(name + " is missing", new File(docs, name).isFile());
         }
         File canonical = new File("../docs");
-        for (String name : new String[]{"README.md", "features/remote-access.md", "api/remote-api.md", "api/openapi.json"}) {
+        for (String name : new String[]{"README.md", "features/remote-access.md", "api/remote-api.md", "api/mcp-server.md", "api/openapi.json"}) {
             assertTrue(name + " is missing from canonical docs", new File(canonical, name).isFile());
+        }
+    }
+
+    @Test
+    public void mcpDocsDescribeAuthenticatedEndpointAndConfirmationGates() throws Exception {
+        for (String specPath : new String[]{"src/main/assets/docs/openapi.json", "../docs/api/openapi.json"}) {
+            String spec = read(specPath);
+            assertTrue(specPath + " does not describe /mcp", spec.contains("\"/mcp\""));
+            assertTrue(specPath + " does not describe developer MCP config", spec.contains("\"/developer/mcp\""));
+            assertTrue(specPath + " does not describe MCP health", spec.contains("\"/developer/mcp/health\""));
+            assertTrue(specPath + " does not describe MCP activity", spec.contains("\"/developer/mcp/activity\""));
+        }
+        for (String docPath : new String[]{"src/main/assets/docs/mcp-server.md", "../docs/api/mcp-server.md"}) {
+            String doc = read(docPath);
+            assertTrue(docPath + " omits the endpoint", doc.contains("POST /api/v1/mcp"));
+            assertTrue(docPath + " omits separate destructive permissions", doc.contains("action-specific write"));
+            assertTrue(docPath + " omits confirmation", doc.contains("one-use confirmation challenge"));
+            assertTrue(docPath + " omits origin validation", doc.contains("loopback origin"));
+        }
+        for (String sitePath : new String[]{"src/main/assets/docs/index.html", "../index.html"}) {
+            String site = read(sitePath);
+            assertTrue(sitePath + " does not link the MCP reference", site.contains("mcp-server.md"));
         }
     }
 

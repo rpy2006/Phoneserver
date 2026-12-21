@@ -26,6 +26,7 @@ Use `--offline` when the dependency cache is already populated.
 - `data/tasks/` — scheduled task JSON round-trip, one-time/retry settings and interval validation.
 - `data/system/` — automation settings, sanitized/pruned system events and log sanitization.
 - `data/watchdog/` — retry/health policy boundaries and encrypted watchdog settings/state/history stores.
+- `mcp/` — host-executable MCP lifecycle, JSON-RPC error, notification, tool visibility/permission, confirmation-hash, origin-guard and settings tests.
 - `data/sharing/` — token shape/hashing, PBKDF2 verification, link state,
   store lifecycle, download consumption and access-log queries.
 - `ads/` — encrypted ad JSON persistence and rollback, delete filters, geo

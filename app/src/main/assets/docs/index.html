@@ -27,6 +27,7 @@
         <a href="#endpoints">API reference</a>
         <a href="#mail">Mail API</a>
         <a href="#remote">Remote access and management</a>
+        <a href="#mcp">MCP server</a>
         <a href="admin.md" target="_blank" rel="noopener">Admin Panel</a>
         <a href="#explorer">Try API</a>
         <a href="#openapi">OpenAPI</a>
@@ -167,6 +168,14 @@ curl -H "Authorization: Bearer $TOKEN" \
         <p>Devices send heartbeats to <code>/api/v1/remote/devices/{id}/heartbeat</code> and can only report their own id. The dashboard marks a device offline after the configured threshold and flags metrics as available or stale using real heartbeat reports only.</p>
         <p>File routes require <code>allowRemoteFiles</code> and reject paths that escape the public files root. Every login, pairing, device, user, file and settings action is recorded in <code>GET /api/v1/remote/audit</code>, which requires <code>remote.audit.read</code> and redacts secrets. Logout, user session revocation, device disconnect and device deletion revoke the corresponding sessions.</p>
         <p>No static IP or cloud relay is assumed: use the host that currently reaches the HTTPS listener. See the <a href="remote-access.md" target="_blank" rel="noopener">remote access guide</a> and the <a href="remote-api.md" target="_blank" rel="noopener">remote API reference</a>.</p>
+      </section>
+
+      <section id="mcp" class="doc-section">
+        <h2>MCP server</h2>
+        <p>The authenticated Model Context Protocol endpoint is <code>POST /api/v1/mcp</code>. It reuses the existing <code>/api/v1</code> credentials, permissions, project scope, rate limits and quotas; it does not add another HTTP server or auth stack.</p>
+        <p>Seven read-only tools are advertised by default: server status, storage usage, file metadata listing/search, API usage, backup status and redacted security events. Each tool call is checked against the calling credential's specific permission.</p>
+        <p>Two destructive tools are hidden until an administrator opts in, and then still require an action-specific write permission plus a one-use confirmation challenge. A browser client must use a loopback origin or an exact configured origin; native clients normally omit <code>Origin</code>.</p>
+        <p>See the <a href="mcp-server.md" target="_blank" rel="noopener">MCP server reference</a> for lifecycle, tool schemas, configuration routes and confirmation rules.</p>
       </section>
 
       <section id="explorer" class="doc-section">

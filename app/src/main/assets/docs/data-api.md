@@ -5,6 +5,8 @@
 - [Documentation index](../README.md)
 - [HTTP API](http-api.md)
 - [OpenAPI document](openapi.json)
+- [Remote access API](remote-api.md)
+- [MCP server](mcp-server.md)
 - [Mail client](../features/mail.md)
 - [Storage layout](../architecture/storage.md)
 
@@ -24,7 +26,9 @@ document is the complete reference. It is self-contained; the in-app
 ## 1. Authentication
 
 Every endpoint under `/api/v1` requires authentication **except**
-`GET /health` (public liveness probe) and `OPTIONS` (CORS preflight).
+`GET /health` (public liveness probe), `OPTIONS` (CORS preflight), and
+`POST /api/v1/admin/auth/login` (the browser admin console login). Admin
+endpoints use the cookie session described in the admin documentation.
 
 Two credential kinds are accepted:
 
@@ -90,6 +94,9 @@ Access-Control-Max-Age: 600
 
 Credentials are never advertised via `Access-Control-Allow-Credentials`.
 
+### 1.6 Admin console sessions
+
+
 ---
 
 ## 2. Endpoints
@@ -108,7 +115,53 @@ Credentials are never advertised via `Access-Control-Allow-Credentials`.
 
 Returns the server name/version and the list of endpoint patterns.
 
-### 2.3 System (admin only)
+### 2.3 Backups & configuration import/export
+
+All endpoints below require project authz (`backups.read`/`backups.write`). Project-scoped tokens are limited to their project.
+
+#### `GET /projects/{projectId}/backups`
+Lists backup records for the project.
+
+#### `POST /projects/{projectId}/backups`
+Creates a backup. Body fields: `includeFiles`, `note`, `type` (`full`|`incremental`), `parentBackupId`, `password` (optional; encrypted backups are `.psbak` packages).
+
+#### `POST /projects/{projectId}/backups/import?confirm=true`
+Imports a raw backup archive body. Requires `confirm=true`. Optional query: `createRecoveryPoint`, `restoreDatabases`, `restoreFiles`, `restoreProjectConfig`. Header `X-Backup-Password` for encrypted archives. Validates checksum/manifest/metadata before modifying data; creates recovery point and rolls back on failure.
+
+#### `POST /projects/{projectId}/backups/import-preview`
+Previews/validates an uploaded raw backup archive without modifying production data. Header `X-Backup-Password` for encrypted archives.
+
+#### `POST /projects/{projectId}/backups/import-validate`
+Read-only validation/preview of an uploaded raw backup archive. Same behavior as preview; requires `backups.read`.
+
+#### `GET /projects/{projectId}/backups/{backupId}`
+Returns backup metadata.
+
+#### `POST /projects/{projectId}/backups/{backupId}/preview`
+Previews stored backup contents and validity. Body `{password}` for encrypted backups.
+
+#### `POST /projects/{projectId}/backups/{backupId}/validate`
+Validates stored backup checksum/archive/manifest. Body `{password}` for encrypted backups.
+
+#### `POST /projects/{projectId}/backups/{backupId}/restore`
+Restores stored backup. Body: `confirm` required, `createRecoveryPoint`, `restoreDatabases`, `restoreFiles`, `restoreProjectConfig`, `password`. Validates before apply; creates recovery point; rolls back on failure.
+
+#### `GET /projects/{projectId}/backups/{backupId}/download`
+Downloads backup archive (`.zip` or encrypted `.psbak`).
+
+#### `DELETE /projects/{projectId}/backups/{backupId}`
+Deletes a backup record/archive.
+
+#### `POST /projects/{projectId}/backups/export-config`
+Exports selected config categories. Body: `{categories:[...]}`. Redacts secrets/password hashes.
+
+#### `POST /projects/{projectId}/backups/import-config-preview`
+Validates config import body. No production data modified. Returns per-category create/update/skip/reject and issues.
+
+#### `POST /projects/{projectId}/backups/import-config`
+Applies config import. Body: `{strategy, ...categories}`. Strategies: `merge`, `create_only`, `update_only`, `replace` (selective replacement for provided categories). Validates all categories, detects duplicates/conflicts, stages import, creates recovery point, applies atomically, verifies, rolls back on any failure.
+
+### 2.4 System (admin only)
 
 #### `GET /system`
 
@@ -134,6 +187,10 @@ mutation requires the admin password or an admin token. CPU is reported as
 |---|---|---|
 | `GET` | `/system/monitor` | Live server/resource summary, content counts and recent activity |
 | `GET` | `/system/diagnostics` | Server, resource, content, security and health-check snapshot |
+| `GET` | `/system/diagnostics/report` | Redacted reliability report with crash, backup and security diagnostics |
+| `GET` | `/system/reliability` | Live health score, request outcomes, resource and network status |
+| `GET` | `/system/crashes` | Bounded, redacted crash/startup diagnostic records |
+| `GET` | `/system/security-events` | Redacted durable auth/block/rate-limit event history |
 | `GET/PATCH` | `/system/automation` | Watchdog, boot start, notification and retention settings |
 | `GET/PATCH` | `/system/notifications` | Notification channel availability and alert preferences |
 | `GET/POST` | `/system/tasks` | List or create scheduled backup/webhook tasks |
@@ -337,15 +394,24 @@ File object:
 | `POST` / `PUT /projects/{id}/files` | see 2.7.1 | `201` file object |
 | `GET /projects/{id}/files/{fileId}` | — | `200` file object |
 | `PATCH` / `PUT /projects/{id}/files/{fileId}` | `{"name":"new.jpg","folder":"archive"}` | `200` file object |
-| `DELETE /projects/{id}/files/{fileId}` | — | `200 {"status":"ok"}` |
+| `DELETE /projects/{id}/files/{fileId}` | optional `?permanent=1` | `200 {"status":"ok"}` |
 | `GET /projects/{id}/files/{fileId}/download` | optional `?inline=1` | file bytes |
 | `GET /projects/{id}/folders` | — | `200 {"folders":[{"id":…,"path":…,"createdAt":…}]}` |
 | `POST /projects/{id}/folders` | `{"path":"albums/2026"}` | `201 {"status":"ok"}` |
-| `DELETE /projects/{id}/folders` | `?path=albums/2026` | `200 {"status":"ok"}` |
+| `DELETE /projects/{id}/folders` | `?path=albums/2026` (`&permanent=1` to skip the bin) | `200` summary |
 
 Without `?folder=`, `GET …/files` lists all files in the project (across
-folders). Folders must be empty (no files and no subfolders) to delete (`409`
-otherwise).
+folders).
+
+Deleting a project folder is recursive and recycle-safe by default: every file
+in the folder and its subfolders is moved to the recycle bin and the folder
+records are removed. The response reports `permanent`, `filesMoved`,
+`foldersDeleted` and `bytesMoved`. Passing `permanent=1` performs an explicit
+hard delete instead and reports `filesDeleted`/`bytesDeleted`. Deleting a whole
+project remains a separate, explicitly confirmed hard delete.
+
+File delete follows the same rule: it recycles by default and only deletes
+permanently when `permanent=1` is supplied.
 
 #### 2.7.1 Upload
 
@@ -414,6 +480,16 @@ Backup object:
 - `restore` and `import` require `confirm` and replace the project's databases
   (and files when the archive includes them) only after a fully validated
   extraction. Invalid archives return `422`.
+
+### Developer and MCP routes
+
+| Endpoint | Permission | Purpose |
+|---|---|---|
+| `GET /developer/mcp` | `developer.read` | MCP settings, protocol versions and advertised tool schemas |
+| `PATCH /developer/mcp` | `developer.write` + write-capable credential | Update enablement, exact browser origins and destructive-tool opt-in |
+| `GET /developer/mcp/health` | `developer.read` | Minimal MCP endpoint health/config summary |
+| `GET /developer/mcp/activity?limit=100` | `developer.read` | Bounded, redacted JSON-RPC activity log |
+| `POST /mcp` | `developer.read` + per-tool permission | MCP JSON-RPC endpoint; see [MCP server](mcp-server.md) |
 
 ---
 

@@ -84,6 +84,24 @@ signals). It can propose backend-owned actions, but authorization and execution
 stay in `DataApi`/`AiAssistantService`; destructive actions require explicit
 confirmation and are audited. See [PhoneServer AI Assistant](ai-assistant.md).
 
+## Developer Platform and MCP server
+
+Developer Platform 2.0 is being delivered in phases. Phase 1 adds an
+authenticated MCP Streamable-HTTP endpoint at `POST /api/v1/mcp`. Seven
+read-only tools expose recorded server status, storage usage, indexed file
+metadata, API usage, backup inventory and redacted security events. Each tool
+is checked against the calling token's permissions and project scope. Two
+mutating tools are hidden behind an administrator opt-in and additionally
+require an action-specific write permission plus a one-use confirmation
+challenge. See [MCP server](../api/mcp-server.md).
+
+Existing developer foundations — API keys, usage analytics, webhook delivery
+and verification, extension manifests/approval, sandbox, bundled SDK and
+`/developer/*` routes — are reused rather than duplicated. Full OAuth 2.0,
+application registration, an extension marketplace, generated SDKs, API
+version management, a webhook event simulator and retry manager remain later
+phases.
+
 ## Offline documentation
 
 `DeveloperDocsActivity` loads `file:///android_asset/docs/index.html`, which bundles a local docs site, search, API explorer, and OpenAPI document. The canonical Markdown sources for that content live in this `docs/` folder; the files under `app/src/main/assets/docs/` are bundled runtime copies used by the app.

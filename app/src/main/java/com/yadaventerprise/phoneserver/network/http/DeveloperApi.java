@@ -6,6 +6,13 @@ import com.yadaventerprise.phoneserver.data.developer.ApiUsageEntry;
 import com.yadaventerprise.phoneserver.data.developer.ApiUsageStore;
 import com.yadaventerprise.phoneserver.data.developer.ExtensionRecord;
 import com.yadaventerprise.phoneserver.data.developer.ExtensionStore;
+import com.yadaventerprise.phoneserver.data.mcp.McpActivityStore;
+import com.yadaventerprise.phoneserver.data.mcp.McpOriginGuard;
+import com.yadaventerprise.phoneserver.data.mcp.McpProtocol;
+import com.yadaventerprise.phoneserver.data.mcp.McpSettings;
+import com.yadaventerprise.phoneserver.data.mcp.McpSettingsStore;
+import com.yadaventerprise.phoneserver.data.mcp.McpTool;
+import com.yadaventerprise.phoneserver.data.mcp.McpToolRegistry;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicy;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicyStore;
 import com.yadaventerprise.phoneserver.data.tokens.TokenStore;
@@ -33,7 +40,7 @@ public final class DeveloperApi {
             JSONObject json = DataApi.ok();
             json.put("sections", new JSONArray()
                     .put("overview").put("api-keys").put("usage").put("webhooks")
-                    .put("extensions").put("sandbox").put("sdk"));
+                    .put("extensions").put("sandbox").put("sdk").put("mcp"));
             DataApi.sendJson(context, req, out, 200, json);
             return;
         }
@@ -71,6 +78,9 @@ public final class DeveloperApi {
                 DataApi.requireMethod(method, "GET");
                 DataApi.requirePermission(auth, TokenPolicy.DEVELOPER_READ);
                 DataApi.sendJson(context, req, out, 200, sdkInfo());
+                return;
+            case "mcp":
+                handleMcp(context, req, out, auth, method, parts);
                 return;
             default:
                 throw DataException.notFound("endpoint");
@@ -442,6 +452,105 @@ public final class DeveloperApi {
             throw new DataException("unsupported sandbox action", 400);
         }
         DataApi.sendJson(context, req, out, 200, result);
+    }
+
+    private static void handleMcp(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                  DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        String section = parts.size() > 2 ? parts.get(2) : "";
+        if (section.isEmpty()) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.DEVELOPER_READ);
+                DataApi.sendJson(context, req, out, 200, mcpConfig(context));
+                return;
+            }
+            DataApi.requireMethod(method, "PATCH");
+            DataApi.requireWrite(auth, TokenPolicy.DEVELOPER_WRITE);
+            JSONObject body = DataApi.readJson(req);
+            McpSettingsStore store = McpSettingsStore.get(context);
+            McpSettings updated = McpSettings.fromJson(store.get().toJson());
+            if (body.has("enabled")) {
+                if (!(body.opt("enabled") instanceof Boolean)) {
+                    throw new DataException("enabled must be a boolean", 400);
+                }
+                updated.enabled = body.optBoolean("enabled");
+            }
+            if (body.has("allowedOrigins")) {
+                Object value = body.opt("allowedOrigins");
+                if (!(value instanceof String)) {
+                    throw new DataException("allowedOrigins must be a string", 400);
+                }
+                String origins = ((String) value).trim();
+                if (!McpOriginGuard.isValidConfiguredOrigins(origins)) {
+                    throw new DataException("allowedOrigins must contain exact http(s) origins without wildcards", 400);
+                }
+                updated.allowedOrigins = origins;
+            }
+            if (body.has("exposeDestructiveTools")) {
+                if (!(body.opt("exposeDestructiveTools") instanceof Boolean)) {
+                    throw new DataException("exposeDestructiveTools must be a boolean", 400);
+                }
+                updated.exposeDestructiveTools = body.optBoolean("exposeDestructiveTools");
+            }
+            store.save(updated);
+            DataApi.sendJson(context, req, out, 200, mcpConfig(context));
+            return;
+        }
+        if (section.equals("health")) {
+            DataApi.requireMethod(method, "GET");
+            DataApi.requirePermission(auth, TokenPolicy.DEVELOPER_READ);
+            McpSettings settings = McpSettingsStore.get(context).get();
+            List<com.yadaventerprise.phoneserver.data.mcp.McpActivityEntry> recent =
+                    McpActivityStore.get(context).list(1);
+            JSONObject json = DataApi.ok();
+            json.put("status", settings.enabled ? "enabled" : "disabled");
+            json.put("endpoint", "/api/v1/mcp");
+            json.put("protocolVersion", McpProtocol.VERSION);
+            json.put("transport", "streamable-http");
+            json.put("readOnlyTools", McpToolRegistry.READ_TOOLS.size());
+            json.put("destructiveToolsAdvertised", settings.exposeDestructiveTools);
+            json.put("lastActivityAt", recent.isEmpty() ? 0 : recent.get(0).time);
+            DataApi.sendJson(context, req, out, 200, json);
+            return;
+        }
+        if (section.equals("activity")) {
+            DataApi.requireMethod(method, "GET");
+            DataApi.requirePermission(auth, TokenPolicy.DEVELOPER_READ);
+            int limit = 100;
+            String limitParam = req.query.get("limit");
+            if (limitParam != null) {
+                try {
+                    limit = Integer.parseInt(limitParam);
+                } catch (Exception ignored) {
+                    throw new DataException("limit must be an integer", 400);
+                }
+            }
+            if (limit < 1 || limit > 500) throw new DataException("limit must be between 1 and 500", 400);
+            JSONObject json = DataApi.ok();
+            json.put("entries", McpActivityStore.get(context).toJson(limit));
+            json.put("limit", limit);
+            DataApi.sendJson(context, req, out, 200, json);
+            return;
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static JSONObject mcpConfig(Context context) throws Exception {
+        McpSettings settings = McpSettingsStore.get(context).get();
+        JSONObject json = DataApi.ok();
+        json.put("settings", settings.toJson());
+        json.put("endpoint", "/api/v1/mcp");
+        json.put("methods", new JSONArray().put("initialize").put("ping")
+                .put("tools/list").put("tools/call"));
+        json.put("protocolVersions", new JSONArray()
+                .put(McpProtocol.VERSION).put(McpProtocol.FALLBACK_VERSION));
+        JSONArray tools = new JSONArray();
+        for (McpTool tool : McpToolRegistry.visibleTools(settings.exposeDestructiveTools)) {
+            tools.put(tool.toJson());
+        }
+        json.put("tools", tools);
+        json.put("note", "Settings are operator-controlled. Tool calls are checked against the caller's "
+                + "permissions; destructive tools additionally require a one-use confirmation challenge.");
+        return json;
     }
 
     private static JSONObject sdkInfo() throws Exception {

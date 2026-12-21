@@ -417,9 +417,13 @@ public final class SystemApi {
         return wrap("entries", array);
     }
 
-    private static JSONArray securityEventsJson(Context context) throws Exception {
+    static JSONArray securityEventsJson(Context context) throws Exception {
+        return securityEventsJson(context, 200);
+    }
+
+    static JSONArray securityEventsJson(Context context, int limit) throws Exception {
         SecurityEventStore.Query query = new SecurityEventStore.Query();
-        query.limit = 200;
+        query.limit = Math.max(1, Math.min(limit <= 0 ? 200 : limit, 200));
         JSONArray array = new JSONArray();
         for (SecurityEvent event : SecurityEventStore.get(context).read(query)) {
             JSONObject json = event.toJson();

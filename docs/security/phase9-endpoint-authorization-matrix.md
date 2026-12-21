@@ -8,6 +8,7 @@ Status: **partial, evidence-based**. "Verified" means a dedicated automated test
 |---|---|
 | `ANDROID_HOME=/tmp/android-sdk sh gradlew compileDebugUnitTestJavaWithJavac --offline` | BUILD SUCCESSFUL after adding the regressions below |
 | `ANDROID_HOME=/tmp/android-sdk sh gradlew compileDebugJavaWithJavac testDebugUnitTest assembleDebug --offline` | BUILD SUCCESSFUL after adding the regressions below |
+| `ANDROID_HOME=/tmp/android-sdk bash ./gradlew testDebugUnitTest --tests 'com.yadaventerprise.phoneserver.mcp.*' --console=plain` | BUILD SUCCESSFUL after aligning tool-result and error expectations |
 | JUnit XML from that run | 315 tests, 0 failures, 0 errors, 171 skipped |
 | Host limitation | `DataTestSupport.assumeRobolectricRuntimeSupported()` skips HTTP/Robolectric tests on Linux/aarch64; those tests compile here but their assertions run only on supported x86_64 hosts |
 | `ANDROID_HOME=/tmp/android-sdk sh gradlew lintDebug --offline` | Previously BUILD FAILED because offline cache lacks `androidx.core:core-ktx:1.2.0` and `androidx.arch.core:core-runtime:2.0.0`; not rerun in this pass |
@@ -121,6 +122,26 @@ never request confirmation. The new `maintenance.clean_temp` action is
 mutating, requires `system.write`, and deletes only `cache/view_cache`. The
 model cannot bypass these checks; it only returns a proposal. See
 [PhoneServer AI Assistant](../features/ai-assistant.md).
+
+## McpApi and DeveloperApi MCP routes
+
+| Endpoint | Methods | AuthN | AuthZ / Gate | Implementation | Test evidence | Status |
+|---|---|---:|---|---|---|---|
+| `/api/v1/mcp` | POST | Required | `DEVELOPER_READ`; per-tool permission rechecked in `McpToolExecutor`; destructive tools hidden and require action-specific write permission, write-capable credential and one-use confirmation; `Origin` validated by `McpOriginGuard` | `DataApi.dispatch`, `McpApi.handle`, `McpOriginGuard`, `McpToolExecutor` | `McpProtocolTest`, `McpToolRegistryTest`, `McpOriginGuardTest`, `McpConfirmationAndSettingsTest` | Verified (pure JVM logic); endpoint HTTP assertions are host-skipped |
+| `/api/v1/developer/mcp` | GET | Required | `DEVELOPER_READ` | `DeveloperApi.handle` | not dedicated | Inspected |
+| `/api/v1/developer/mcp` | PATCH | Required | `DEVELOPER_WRITE` + `auth.canWrite()` | `DeveloperApi.handleMcp` | not dedicated | Inspected |
+| `/api/v1/developer/mcp/health` | GET | Required | `DEVELOPER_READ` | `DeveloperApi.handle` | not dedicated | Inspected |
+| `/api/v1/developer/mcp/activity` | GET | Required | `DEVELOPER_READ` | `DeveloperApi.handle` | not dedicated | Inspected |
+
+The MCP endpoint is inside the existing `/api/v1` auth boundary and reuses the
+same bearer token/password credentials, rate limits, quotas, project scope and
+telemetry as other data routes. Its allow-list contains seven read-only tools;
+`create_backup` and `clean_temp_files` are separate, disabled by default, and
+cannot be executed by merely naming them in `tools/call`. A first destructive
+call only returns a one-use challenge bound to the caller, tool and canonical
+argument hash; no state changes until the client repeats the same arguments with
+`confirm: true` and a valid unexpired challenge. See
+[MCP server](../api/mcp-server.md).
 
 ## MailApi `/api/v1/mail/*`
 

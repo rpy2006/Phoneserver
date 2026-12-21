@@ -3,7 +3,7 @@
   "info": {
     "title": "PhoneServer API",
     "version": "1.0.0",
-    "description": "Implemented local data, storage, token, mail, system-management and remote-access APIs served by PhoneServer on port 8080 (HTTPS on 8443). Remote paths are served under /api/v1/remote."
+    "description": "Implemented local data, storage, token, mail, system-management, remote-access and MCP APIs served by PhoneServer on port 8080 (HTTPS on 8443). Remote paths are served under /api/v1/remote; JSON-RPC MCP requests use /api/v1/mcp."
   },
   "servers": [
     {
@@ -87,6 +87,90 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemDiagnostics"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/system/diagnostics/report": {
+      "get": {
+        "operationId": "getReliabilityDiagnosticsReport",
+        "summary": "Redacted reliability, crash, backup and security diagnostics",
+        "responses": {
+          "200": {
+            "description": "Reliability diagnostics report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/system/reliability": {
+      "get": {
+        "operationId": "getReliabilityStatus",
+        "summary": "Live health score, request outcomes and resource status",
+        "responses": {
+          "200": {
+            "description": "Reliability status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/system/crashes": {
+      "get": {
+        "operationId": "getCrashDiagnostics",
+        "summary": "Bounded redacted crash and startup diagnostics",
+        "responses": {
+          "200": {
+            "description": "Crash diagnostics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/system/security-events": {
+      "get": {
+        "operationId": "getSecurityEventsReliability",
+        "summary": "Redacted durable security event history",
+        "responses": {
+          "200": {
+            "description": "Security events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }
@@ -1107,6 +1191,121 @@
           "401": {
             "description": "Unauthorized"
           }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "operationId": "mcpJsonRpc",
+        "summary": "Model Context Protocol JSON-RPC endpoint (developer.read plus per-tool permission)",
+        "description": "Streamable-HTTP subset using protocol revision 2025-06-18. Native clients without Origin are allowed; browsers must use loopback or an exact configured origin. Destructive tools are hidden unless enabled and require a write-capable credential plus a one-use confirmation. See docs/api/mcp-server.md.",
+        "parameters": [
+          {
+            "name": "MCP-Protocol-Version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["2025-06-18", "2025-03-26"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["jsonrpc", "method"],
+                "properties": {
+                  "jsonrpc": { "type": "string", "enum": ["2.0"] },
+                  "id": { "description": "Omitted for notifications" },
+                  "method": { "type": "string" },
+                  "params": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Single JSON-RPC response object"
+          },
+          "202": {
+            "description": "Notification accepted (no response body)"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "405": {
+            "description": "Method not allowed; Allow: POST"
+          }
+        }
+      }
+    },
+    "/developer/mcp": {
+      "get": {
+        "operationId": "getDeveloperMcp",
+        "summary": "MCP status, protocol methods and advertised tool schemas (developer.read)",
+        "responses": {
+          "200": { "description": "MCP configuration" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "patch": {
+        "operationId": "patchDeveloperMcp",
+        "summary": "Update MCP enablement, exact browser origins and destructive-tool opt-in (developer.write + write-capable credential)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "allowedOrigins": { "type": "string" },
+                  "exposeDestructiveTools": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated MCP configuration" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/developer/mcp/health": {
+      "get": {
+        "operationId": "getDeveloperMcpHealth",
+        "summary": "MCP endpoint health summary (developer.read)",
+        "responses": {
+          "200": { "description": "MCP health" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/developer/mcp/activity": {
+      "get": {
+        "operationId": "getDeveloperMcpActivity",
+        "summary": "Bounded redacted MCP activity history (developer.read)",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500 }
+          }
+        ],
+        "responses": {
+          "200": { "description": "MCP activity entries" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
         }
       }
     },
@@ -4985,6 +5184,151 @@
         "responses": {
           "200": {
             "description": "Binary archive"
+          }
+        }
+      }
+    },
+    "/network/overview": {
+      "get": {
+        "operationId": "getNetworkOverview",
+        "summary": "Network listener and address overview (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "Listener, address and remote-access state"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/connections": {
+      "get": {
+        "operationId": "getNetworkConnections",
+        "summary": "PhoneServer-only active/recent connections (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "Connection snapshot and aggregate counters"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/history": {
+      "get": {
+        "operationId": "getNetworkHistory",
+        "summary": "Bounded aggregate connection snapshots (admin or system.read)",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "default": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregate history entries"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/ddns": {
+      "get": {
+        "operationId": "getNetworkDdns",
+        "summary": "Credential-masked dynamic DNS status (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "DDNS provider, state, last IP, last update and errors"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/proxy": {
+      "get": {
+        "operationId": "getNetworkProxy",
+        "summary": "Reverse-proxy enabled flag and rules (admin or system.read)",
+        "responses": {
+          "200": {
+            "description": "Host-based proxy rules with fixed loopback/private upstreams"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/network/diagnostics": {
+      "post": {
+        "operationId": "runNetworkDiagnostics",
+        "summary": "Bounded DNS/ping/port/HTTP/connectivity checks (admin only)",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["all", "dns", "ping", "port", "http", "connectivity"],
+                    "default": "all"
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "Hostname for DNS or IP literal for ping/port",
+                    "default": "127.0.0.1"
+                  },
+                  "port": {
+                    "type": "string",
+                    "default": "8080"
+                  },
+                  "httpUrl": {
+                    "type": "string",
+                    "description": "Origin or path for HTTP checks; no query, fragment or credentials"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Real check results with status, elapsed time and errors"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden for non-admin credentials"
           }
         }
       }

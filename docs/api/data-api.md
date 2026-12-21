@@ -6,6 +6,7 @@
 - [HTTP API](http-api.md)
 - [OpenAPI document](openapi.json)
 - [Remote access API](remote-api.md)
+- [MCP server](mcp-server.md)
 - [Mail client](../features/mail.md)
 - [Storage layout](../architecture/storage.md)
 
@@ -479,6 +480,16 @@ Backup object:
 - `restore` and `import` require `confirm` and replace the project's databases
   (and files when the archive includes them) only after a fully validated
   extraction. Invalid archives return `422`.
+
+### Developer and MCP routes
+
+| Endpoint | Permission | Purpose |
+|---|---|---|
+| `GET /developer/mcp` | `developer.read` | MCP settings, protocol versions and advertised tool schemas |
+| `PATCH /developer/mcp` | `developer.write` + write-capable credential | Update enablement, exact browser origins and destructive-tool opt-in |
+| `GET /developer/mcp/health` | `developer.read` | Minimal MCP endpoint health/config summary |
+| `GET /developer/mcp/activity?limit=100` | `developer.read` | Bounded, redacted JSON-RPC activity log |
+| `POST /mcp` | `developer.read` + per-tool permission | MCP JSON-RPC endpoint; see [MCP server](mcp-server.md) |
 
 ---
 

@@ -237,6 +237,10 @@ public final class DataApi {
             AiApi.handle(context, req, out, auth, parts);
             return concurrentTokenId;
         }
+        if (head.equals("mcp")) {
+            McpApi.handle(context, req, out, auth);
+            return concurrentTokenId;
+        }
         if (head.equals("projects")) {
             handleProjects(context, req, out, auth, parts);
             return concurrentTokenId;
@@ -659,6 +663,11 @@ public final class DataApi {
         endpoints.put("POST " + BASE + "/mail/messages/{id}/read");
         endpoints.put("DELETE " + BASE + "/mail/messages/{id}");
         endpoints.put("GET " + BASE + "/mail/messages/{id}/attachments/{index}");
+        endpoints.put("GET " + BASE + "/developer");
+        endpoints.put("GET/PATCH " + BASE + "/developer/mcp");
+        endpoints.put("GET " + BASE + "/developer/mcp/activity");
+        endpoints.put("GET " + BASE + "/ai/catalog");
+        endpoints.put("POST " + BASE + "/mcp");
         json.put("endpoints", endpoints);
         sendJson(null, req, out, 200, json);
     }
@@ -1197,7 +1206,7 @@ public final class DataApi {
         throw new DataException("method not allowed", 405);
     }
 
-    private static JSONObject fileJson(Records.FileRecord f) throws JSONException {
+    static JSONObject fileJson(Records.FileRecord f) throws JSONException {
         JSONObject json = new JSONObject();
         json.put("id", f.id);
         json.put("projectId", f.projectId);
