@@ -381,6 +381,64 @@ public class BackupManagerTest {
     }
 
 
+    @Test
+    public void retentionKeepsNewestAndRemovesStaleArchives() throws Exception {
+        seedProject();
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < BackupManager.MAX_BACKUPS_PER_PROJECT + 2; i++) {
+            ids.add(BackupManager.create(context, projectId, false, "retention-" + i).id);
+        }
+
+        java.util.List<Records.BackupRecord> remaining = BackupManager.list(context, projectId);
+        assertEquals(BackupManager.MAX_BACKUPS_PER_PROJECT, remaining.size());
+        File dir = ContentStoreBridge.layout(context).backupsDir(projectId);
+        int missing = 0;
+        for (String id : ids) if (!new File(dir, id + ".zip").exists()) missing++;
+        assertEquals("stale archives should be removed", 2, missing);
+        for (Records.BackupRecord record : remaining) {
+            assertTrue("kept record must still have an archive",
+                    BackupManager.archiveFile(context, projectId, record.id).exists());
+        }
+    }
+
+    @Test
+    public void deleteRemovesEveryArchiveVariant() throws Exception {
+        Records.BackupRecord record = BackupManager.create(context, projectId, false, "");
+        File dir = StorageLayout.ensure(ContentStoreBridge.layout(context).backupsDir(projectId));
+        File[] variants = {
+                new File(dir, record.id + ".zip"),
+                new File(dir, record.id + ".zip.enc"),
+                new File(dir, record.id + ".psbak")
+        };
+        for (File variant : variants) {
+            if (!variant.exists()) java.nio.file.Files.write(variant.toPath(), new byte[]{1});
+        }
+
+        BackupManager.delete(context, projectId, record.id);
+
+        for (File variant : variants) assertFalse(variant.getName() + " should be gone", variant.exists());
+        assertEquals(0, BackupManager.list(context, projectId).size());
+    }
+
+    @Test
+    public void archiveFileRejectsTraversalId() throws Exception {
+        DataException error = assertThrows(DataException.class,
+                () -> BackupManager.archiveFile(context, projectId, "../../etc/passwd"));
+        assertEquals(400, error.httpStatus());
+    }
+
+    @Test
+    public void createCleansUpStaleTempArtifactsForProject() throws Exception {
+        File dir = StorageLayout.ensure(ContentStoreBridge.layout(context).backupsDir(projectId));
+        File stale = new File(dir, "stale.create-00000000000000000000000000000000.tmp");
+        java.nio.file.Files.write(stale.toPath(), "partial".getBytes(StandardCharsets.UTF_8));
+
+        Records.BackupRecord record = BackupManager.create(context, projectId, false, "");
+
+        assertFalse("stale temp from an interrupted create must be removed", stale.exists());
+        assertTrue(BackupManager.archiveFile(context, projectId, record.id).exists());
+    }
+
     private Records.BackupRecord findRecoveryBackup() throws Exception {
         for (Records.BackupRecord b : BackupManager.list(context, projectId)) if ("recovery".equals(b.backupType)) return b;
         return null;

@@ -37,29 +37,31 @@ public final class BackupPackageFormat {
     }
 
     public static void create(File outFile, JSONObject manifest, JSONObject metadata, File encryptedPayload) throws IOException {
-        File tmp = new File(outFile.getAbsolutePath() + ".tmp");
-        try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
-            writeJsonEntry(zos, MANIFEST_ENTRY, manifest);
-            writeJsonEntry(zos, METADATA_ENTRY, metadata);
-            JSONObject integrity = new JSONObject();
-            integrity.put("payloadSha256", sha256(encryptedPayload));
-            integrity.put("payloadBytes", encryptedPayload.length());
-            writeJsonEntry(zos, INTEGRITY_ENTRY, integrity);
-            ZipEntry payload = new ZipEntry(PAYLOAD_ENTRY);
-            payload.setTime(System.currentTimeMillis());
-            zos.putNextEntry(payload);
-            try (InputStream in = new BufferedInputStream(new FileInputStream(encryptedPayload))) {
-                copy(in, zos);
+        File tmp = AtomicFile.tempFile(outFile, "pkg");
+        boolean published = false;
+        try {
+            try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
+                writeJsonEntry(zos, MANIFEST_ENTRY, manifest);
+                writeJsonEntry(zos, METADATA_ENTRY, metadata);
+                JSONObject integrity = new JSONObject();
+                integrity.put("payloadSha256", sha256(encryptedPayload));
+                integrity.put("payloadBytes", encryptedPayload.length());
+                writeJsonEntry(zos, INTEGRITY_ENTRY, integrity);
+                ZipEntry payload = new ZipEntry(PAYLOAD_ENTRY);
+                payload.setTime(System.currentTimeMillis());
+                zos.putNextEntry(payload);
+                try (InputStream in = new BufferedInputStream(new FileInputStream(encryptedPayload))) {
+                    copy(in, zos);
+                }
+                zos.closeEntry();
             }
-            zos.closeEntry();
+            AtomicFile.publish(tmp, outFile);
+            published = true;
         } catch (Exception e) {
-            tmp.delete();
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException("could not create backup package: " + e.getMessage(), e);
-        }
-        if (!tmp.renameTo(outFile)) {
-            if (outFile.exists() && !outFile.delete()) { tmp.delete(); throw new IOException("could not replace existing package"); }
-            if (!tmp.renameTo(outFile)) { tmp.delete(); throw new IOException("could not finalise backup package"); }
+        } finally {
+            if (!published) AtomicFile.deleteQuietly(tmp);
         }
     }
 
@@ -97,20 +99,22 @@ public final class BackupPackageFormat {
             JSONObject integrity = readJson(zip, INTEGRITY_ENTRY);
             ZipEntry payload = zip.getEntry(PAYLOAD_ENTRY);
             if (payload == null) throw new IOException("missing payload.enc");
-            File tmp = new File(outEncrypted.getAbsolutePath() + ".tmp");
-            try (InputStream in = new BufferedInputStream(zip.getInputStream(payload));
-                 OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp))) {
-                copy(in, out);
-            }
-            String expected = integrity.optString("payloadSha256", "");
-            String actual = sha256(tmp);
-            if (!expected.isEmpty() && !expected.equalsIgnoreCase(actual)) {
-                tmp.delete();
-                throw new IOException("backup package payload integrity verification failed");
-            }
-            if (!tmp.renameTo(outEncrypted)) {
-                if (outEncrypted.exists() && !outEncrypted.delete()) { tmp.delete(); throw new IOException("could not write payload"); }
-                if (!tmp.renameTo(outEncrypted)) { tmp.delete(); throw new IOException("could not write payload"); }
+            File tmp = AtomicFile.tempFile(outEncrypted, "payload");
+            boolean published = false;
+            try {
+                try (InputStream in = new BufferedInputStream(zip.getInputStream(payload));
+                     OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp))) {
+                    copy(in, out);
+                }
+                String expected = integrity.optString("payloadSha256", "");
+                String actual = sha256(tmp);
+                if (!expected.isEmpty() && !expected.equalsIgnoreCase(actual)) {
+                    throw new IOException("backup package payload integrity verification failed");
+                }
+                AtomicFile.publish(tmp, outEncrypted);
+                published = true;
+            } finally {
+                if (!published) AtomicFile.deleteQuietly(tmp);
             }
         } catch (IOException e) {
             throw e;

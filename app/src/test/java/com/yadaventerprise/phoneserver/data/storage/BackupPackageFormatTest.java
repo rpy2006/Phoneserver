@@ -68,4 +68,56 @@ public class BackupPackageFormatTest {
         }
         assertFalse(BackupPackageValidator.validatePackage(bad).isValid());
     }
+
+    @Test
+    public void createDoesNotReuseStaleTempAndLeavesNoSibling() throws Exception {
+        File payload = tmp.newFile("payload.enc");
+        try (FileOutputStream out = new FileOutputStream(payload)) {
+            out.write("cipher".getBytes(StandardCharsets.UTF_8));
+        }
+        File pkg = new File(tmp.getRoot(), "b.psbak");
+        File stale = new File(tmp.getRoot(), "b.psbak.pkg-stale.tmp");
+        java.nio.file.Files.write(stale.toPath(), "partial".getBytes(StandardCharsets.UTF_8));
+
+        BackupPackageFormat.create(pkg, packageManifest(), packageMetadata(), payload);
+        File extracted = new File(tmp.getRoot(), "payload.out");
+        BackupPackageFormat.extractPayload(pkg, extracted);
+
+        assertEquals("cipher", new String(java.nio.file.Files.readAllBytes(extracted.toPath()), StandardCharsets.UTF_8));
+        assertEquals("partial", new String(java.nio.file.Files.readAllBytes(stale.toPath()), StandardCharsets.UTF_8));
+        for (File child : tmp.getRoot().listFiles()) {
+            assertFalse("no create temp sibling should remain: " + child.getName(),
+                    child.getName().startsWith("b.psbak.") && child.getName().contains(".tmp")
+                            && !child.getName().equals(stale.getName()));
+        }
+    }
+
+    private JSONObject packageManifest() throws Exception {
+        JSONObject manifest = new JSONObject();
+        manifest.put("format", BackupPackageValidator.PACKAGE_FORMAT);
+        manifest.put("version", BackupPackageValidator.PACKAGE_VERSION);
+        manifest.put("backupId", "b1");
+        manifest.put("projectId", "p1");
+        manifest.put("projectName", "P");
+        manifest.put("createdAt", System.currentTimeMillis());
+        manifest.put("backupType", "full");
+        manifest.put("includesFiles", true);
+        manifest.put("includesDatabases", true);
+        manifest.put("categories", new org.json.JSONArray().put("databases"));
+        JSONObject enc = new JSONObject();
+        enc.put("algorithm", "AES/GCM/NoPadding");
+        enc.put("kdf", "PBKDF2WithHmacSHA256");
+        enc.put("kdfIterations", 210000);
+        enc.put("saltBytes", 16);
+        enc.put("ivBytes", 12);
+        manifest.put("encryption", enc);
+        return manifest;
+    }
+
+    private JSONObject packageMetadata() throws Exception {
+        JSONObject metadata = new JSONObject();
+        metadata.put("format", "phoneserver-backup-metadata");
+        metadata.put("version", 2);
+        return metadata;
+    }
 }

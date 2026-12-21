@@ -551,27 +551,29 @@ public final class ImportExportService {
     }
 
     private static void atomicWriteJson(File target, JSONObject json) throws Exception {
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        File tmp = new File(target.getAbsolutePath() + ".tmp");
-        writeJson(tmp, json);
-        if (!tmp.renameTo(target)) {
-            if (target.exists() && !target.delete()) { tmp.delete(); throw new IOException("could not replace " + target.getName()); }
-            if (!tmp.renameTo(target)) { tmp.delete(); throw new IOException("could not finalize " + target.getName()); }
+        File tmp = AtomicFile.tempFile(target, "cfg");
+        boolean published = false;
+        try {
+            writeJson(tmp, json);
+            AtomicFile.publish(tmp, target);
+            published = true;
+        } finally {
+            if (!published) AtomicFile.deleteQuietly(tmp);
         }
     }
 
     private static void atomicWriteJsonArray(File target, JSONArray array) throws Exception {
-        File parent = target.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        File tmp = new File(target.getAbsolutePath() + ".tmp");
-        try (OutputStream out = new FileOutputStream(tmp)) {
-            out.write(array.toString(2).getBytes(StandardCharsets.UTF_8));
-            out.flush();
-        }
-        if (!tmp.renameTo(target)) {
-            if (target.exists() && !target.delete()) { tmp.delete(); throw new IOException("could not replace " + target.getName()); }
-            if (!tmp.renameTo(target)) { tmp.delete(); throw new IOException("could not finalize " + target.getName()); }
+        File tmp = AtomicFile.tempFile(target, "cfgarr");
+        boolean published = false;
+        try {
+            try (OutputStream out = new FileOutputStream(tmp)) {
+                out.write(array.toString(2).getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            }
+            AtomicFile.publish(tmp, target);
+            published = true;
+        } finally {
+            if (!published) AtomicFile.deleteQuietly(tmp);
         }
     }
 

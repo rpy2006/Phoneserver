@@ -148,4 +148,52 @@ public class BackupArchiveTest {
         assertEquals(5L, extracted.length());
         assertNotNull(extracted);
     }
+
+    @Test
+    public void create_doesNotReuseOrTruncateStaleTempSibling() throws Exception {
+        File payload = tmp.newFile("payload.bin");
+        java.nio.file.Files.write(payload.toPath(), new byte[64]);
+        Map<String, String> manifest = new LinkedHashMap<>();
+        manifest.put("format", BackupArchive.FORMAT);
+        manifest.put("version", BackupArchive.VERSION);
+        manifest.put("projectName", "Demo");
+
+        File archive = new File(tmp.getRoot(), "backup.zip");
+        File stale = new File(tmp.getRoot(), "backup.zip.create-stale.tmp");
+        java.nio.file.Files.write(stale.toPath(), "partial".getBytes());
+
+        BackupArchive.create(archive, manifest,
+                Arrays.asList(new BackupArchive.Entry("databases/main.db", payload)));
+
+        assertEquals("Demo", BackupArchive.validate(archive).get("projectName"));
+        // A partially written file from an interrupted run must never be reused.
+        assertEquals("partial", new String(java.nio.file.Files.readAllBytes(stale.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void create_replacesExistingArchiveWithoutLeavingSiblings() throws Exception {
+        File payload = tmp.newFile("payload.bin");
+        java.nio.file.Files.write(payload.toPath(), new byte[32]);
+        File archive = new File(tmp.getRoot(), "backup.zip");
+
+        Map<String, String> first = new LinkedHashMap<>();
+        first.put("format", BackupArchive.FORMAT);
+        first.put("version", BackupArchive.VERSION);
+        first.put("projectName", "Old");
+        BackupArchive.create(archive, first, java.util.Collections.emptyList());
+
+        Map<String, String> second = new LinkedHashMap<>();
+        second.put("format", BackupArchive.FORMAT);
+        second.put("version", BackupArchive.VERSION);
+        second.put("projectName", "New");
+        BackupArchive.create(archive, second,
+                Arrays.asList(new BackupArchive.Entry("databases/main.db", payload)));
+
+        assertEquals("New", BackupArchive.validate(archive).get("projectName"));
+        for (File child : tmp.getRoot().listFiles()) {
+            assertFalse("no temp/replaced sibling should remain: " + child.getName(),
+                    child.getName().contains(".tmp") || child.getName().contains(".prev"));
+        }
+    }
 }

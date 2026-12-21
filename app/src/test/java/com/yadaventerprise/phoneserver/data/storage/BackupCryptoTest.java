@@ -57,4 +57,43 @@ public class BackupCryptoTest {
         assertThrows(IOException.class, () -> BackupCrypto.encrypt(plain, enc, null));
         assertThrows(IOException.class, () -> BackupCrypto.encrypt(plain, enc, new char[0]));
     }
+
+    @Test
+    public void encryptDoesNotReuseStaleTempAndStillRoundTrips() throws Exception {
+        File plain = tmp.newFile("plain.zip");
+        Files.write(plain.toPath(), "secret".getBytes());
+        File enc = new File(tmp.getRoot(), "backup.zip.enc");
+        File stale = new File(tmp.getRoot(), "backup.zip.enc.enc-stale.tmp");
+        Files.write(stale.toPath(), "partial".getBytes());
+
+        BackupCrypto.encrypt(plain, enc, "pass".toCharArray());
+        File dec = new File(tmp.getRoot(), "dec.zip");
+        BackupCrypto.decrypt(enc, dec, "pass".toCharArray());
+
+        assertEqualsContent("secret", dec);
+        assertEqualsContent("partial", stale);
+    }
+
+    @Test
+    public void failedDecryptLeavesNoTempOrOutput() throws Exception {
+        File plain = tmp.newFile("plain.zip");
+        Files.write(plain.toPath(), "secret".getBytes());
+        File enc = new File(tmp.getRoot(), "backup.zip.enc");
+        BackupCrypto.encrypt(plain, enc, "right".toCharArray());
+
+        File dec = new File(tmp.getRoot(), "dec.zip");
+        assertThrows(IOException.class,
+                () -> BackupCrypto.decrypt(enc, dec, "wrong".toCharArray()));
+
+        assertFalse(dec.exists());
+        for (File child : tmp.getRoot().listFiles()) {
+            assertFalse("decrypt temp should be cleaned: " + child.getName(),
+                    child.getName().startsWith("dec.zip.") && child.getName().contains(".tmp"));
+        }
+    }
+
+    private static void assertEqualsContent(String expected, File file) throws IOException {
+        org.junit.Assert.assertEquals(expected,
+                new String(Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8));
+    }
 }

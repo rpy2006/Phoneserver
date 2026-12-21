@@ -23,6 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -49,6 +51,7 @@ public final class BackupManager {
     }
 
     private static volatile RestoreFailureHook restoreFailureHook;
+    private static final ConcurrentHashMap<String, ReentrantLock> PROJECT_LOCKS = new ConcurrentHashMap<String, ReentrantLock>();
 
     static void setRestoreFailureHookForTest(RestoreFailureHook hook) {
         restoreFailureHook = hook;
@@ -62,6 +65,16 @@ public final class BackupManager {
     private BackupManager() {
     }
 
+    private static ReentrantLock projectLock(String projectId) {
+        String key = projectId == null ? "__none__" : projectId;
+        ReentrantLock lock = PROJECT_LOCKS.get(key);
+        if (lock == null) {
+            PROJECT_LOCKS.putIfAbsent(key, new ReentrantLock());
+            lock = PROJECT_LOCKS.get(key);
+        }
+        return lock;
+    }
+
     // ---- create ----
 
     public static Records.BackupRecord create(Context context, String projectId, boolean includeFiles,
@@ -70,6 +83,17 @@ public final class BackupManager {
     }
 
     public static Records.BackupRecord create(Context context, String projectId, BackupOptions options)
+            throws DataException {
+        ReentrantLock lock = projectLock(projectId);
+        lock.lock();
+        try {
+            return createLocked(context, projectId, options);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private static Records.BackupRecord createLocked(Context context, String projectId, BackupOptions options)
             throws DataException {
         BackupOptions opts = options == null ? BackupOptions.full(true, "") : options;
         Records.ProjectRecord project = ProjectStore.require(context, projectId);
@@ -85,6 +109,8 @@ public final class BackupManager {
 
         String id = StorageLayout.generateId();
         File backupsDir = StorageLayout.ensure(layout.backupsDir(projectId));
+        // Discard siblings left behind by an interrupted create for this project.
+        AtomicFile.cleanupTempArtifacts(backupsDir);
         File archive = new File(backupsDir, id + (opts.isEncrypted() ? ".psbak" : ".zip"));
 
         List<Records.DbRecord> databases = includeDatabases ? DatabaseManager.list(context, projectId)
@@ -163,46 +189,54 @@ public final class BackupManager {
             opts.clearPassword();
         }
 
-        String checksum = "";
+        // Once the database row exists the archive is committed: a later
+        // retention/touch/log failure must never delete a restorable backup.
+        boolean committed = false;
         try {
-            checksum = sha256(archive);
-        } catch (IOException ignored) {
+            String checksum = "";
+            try {
+                checksum = sha256(archive);
+            } catch (IOException ignored) {
+            }
+
+            long now = System.currentTimeMillis();
+            Records.BackupRecord record = new Records.BackupRecord();
+            record.id = id;
+            record.projectId = projectId;
+            record.fileName = backupDisplayName(project.name, now) + (opts.isEncrypted() ? ".enc" : "");
+            record.sizeBytes = archive.length();
+            record.includesFiles = includeFiles;
+            record.valid = true;
+            record.encrypted = opts.isEncrypted();
+            record.backupType = type;
+            record.checksum = checksum;
+            record.parentBackupId = opts.parentBackupId == null ? "" : opts.parentBackupId;
+            record.note = cleanNote;
+            record.createdAt = now;
+
+            ContentValues values = new ContentValues();
+            values.put("id", record.id);
+            values.put("project_id", projectId);
+            values.put("file_name", record.fileName);
+            values.put("size_bytes", record.sizeBytes);
+            values.put("includes_files", includeFiles ? 1 : 0);
+            values.put("valid", 1);
+            values.put("encrypted", record.encrypted ? 1 : 0);
+            values.put("backup_type", record.backupType);
+            values.put("checksum", record.checksum);
+            values.put("parent_id", record.parentBackupId);
+            values.put("note", record.note);
+            values.put("created_at", now);
+            SystemDatabase.get(context).getWritableDatabase().insertOrThrow("backups", null, values);
+            committed = true;
+
+            enforceRetention(context, projectId);
+            ProjectStore.touch(context, projectId);
+            ProjectStore.logOperation(context, projectId, "backup.create", record.fileName);
+            return record;
+        } finally {
+            if (!committed) AtomicFile.deleteQuietly(archive);
         }
-
-        long now = System.currentTimeMillis();
-        Records.BackupRecord record = new Records.BackupRecord();
-        record.id = id;
-        record.projectId = projectId;
-        record.fileName = backupDisplayName(project.name, now) + (opts.isEncrypted() ? ".enc" : "");
-        record.sizeBytes = archive.length();
-        record.includesFiles = includeFiles;
-        record.valid = true;
-        record.encrypted = opts.isEncrypted();
-        record.backupType = type;
-        record.checksum = checksum;
-        record.parentBackupId = opts.parentBackupId == null ? "" : opts.parentBackupId;
-        record.note = cleanNote;
-        record.createdAt = now;
-
-        ContentValues values = new ContentValues();
-        values.put("id", record.id);
-        values.put("project_id", projectId);
-        values.put("file_name", record.fileName);
-        values.put("size_bytes", record.sizeBytes);
-        values.put("includes_files", includeFiles ? 1 : 0);
-        values.put("valid", 1);
-        values.put("encrypted", record.encrypted ? 1 : 0);
-        values.put("backup_type", record.backupType);
-        values.put("checksum", record.checksum);
-        values.put("parent_id", record.parentBackupId);
-        values.put("note", record.note);
-        values.put("created_at", now);
-        SystemDatabase.get(context).getWritableDatabase().insertOrThrow("backups", null, values);
-
-        enforceRetention(context, projectId);
-        ProjectStore.touch(context, projectId);
-        ProjectStore.logOperation(context, projectId, "backup.create", record.fileName);
-        return record;
     }
 
     // ---- read ----
@@ -346,18 +380,24 @@ public final class BackupManager {
     }
 
     public static void delete(Context context, String projectId, String backupId) throws DataException {
-        require(context, projectId, backupId);
-        File dir = StorageLayout.ensure(ContentStoreBridge.layout(context).backupsDir(projectId));
-        String[] names = {backupId + ".psbak", backupId + ".zip.enc", backupId + ".zip"};
-        for (String name : names) {
-            File file = new File(dir, name);
-            if (file.exists() && file.isFile() && !file.delete()) {
-                throw new DataException("could not delete backup file", 500);
+        ReentrantLock lock = projectLock(projectId);
+        lock.lock();
+        try {
+            require(context, projectId, backupId);
+            File dir = StorageLayout.ensure(ContentStoreBridge.layout(context).backupsDir(projectId));
+            String[] names = {backupId + ".psbak", backupId + ".zip.enc", backupId + ".zip"};
+            for (String name : names) {
+                File file = new File(dir, name);
+                if (file.exists() && file.isFile() && !file.delete()) {
+                    throw new DataException("could not delete backup file", 500);
+                }
             }
+            SystemDatabase.get(context).getWritableDatabase()
+                    .delete("backups", "id=?", new String[]{backupId});
+            ProjectStore.logOperation(context, projectId, "backup.delete", backupId);
+        } finally {
+            lock.unlock();
         }
-        SystemDatabase.get(context).getWritableDatabase()
-                .delete("backups", "id=?", new String[]{backupId});
-        ProjectStore.logOperation(context, projectId, "backup.delete", backupId);
     }
 
     // ---- restore ----
@@ -372,6 +412,8 @@ public final class BackupManager {
     public static void restore(Context context, String projectId, String backupId, RestoreOptions options)
             throws DataException {
         RestoreOptions opts = options == null ? new RestoreOptions() : options;
+        ReentrantLock lock = projectLock(projectId);
+        lock.lock();
         try {
             if (!opts.confirm) {
                 throw new DataException("restore requires confirm=true (it replaces existing data)", 400);
@@ -380,6 +422,7 @@ public final class BackupManager {
             File archive = archiveFile(context, projectId, backupId);
             restoreFromArchive(context, projectId, archive, record.includesFiles, opts, "restore", record.id);
         } finally {
+            lock.unlock();
             opts.clearPassword();
         }
     }
@@ -396,6 +439,8 @@ public final class BackupManager {
             throws DataException {
         ProjectStore.require(context, projectId);
         RestoreOptions opts = options == null ? new RestoreOptions() : options;
+        ReentrantLock lock = projectLock(projectId);
+        lock.lock();
         try {
             if (!opts.confirm) {
                 throw new DataException("import requires confirm=true (it replaces existing data)", 400);
@@ -405,6 +450,7 @@ public final class BackupManager {
             }
             restoreFromArchive(context, projectId, archive, true, opts, "import", null);
         } finally {
+            lock.unlock();
             opts.clearPassword();
         }
     }
@@ -799,15 +845,26 @@ public final class BackupManager {
                 new String[]{projectId})) {
             while (c.moveToNext()) all.add(fromCursor(c));
         }
+        File dir = ContentStoreBridge.layout(context).backupsDir(projectId);
+        SQLiteDatabase writable = SystemDatabase.get(context).getWritableDatabase();
         for (int i = MAX_BACKUPS_PER_PROJECT; i < all.size(); i++) {
             Records.BackupRecord stale = all.get(i);
-            try {
-                File file = archiveFile(context, projectId, stale.id);
-                if (file.exists()) file.delete();
-            } catch (Exception ignored) {
+            boolean removed = true;
+            // Remove every possible archive suffix, not just the first one found.
+            String[] names = {stale.id + ".psbak", stale.id + ".zip.enc", stale.id + ".zip"};
+            for (String name : names) {
+                File file = new File(dir, name);
+                if (!file.exists()) continue;
+                if (!file.delete() && file.exists()) removed = false;
             }
-            SystemDatabase.get(context).getWritableDatabase()
-                    .delete("backups", "id=?", new String[]{stale.id});
+            if (removed) {
+                writable.delete("backups", "id=?", new String[]{stale.id});
+            } else {
+                // Keep the record so the backup stays restorable if the file
+                // could not be removed; retry on the next retention pass.
+                ProjectStore.logOperation(context, projectId,
+                        "backup.retention.delete_failed", stale.id);
+            }
         }
     }
 
@@ -1170,7 +1227,7 @@ public final class BackupManager {
 
     private static File moveExistingToBackup(File target, String prefix) throws DataException {
         if (target == null || !target.exists()) return null;
-        File backup = new File(target.getParentFile(), target.getName() + "." + prefix + "-" + System.currentTimeMillis());
+        File backup = uniqueSibling(target, prefix);
         if (!target.renameTo(backup)) {
             throw new DataException("could not prepare existing project data for restore", 500);
         }
@@ -1179,11 +1236,23 @@ public final class BackupManager {
 
     private static File moveExistingFileToBackup(File target, String prefix) throws DataException {
         if (target == null || !target.exists()) return null;
-        File backup = new File(target.getParentFile(), target.getName() + "." + prefix + "-" + System.currentTimeMillis());
+        File backup = uniqueSibling(target, prefix);
         if (!target.renameTo(backup)) {
             throw new DataException("could not prepare existing project config for restore", 500);
         }
         return backup;
+    }
+
+    /** Returns a sibling path that does not exist, so an earlier backup is never overwritten. */
+    private static File uniqueSibling(File target, String tag) {
+        File parent = target.getAbsoluteFile().getParentFile();
+        String safeTag = tag == null ? "before" : tag.replaceAll("[^A-Za-z0-9_-]", "");
+        for (int attempt = 0; attempt < 32; attempt++) {
+            File sibling = new File(parent, target.getName() + "." + safeTag + "-"
+                    + System.currentTimeMillis() + "-" + StorageLayout.generateId());
+            if (!sibling.exists()) return sibling;
+        }
+        return new File(parent, target.getName() + "." + safeTag + "-" + StorageLayout.generateId());
     }
 
     private static void installDirectory(File source, File target) throws DataException {

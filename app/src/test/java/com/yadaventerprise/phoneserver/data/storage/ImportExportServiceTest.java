@@ -152,6 +152,30 @@ public class ImportExportServiceTest {
         assertNull(WebhookStore.get(context).get("w2"));
     }
 
+    @Test
+    public void configImportDoesNotReuseStaleAtomicWriteTemp() throws Exception {
+        seedUser("alice");
+        File usersFile = com.yadaventerprise.phoneserver.data.remote.RemotePaths.file(context, "users.json");
+        File stale = new File(usersFile.getParentFile(),
+                "users.json.cfg-00000000000000000000000000000000.tmp");
+        java.nio.file.Files.write(stale.toPath(), "partial".getBytes(
+                java.nio.charset.StandardCharsets.UTF_8));
+
+        JSONObject body = new JSONObject();
+        body.put("strategy", "merge");
+        body.put("users", new JSONArray().put(userJson("u2", "bob")));
+        ImportExportService.applyConfigImport(context, projectId, body);
+
+        assertEquals(2, RemoteUserStore.get(context).all().size());
+        assertEquals("partial", new String(java.nio.file.Files.readAllBytes(stale.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8));
+        for (File child : usersFile.getParentFile().listFiles()) {
+            if (child == null || child.equals(stale)) continue;
+            assertFalse("no config-write temp should remain: " + child.getName(),
+                    child.getName().matches(".*\\.[A-Za-z0-9_-]+-[0-9a-f]{32}\\.tmp"));
+        }
+    }
+
     private void seedUser(String username) {
         RemoteUser u = new RemoteUser();
         u.username = username;

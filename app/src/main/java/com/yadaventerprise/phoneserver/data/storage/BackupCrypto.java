@@ -70,7 +70,8 @@ public final class BackupCrypto {
         random.nextBytes(salt);
         random.nextBytes(iv);
         int iterations = DEFAULT_ITERATIONS;
-        File tmp = new File(encryptedOut.getAbsolutePath() + ".tmp");
+        File tmp = AtomicFile.tempFile(encryptedOut, "enc");
+        boolean published = false;
         try {
             SecretKey key = deriveKey(password, salt, iterations);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -95,16 +96,14 @@ public final class BackupCrypto {
                 }
                 out.flush();
             }
-            publish(tmp, encryptedOut);
+            AtomicFile.publish(tmp, encryptedOut);
+            published = true;
         } catch (GeneralSecurityException e) {
-            tmp.delete();
             throw new IOException("could not encrypt backup", e);
-        } catch (IOException e) {
-            tmp.delete();
-            throw e;
         } finally {
             Arrays.fill(salt, (byte) 0);
             Arrays.fill(iv, (byte) 0);
+            if (!published) AtomicFile.deleteQuietly(tmp);
         }
     }
 
@@ -115,7 +114,8 @@ public final class BackupCrypto {
         if (!isEncrypted(encryptedIn)) {
             throw new IOException("not an encrypted PhoneServer backup");
         }
-        File tmp = new File(plainZipOut.getAbsolutePath() + ".tmp");
+        File tmp = AtomicFile.tempFile(plainZipOut, "dec");
+        boolean published = false;
         try (InputStream in = new BufferedInputStream(new FileInputStream(encryptedIn))) {
             byte[] magic = new byte[MAGIC_BYTES.length];
             readFully(in, magic);
@@ -151,17 +151,16 @@ public final class BackupCrypto {
                     if (fin != null && fin.length > 0) out.write(fin);
                     out.flush();
                 }
-                publish(tmp, plainZipOut);
+                AtomicFile.publish(tmp, plainZipOut);
+                published = true;
             } catch (GeneralSecurityException e) {
-                tmp.delete();
                 throw new IOException("backup decryption failed; password or file is invalid", e);
             } finally {
                 Arrays.fill(salt, (byte) 0);
                 Arrays.fill(iv, (byte) 0);
             }
-        } catch (IOException e) {
-            tmp.delete();
-            throw e;
+        } finally {
+            if (!published) AtomicFile.deleteQuietly(tmp);
         }
     }
 
@@ -178,19 +177,6 @@ public final class BackupCrypto {
             }
         } finally {
             spec.clearPassword();
-        }
-    }
-
-    private static void publish(File tmp, File target) throws IOException {
-        if (!tmp.renameTo(target)) {
-            if (target.exists() && !target.delete()) {
-                tmp.delete();
-                throw new IOException("could not replace existing file");
-            }
-            if (!tmp.renameTo(target)) {
-                tmp.delete();
-                throw new IOException("could not finalise encrypted backup");
-            }
         }
     }
 

@@ -54,50 +54,41 @@ public final class BackupArchive {
         File parent = zipFile.getParentFile();
         if (parent != null) StorageLayout.ensure(parent);
 
-        File tmp = new File(zipFile.getAbsolutePath() + ".tmp");
-        try (ZipOutputStream zos = new ZipOutputStream(
-                new BufferedOutputStream(new FileOutputStream(tmp)))) {
-            ZipEntry manifestEntry = new ZipEntry(MANIFEST_ENTRY);
-            manifestEntry.setTime(System.currentTimeMillis());
-            zos.putNextEntry(manifestEntry);
-            Properties props = new Properties();
-            for (Map.Entry<String, String> e : manifest.entrySet()) {
-                if (e.getValue() != null) props.setProperty(e.getKey(), e.getValue());
-            }
-            StringBuilder sb = new StringBuilder();
-            for (String key : orderedKeys(props)) {
-                sb.append(key).append('=').append(props.getProperty(key)).append('\n');
-            }
-            zos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
-            zos.closeEntry();
-
-            for (Entry entry : entries) {
-                if (!entry.source.exists() || !entry.source.isFile()) continue;
-                if (!isSafeEntryName(entry.name)) continue;
-                ZipEntry ze = new ZipEntry(entry.name);
-                ze.setTime(entry.source.lastModified());
-                zos.putNextEntry(ze);
-                copy(entry.source, zos);
+        File tmp = AtomicFile.tempFile(zipFile, "create");
+        boolean published = false;
+        try {
+            try (ZipOutputStream zos = new ZipOutputStream(
+                    new BufferedOutputStream(new FileOutputStream(tmp)))) {
+                ZipEntry manifestEntry = new ZipEntry(MANIFEST_ENTRY);
+                manifestEntry.setTime(System.currentTimeMillis());
+                zos.putNextEntry(manifestEntry);
+                Properties props = new Properties();
+                for (Map.Entry<String, String> e : manifest.entrySet()) {
+                    if (e.getValue() != null) props.setProperty(e.getKey(), e.getValue());
+                }
+                StringBuilder sb = new StringBuilder();
+                for (String key : orderedKeys(props)) {
+                    sb.append(key).append('=').append(props.getProperty(key)).append('\n');
+                }
+                zos.write(sb.toString().getBytes(StandardCharsets.UTF_8));
                 zos.closeEntry();
-            }
-        } catch (IOException e) {
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
-            throw e;
-        }
 
-        // Atomic publish only after the archive was written completely.
-        if (!tmp.renameTo(zipFile)) {
-            if (zipFile.exists() && !zipFile.delete()) {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
-                throw new IOException("could not replace existing backup");
+                for (Entry entry : entries) {
+                    if (!entry.source.exists() || !entry.source.isFile()) continue;
+                    if (!isSafeEntryName(entry.name)) continue;
+                    ZipEntry ze = new ZipEntry(entry.name);
+                    ze.setTime(entry.source.lastModified());
+                    zos.putNextEntry(ze);
+                    copy(entry.source, zos);
+                    zos.closeEntry();
+                }
             }
-            if (!tmp.renameTo(zipFile)) {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
-                throw new IOException("could not finalise backup archive");
-            }
+
+            // Atomic publish only after the archive was written completely.
+            AtomicFile.publish(tmp, zipFile);
+            published = true;
+        } finally {
+            if (!published) AtomicFile.deleteQuietly(tmp);
         }
     }
 

@@ -53,13 +53,21 @@ public final class BackupScheduleStore {
     public void save(BackupSchedule schedule) {
         if (schedule == null) return;
         synchronized (lock) {
+            // Normalise through fromJson so invalid interval/retention values
+            // can never enter the store or the in-memory cache.
+            BackupSchedule normalized;
             try {
-                JsonStorage.writeJsonAtomic(file, schedule.toJson(), true);
+                normalized = BackupSchedule.fromJson(schedule.toJson());
+            } catch (Exception e) {
+                normalized = new BackupSchedule();
+            }
+            try {
+                JsonStorage.writeJsonAtomic(file, normalized.toJson(), true);
                 SecurityPaths.restrict(file);
             } catch (Exception e) {
                 Log.e(TAG, "could not save backup schedule", e);
             }
-            cached = copy(schedule);
+            cached = copy(normalized);
         }
     }
 
