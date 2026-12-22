@@ -1,6 +1,7 @@
 package com.yadaventerprise.phoneserver.data.tasks;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
@@ -60,5 +61,19 @@ public class ScheduledTaskTest {
         assertEquals(1, task.intervalMinutes);
         task = ScheduledTask.fromJson(new JSONObject());
         assertEquals(1440, task.intervalMinutes);
+    }
+
+    @Test
+    public void roundTripsPhotoBackupAction() throws Exception {
+        ScheduledTask task = ScheduledTask.fromJson(new JSONObject()
+                .put("name", "Daily photo backup")
+                .put("action", ScheduledTask.ACTION_PHOTO_BACKUP)
+                .put("intervalMinutes", 1440));
+        assertTrue(task.isPhotoBackup());
+        assertFalse(task.isBackup());
+        assertFalse(task.isWebhook());
+        ScheduledTask copy = ScheduledTask.fromJson(new JSONObject(task.toJson().toString()));
+        assertEquals(ScheduledTask.ACTION_PHOTO_BACKUP, copy.action);
+        assertTrue(copy.isPhotoBackup());
     }
 }

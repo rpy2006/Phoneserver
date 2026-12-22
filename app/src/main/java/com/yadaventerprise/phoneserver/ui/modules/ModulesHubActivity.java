@@ -1,0 +1,40 @@
+package com.yadaventerprise.phoneserver.ui.modules;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+import com.yadaventerprise.phoneserver.R;
+import com.yadaventerprise.phoneserver.data.modules.status.StatusSnapshot;
+import com.yadaventerprise.phoneserver.data.modules.status.StatusPageCollector;
+import com.yadaventerprise.phoneserver.ui.files.TransferManagerActivity;
+
+/** Entry point for the Phase 1 module set. */
+public class ModulesHubActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_modules_hub);
+
+        findViewById(R.id.back_button).setOnClickListener(v -> finish());
+        findViewById(R.id.open_photo_backup).setOnClickListener(
+                v -> startActivity(new Intent(this, PhotoBackupActivity.class)));
+        findViewById(R.id.open_downloads).setOnClickListener(
+                v -> startActivity(new Intent(this, TransferManagerActivity.class)));
+        findViewById(R.id.open_notifications).setOnClickListener(
+                v -> startActivity(new Intent(this, NotificationHubActivity.class)));
+        findViewById(R.id.open_status_page).setOnClickListener(
+                v -> startActivity(new Intent(this, StatusPageActivity.class)));
+
+        TextView summary = findViewById(R.id.modules_status_summary);
+        new Thread(() -> {
+            StatusSnapshot snapshot = StatusPageCollector.collect(getApplicationContext());
+            String text = snapshot.status + " · health " + snapshot.healthScore + "/100 · "
+                    + snapshot.openIncidents + " open incident(s)";
+            runOnUiThread(() -> {
+                if (!isFinishing()) summary.setText(text);
+            });
+        }).start();
+    }
+}

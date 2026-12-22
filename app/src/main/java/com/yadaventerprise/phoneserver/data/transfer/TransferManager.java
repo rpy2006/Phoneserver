@@ -12,17 +12,23 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class TransferManager {
     public interface Listener { void onChanged(TransferRecord record); }
+    /** Optional pre-connection check for download URLs, executed on the transfer worker. */
+    public interface DownloadGuard { void validate(String url) throws Exception; }
     private static volatile TransferManager instance;
     private final Context app;
     private final TransferStore store;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final Map<String, Boolean> cancelFlags = new ConcurrentHashMap<String, Boolean>();
     private final Map<String, Boolean> pauseFlags = new ConcurrentHashMap<String, Boolean>();
+    private final Map<String, String> lastNotifiedStatus = new ConcurrentHashMap<String, String>();
+    private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<Listener>();
+    private volatile DownloadGuard downloadGuard;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private TransferManager(Context context) {
@@ -67,6 +73,18 @@ public final class TransferManager {
         r.status = TransferRecord.STATUS_RUNNING;
         store.upsert(r);
         return r;
+    }
+
+    public void addListener(Listener listener) {
+        if (listener != null && !listeners.contains(listener)) listeners.add(listener);
+    }
+
+    public void removeListener(Listener listener) {
+        if (listener != null) listeners.remove(listener);
+    }
+
+    public void setDownloadGuard(DownloadGuard guard) {
+        this.downloadGuard = guard;
     }
 
     public void update(TransferRecord r) { if (r != null) { r.updatedAt = System.currentTimeMillis(); store.upsert(r); } }
@@ -278,6 +296,8 @@ public final class TransferManager {
             // if existing partial data but unknown resumability, try range probe on resume
 
 
+            DownloadGuard guard = downloadGuard;
+            if (guard != null) guard.validate(r.remoteUrl);
             URL url = new URL(r.remoteUrl);
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(15000);
@@ -363,6 +383,16 @@ public final class TransferManager {
     private void touch(TransferRecord r) {
         r.updatedAt = System.currentTimeMillis();
         store.upsert(r);
+        if (r.status == null) return;
+        String previous = lastNotifiedStatus.put(r.id, r.status);
+        if (previous == null || !previous.equals(r.status)) {
+            for (Listener listener : listeners) {
+                try {
+                    listener.onChanged(r);
+                } catch (Exception ignored) {
+                }
+            }
+        }
     }
 
     private void cleanupUpload(TransferRecord r) {

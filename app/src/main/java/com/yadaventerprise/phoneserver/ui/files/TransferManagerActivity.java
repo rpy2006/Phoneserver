@@ -9,11 +9,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.yadaventerprise.phoneserver.R;
-import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.transfer.TransferManager;
 import com.yadaventerprise.phoneserver.data.transfer.TransferRecord;
 import com.yadaventerprise.phoneserver.data.transfer.TransferStore;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,12 +56,14 @@ public class TransferManagerActivity extends AppCompatActivity implements Transf
                 .setPositiveButton("Download", (d,w) -> {
                     String url = input.getText().toString().trim();
                     if (url.isEmpty()) { Toast.makeText(this, "URL is required", Toast.LENGTH_SHORT).show(); return; }
-                    String name = url.substring(url.lastIndexOf('/')+1);
-                    if (name.isEmpty()) name = "download-" + System.currentTimeMillis();
-                    File dest = ContentStore.getDownloadsDir(this);
-                    TransferManager.get(this).enqueueDownload(url, name, dest);
-                    Toast.makeText(this, "Download queued", Toast.LENGTH_SHORT).show();
-                    refresh();
+                    try {
+                        com.yadaventerprise.phoneserver.data.modules.downloads.DownloadManagerService
+                                .enqueue(this, url, null, "");
+                        Toast.makeText(this, "Download queued", Toast.LENGTH_SHORT).show();
+                        refresh();
+                    } catch (IllegalArgumentException | IllegalStateException e) {
+                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
                 }).setNegativeButton("Cancel", null).show();
     }
 

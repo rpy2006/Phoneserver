@@ -241,6 +241,10 @@ public final class DataApi {
             McpApi.handle(context, req, out, auth);
             return concurrentTokenId;
         }
+        if (head.equals("modules")) {
+            ModulesApi.handle(context, req, out, auth, parts);
+            return concurrentTokenId;
+        }
         if (head.equals("projects")) {
             handleProjects(context, req, out, auth, parts);
             return concurrentTokenId;
@@ -499,7 +503,7 @@ public final class DataApi {
         return false;
     }
 
-    private static void requireProjectAccess(Auth auth, String projectId) throws DataException {
+    static void requireProjectAccess(Auth auth, String projectId) throws DataException {
         if (auth.admin) return;
         if (auth.projectId == null) return; // unscoped token
         if (!auth.projectId.equals(projectId)) {
@@ -600,6 +604,11 @@ public final class DataApi {
         endpoints.put("POST " + BASE + "/system/stop");
         endpoints.put("POST " + BASE + "/system/restart");
         endpoints.put("GET " + BASE + "/system/logs");
+        endpoints.put("GET " + BASE + "/modules");
+        endpoints.put("GET/PATCH " + BASE + "/modules/notifications");
+        endpoints.put("GET " + BASE + "/modules/status");
+        endpoints.put("GET/POST " + BASE + "/modules/downloads");
+        endpoints.put("GET/PATCH " + BASE + "/modules/photo");
         endpoints.put("GET " + BASE + "/system/maintenance");
         endpoints.put("POST " + BASE + "/system/maintenance/clean");
         endpoints.put("POST " + BASE + "/system/maintenance/verify-backups");

@@ -412,6 +412,9 @@ public class MainActivity extends AppCompatActivity {
         if (drawerNavId == R.id.nav_drawer_advanced_security) {
             return new Intent(this, AdvancedSecurityCenterActivity.class);
         }
+        if (drawerNavId == R.id.nav_drawer_modules) {
+            return new Intent(this, com.yadaventerprise.phoneserver.ui.modules.ModulesHubActivity.class);
+        }
         return null;
     }
 

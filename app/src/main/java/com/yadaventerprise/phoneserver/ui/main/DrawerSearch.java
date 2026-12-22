@@ -57,6 +57,9 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_mail) return "mail email inbox";
         if (itemId == R.id.nav_drawer_dev_docs) return "developer docs documentation guide";
         if (itemId == R.id.nav_drawer_account) return "account settings profile user";
+        if (itemId == R.id.nav_drawer_modules) {
+            return "modules photo backup download manager notifications hub status page";
+        }
         return "";
     }
 }

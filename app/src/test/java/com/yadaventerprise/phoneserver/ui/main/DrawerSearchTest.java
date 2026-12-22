@@ -34,5 +34,11 @@ public class DrawerSearchTest {
                 DrawerSearch.aliasesFor(R.id.nav_drawer_qr)));
         assertTrue(DrawerSearch.matches("email", "Mail",
                 DrawerSearch.aliasesFor(R.id.nav_drawer_mail)));
+        assertTrue(DrawerSearch.matches("photo backup", "Modules",
+                DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
+        assertTrue(DrawerSearch.matches("status page", "Modules",
+                DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
+        assertTrue(DrawerSearch.matches("notification hub", "Modules",
+                DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
     }
 }

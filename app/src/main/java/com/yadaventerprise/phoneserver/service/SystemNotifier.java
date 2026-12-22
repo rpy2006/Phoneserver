@@ -34,9 +34,24 @@ public final class SystemNotifier {
     private static final int ID_WATCHDOG = 3005;
     private static final int ID_RESOURCE = 3006;
     private static final int ID_SECURITY = 3007;
+    private static final int ID_HUB = 3008;
     private static volatile long lastResourceWarnAt = 0;
 
     private SystemNotifier() {
+    }
+
+    /** Posts a Notification Hub message on the existing alert/routine channels. */
+    public static void hubNotification(Context context, String title, String message, String severity) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null || !canPostNotifications(app)) return;
+        boolean critical = com.yadaventerprise.phoneserver.data.modules.notifications.NotificationHubConfig
+                .SEVERITY_CRITICAL.equalsIgnoreCase(severity);
+        boolean warning = com.yadaventerprise.phoneserver.data.modules.notifications.NotificationHubConfig
+                .SEVERITY_WARNING.equalsIgnoreCase(severity);
+        String channel = (critical || warning) ? CHANNEL_ALERTS : CHANNEL_ROUTINE;
+        int icon = critical ? android.R.drawable.stat_notify_error
+                : (warning ? android.R.drawable.stat_sys_warning : android.R.drawable.ic_dialog_info);
+        notifyRaw(app, ID_HUB, channel, title, message, icon);
     }
 
     public static void serverFailure(Context context, String detail) {
@@ -277,6 +292,19 @@ public final class SystemNotifier {
                 .setAutoCancel(true)
                 .build();
         post(app, ID_SECURITY, notification);
+    }
+
+    private static void notifyRaw(Context app, int id, String channel, String title,
+                                  String message, int smallIcon) {
+        if (!canPostNotifications(app)) return;
+        createChannels(app);
+        Notification notification = new NotificationCompat.Builder(app, channel)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setSmallIcon(smallIcon)
+                .setAutoCancel(true)
+                .build();
+        post(app, id, notification);
     }
 
     private static void notify(Context context, String channel, int id, String title,

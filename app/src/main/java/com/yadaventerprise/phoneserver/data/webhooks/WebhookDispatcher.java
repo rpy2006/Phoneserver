@@ -33,6 +33,7 @@ public final class WebhookDispatcher {
     public static final String EVENT_MAINTENANCE_COMPLETED = "maintenance.completed";
     public static final String EVENT_TASK_COMPLETED = "task.completed";
     public static final String EVENT_TASK_FAILED = "task.failed";
+    public static final String EVENT_NOTIFICATION_HUB = "notification.hub";
 
     public static final String[] ALL_EVENTS = new String[]{
             EVENT_FILE_UPLOADED,
@@ -49,7 +50,8 @@ public final class WebhookDispatcher {
             EVENT_STORAGE_WARNING,
             EVENT_MAINTENANCE_COMPLETED,
             EVENT_TASK_COMPLETED,
-            EVENT_TASK_FAILED
+            EVENT_TASK_FAILED,
+            EVENT_NOTIFICATION_HUB
     };
 
     private static final String USER_AGENT = "PhoneServer-Webhook/1.0";

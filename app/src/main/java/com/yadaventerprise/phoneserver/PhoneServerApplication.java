@@ -13,6 +13,7 @@ public final class PhoneServerApplication extends Application {
         PhoneServerApplicationHolder.set(this);
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new CrashHandler(previous));
+        com.yadaventerprise.phoneserver.data.modules.downloads.DownloadManagerService.install(this);
         SystemEventStore.get(this).info("startup", "Application.onCreate completed");
         CrashDiagnosticStore.get(this).append("startup", "Application.onCreate completed");
     }

@@ -705,7 +705,12 @@ public class SimpleHttpServer {
             serveWebsite(out);
             return;
         }
+        if (ModulesApi.isStatusPagePath(path)) {
+            ModulesApi.serveStatusPage(appContext, req, out);
+            return;
+        }
         if (path.equals("/status")) {
+            ModulesApi.recordLegacyStatusSample(appContext);
             String json = "{\"server\":\"android-phone\",\"status\":\"online\",\"time\":\""
                     + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())
                     + "\"}";

@@ -483,7 +483,9 @@ public final class SystemApi {
 
     private static void validateTask(ScheduledTask task, Context context) throws DataException {
         if (task.name.isEmpty()) throw new DataException("task name is required", 400);
-        if (!task.isBackup() && !task.isWebhook()) throw new DataException("unknown task action", 400);
+        if (!task.isBackup() && !task.isWebhook() && !task.isPhotoBackup()) {
+            throw new DataException("unknown task action", 400);
+        }
         if (!ScheduledTask.SCHEDULE_ONCE.equals(task.scheduleType)
                 && !ScheduledTask.SCHEDULE_RECURRING.equals(task.scheduleType)) {
             throw new DataException("scheduleType must be recurring or once", 400);
@@ -498,6 +500,13 @@ public final class SystemApi {
         }
         if (task.isWebhook() && WebhookStore.get(context).get(task.webhookId) == null) {
             throw new DataException("a valid webhook is required for webhook tasks", 400);
+        }
+        if (task.isPhotoBackup()) {
+            com.yadaventerprise.phoneserver.data.modules.photo.PhotoBackupStore.PhotoBackupConfig config =
+                    com.yadaventerprise.phoneserver.data.modules.photo.PhotoBackupStore.get(context).getConfig();
+            if (!config.enabled || config.projectId.isEmpty()) {
+                throw new DataException("photo backup must be configured before scheduling", 400);
+            }
         }
     }
 

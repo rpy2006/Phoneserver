@@ -75,6 +75,14 @@ public final class ScheduledTaskRunner {
                     BackupManager.create(context, task.projectId, task.includeFiles,
                             "Scheduled task: " + task.name);
                     success = true;
+                } else if (task.isPhotoBackup()) {
+                    com.yadaventerprise.phoneserver.data.modules.photo.PhotoBackupManager.Result result =
+                            com.yadaventerprise.phoneserver.data.modules.photo.PhotoBackupManager.runOnce(context);
+                    if (!result.error.isEmpty()) throw new IllegalStateException(result.error);
+                    if (result.failed > 0) {
+                        throw new IllegalStateException(result.failed + " item(s) could not be backed up");
+                    }
+                    success = true;
                 } else if (task.isWebhook()) {
                     WebhookConfig hook = WebhookStore.get(context).get(task.webhookId);
                     if (hook == null) throw new IllegalArgumentException("Webhook not found");

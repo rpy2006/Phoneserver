@@ -5,6 +5,7 @@ import org.json.JSONObject;
 public class ScheduledTask {
     public static final String ACTION_BACKUP = "backup";
     public static final String ACTION_WEBHOOK = "webhook";
+    public static final String ACTION_PHOTO_BACKUP = "photo_backup";
     public static final String SCHEDULE_RECURRING = "recurring";
     public static final String SCHEDULE_ONCE = "once";
 
@@ -34,6 +35,10 @@ public class ScheduledTask {
 
     public boolean isWebhook() {
         return ACTION_WEBHOOK.equals(action);
+    }
+
+    public boolean isPhotoBackup() {
+        return ACTION_PHOTO_BACKUP.equals(action);
     }
 
     public boolean isOneTime() {
