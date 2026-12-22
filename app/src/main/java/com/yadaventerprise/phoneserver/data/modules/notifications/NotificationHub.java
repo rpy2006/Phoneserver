@@ -19,6 +19,7 @@ public final class NotificationHub {
     public static final String EVENT_PHOTO_BACKUP = "photo.backup";
     public static final String EVENT_DOWNLOAD = "download.status";
     public static final String EVENT_STATUS_INCIDENT = "status.incident";
+    public static final String EVENT_AUTOMATION = "automation.rule";
 
     private NotificationHub() {
     }

@@ -75,6 +75,11 @@ public final class WebhookDispatcher {
             JSONObject payload = payload(event, data);
             EXECUTOR.execute(() -> deliver(app, snapshot, event, payload));
         }
+        try {
+            com.yadaventerprise.phoneserver.data.modules.automation.AutomationEngine.onEvent(app, event, data);
+        } catch (Exception ignored) {
+            // Automation must never break webhook delivery.
+        }
     }
 
     public static WebhookHistoryEntry deliverNow(Context context, WebhookConfig config,
@@ -200,6 +205,11 @@ public final class WebhookDispatcher {
                     || lower.equals("host") || lower.equals("content-length")) continue;
             connection.setRequestProperty(name, String.valueOf(headers.opt(name)));
         }
+    }
+
+    /** Shared HMAC-SHA256 helper (used for signed event delivery and media tickets). */
+    public static String signHmac(String body, String secret) {
+        return sign(body, secret);
     }
 
     public static boolean verifySignature(String secret, String timestamp, String deliveryId, String body, String signatureHeader) {

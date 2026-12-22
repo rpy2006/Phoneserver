@@ -2,7 +2,20 @@ package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
 import com.yadaventerprise.phoneserver.data.database.Records;
+import com.yadaventerprise.phoneserver.data.modules.automation.AutomationConfig;
+import com.yadaventerprise.phoneserver.data.modules.automation.AutomationEngine;
+import com.yadaventerprise.phoneserver.data.modules.automation.AutomationPolicy;
+import com.yadaventerprise.phoneserver.data.modules.automation.AutomationRule;
+import com.yadaventerprise.phoneserver.data.modules.automation.AutomationRunEntry;
+import com.yadaventerprise.phoneserver.data.modules.automation.AutomationStore;
 import com.yadaventerprise.phoneserver.data.modules.downloads.DownloadManagerService;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaIndexEntry;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaIndexer;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaPlayEntry;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaPlaylist;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaServerConfig;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaServerService;
+import com.yadaventerprise.phoneserver.data.modules.media.MediaServerStore;
 import com.yadaventerprise.phoneserver.data.modules.downloads.DownloadPolicy;
 import com.yadaventerprise.phoneserver.data.modules.notifications.NotificationHub;
 import com.yadaventerprise.phoneserver.data.modules.notifications.NotificationHubConfig;
@@ -17,21 +30,35 @@ import com.yadaventerprise.phoneserver.data.modules.status.StatusPageRenderer;
 import com.yadaventerprise.phoneserver.data.modules.status.StatusPageStore;
 import com.yadaventerprise.phoneserver.data.modules.status.StatusSample;
 import com.yadaventerprise.phoneserver.data.modules.status.StatusSnapshot;
+import com.yadaventerprise.phoneserver.data.modules.website.HostedSite;
+import com.yadaventerprise.phoneserver.data.modules.website.WebsiteAccessEntry;
+import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingConfig;
+import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingPolicy;
+import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingService;
+import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore;
 import com.yadaventerprise.phoneserver.data.security.TokenPolicy;
+import com.yadaventerprise.phoneserver.data.storage.FileStore;
 import com.yadaventerprise.phoneserver.data.storage.ProjectStore;
 import com.yadaventerprise.phoneserver.data.storage.StorageLayout;
 import com.yadaventerprise.phoneserver.data.system.SystemLogSanitizer;
+import com.yadaventerprise.phoneserver.data.tasks.ScheduledTask;
+import com.yadaventerprise.phoneserver.data.tasks.ScheduledTaskStore;
+import com.yadaventerprise.phoneserver.data.webhooks.WebhookStore;
+import com.yadaventerprise.phoneserver.model.KeyValue;
 import com.yadaventerprise.phoneserver.security.PathGuard;
+import com.yadaventerprise.phoneserver.security.RateLimiter;
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** HTTP surface for Phase 1 modules under /api/v1/modules/*. */
+/** HTTP surface for expansion modules under /api/v1/modules/*. */
 public final class ModulesApi {
 
     private ModulesApi() {
@@ -84,6 +111,163 @@ public final class ModulesApi {
         return snapshot;
     }
 
+    private static final RateLimiter SITE_LIMITER = new RateLimiter(300, 60_000L);
+    private static final RateLimiter MEDIA_LIMITER = new RateLimiter(240, 60_000L);
+
+    /** Signed, short-lived browser streaming route at /media/stream. */
+    public static void serveMediaStream(Context context, SimpleHttpServer.Request req,
+                                        OutputStream out, SimpleHttpServer server) throws IOException {
+        Context app = context.getApplicationContext();
+        String ip = req == null || req.remoteIp == null ? "unknown" : req.remoteIp;
+        if (!MEDIA_LIMITER.tryAcquire(ip)) {
+            server.writeResponse(out, 429, "application/json",
+                    "{\"error\":\"rate limit exceeded\"}".getBytes(StandardCharsets.UTF_8), null);
+            return;
+        }
+        MediaIndexEntry entry = MediaServerService.verifyTicket(app,
+                req.query.get("file"), req.query.get("exp"), req.query.get("sig"),
+                System.currentTimeMillis());
+        if (entry == null) {
+            ZeroTrustPipeline.recordDecision(app, req, false, "media_stream_denied", "invalid stream ticket");
+            server.writeResponse(out, 403, "application/json",
+                    "{\"error\":\"invalid or expired stream ticket\"}".getBytes(StandardCharsets.UTF_8), null);
+            return;
+        }
+        streamEntry(app, req, out, entry, "signed stream ticket");
+    }
+
+    private static void streamEntry(Context app, SimpleHttpServer.Request req, OutputStream out,
+                                    MediaIndexEntry entry, String deniedDetail) throws IOException {
+        try {
+            Records.FileRecord record = FileStore.get(app, entry.projectId, entry.fileId);
+            if (record == null) {
+                throw DataException.notFound("file");
+            }
+            File content = FileStore.contentFile(app, record);
+            boolean range = req != null && req.headers.get("range") != null;
+            SimpleHttpServer.serveFileWithRange(app, out, req, content, entry.mime, entry.name, false);
+            MediaServerService.recordPlay(app, entry, range ? 206 : 200, range);
+        } catch (Exception e) {
+            if (deniedDetail != null) {
+                ZeroTrustPipeline.recordDecision(app, req, false, "media_stream_denied", deniedDetail);
+            }
+            int status = e instanceof DataException ? ((DataException) e).httpStatus() : 404;
+            byte[] body = "{\"error\":\"media unavailable\"}".getBytes(StandardCharsets.UTF_8);
+            out.write(("HTTP/1.1 " + status + " " + reasonFor(status) + "\r\n"
+                    + "Content-Type: application/json\r\n"
+                    + "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            out.write(body);
+            out.flush();
+        }
+    }
+
+    private static String reasonFor(int status) {
+        if (status == 404) return "Not Found";
+        if (status == 403) return "Forbidden";
+        if (status == 401) return "Unauthorized";
+        if (status == 429) return "Too Many Requests";
+        return "Error";
+    }
+
+    /** Serves a hosted site by slug under /sites/{slug}/... with visibility checks. */
+    public static void serveHostedSiteBySlug(Context context, SimpleHttpServer.Request req,
+                                             OutputStream out, SimpleHttpServer server,
+                                             String slug, String assetPath) throws IOException {
+        Context app = context.getApplicationContext();
+        WebsiteHostingConfig config = WebsiteHostingStore.get(app).getConfig();
+        if (!config.enabled) {
+            siteError(server, out, app, null, assetPath, 404, "Not Found", "hosting disabled", false);
+            return;
+        }
+        HostedSite site = WebsiteHostingStore.get(app).findBySlug(slug);
+        if (site == null || !site.enabled) {
+            siteError(server, out, app, null, assetPath, 404, "Not Found", "site not found", false);
+            return;
+        }
+        serveHostedSite(app, req, out, server, site, assetPath);
+    }
+
+    /** Serves a site asset with access control, nosniff and CSP headers. */
+    public static void serveHostedSite(Context context, SimpleHttpServer.Request req,
+                                       OutputStream out, SimpleHttpServer server,
+                                       HostedSite site, String assetPath) throws IOException {
+        Context app = context.getApplicationContext();
+        WebsiteHostingStore store = WebsiteHostingStore.get(app);
+        WebsiteHostingConfig config = store.getConfig();
+        String path = assetPath == null ? "index.html" : assetPath;
+        String ip = req == null || req.remoteIp == null ? "unknown" : req.remoteIp;
+        if (!SITE_LIMITER.tryAcquire(ip)) {
+            siteError(server, out, app, site, path, 429, "Too Many Requests",
+                    "rate limit exceeded", false);
+            return;
+        }
+        String visibility = site.visibility;
+        if (WebsiteHostingPolicy.VISIBILITY_PRIVATE.equals(visibility)) {
+            if (req == null || !server.isAuthorizedForSite(req, false, true)) {
+                siteError(server, out, app, site, path, 403, "Forbidden",
+                        "private site", false);
+                return;
+            }
+        } else if (WebsiteHostingPolicy.VISIBILITY_PASSWORD.equals(visibility)) {
+            if (req == null || !server.isAuthorizedForSite(req, false, false)) {
+                siteError(server, out, app, site, path, 401, "Unauthorized",
+                        "password required", true);
+                return;
+            }
+        }
+        String normalized = WebsiteHostingPolicy.normalizeAssetPath(path);
+        if (normalized == null || !WebsiteHostingPolicy.isAllowedAssetPath(normalized)) {
+            siteError(server, out, app, site, path, 404, "Not Found", "invalid asset", false);
+            return;
+        }
+        File file = WebsiteHostingService.resolveAsset(app, site, normalized);
+        if (file == null || !file.exists() || !file.isFile() || file.length() > config.maxAssetBytes) {
+            siteError(server, out, app, site, normalized, 404, "Not Found", "asset not found", false);
+            return;
+        }
+        byte[] bytes;
+        try {
+            bytes = readHostedFile(file);
+        } catch (Exception e) {
+            siteError(server, out, app, site, normalized, 500, "Internal Server Error",
+                    "read failure", false);
+            return;
+        }
+        List<KeyValue> headers = new ArrayList<>();
+        headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
+        headers.add(new KeyValue("Content-Security-Policy", WebsiteHostingPolicy.contentSecurityPolicy()));
+        headers.add(new KeyValue("Cache-Control", "no-store"));
+        headers.add(new KeyValue("Referrer-Policy", "no-referrer"));
+        server.writeResponse(out, 200, WebsiteHostingPolicy.mimeFor(normalized), bytes, headers);
+        WebsiteHostingService.recordAccess(app, site, normalized, 200, "served");
+    }
+
+    private static byte[] readHostedFile(File file) throws IOException {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file);
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            return out.toByteArray();
+        }
+    }
+
+    private static void siteError(SimpleHttpServer server, OutputStream out, Context app,
+                                  HostedSite site, String path, int status, String reason,
+                                  String detail, boolean basicChallenge) throws IOException {
+        List<KeyValue> headers = new ArrayList<>();
+        headers.add(new KeyValue("X-Content-Type-Options", "nosniff"));
+        headers.add(new KeyValue("Cache-Control", "no-store"));
+        if (basicChallenge) headers.add(new KeyValue("WWW-Authenticate", "Basic realm=\"PhoneServer site\""));
+        server.writeResponse(out, status, "application/json; charset=utf-8",
+                ("{\"error\":\"" + reason + "\"}").getBytes(StandardCharsets.UTF_8), headers);
+        if (site != null) WebsiteHostingService.recordAccess(app, site, path, status, detail);
+        if (status == 401 || status == 403) {
+            ZeroTrustPipeline.recordDecision(app, null, false, "hosted_site_denied", detail);
+        }
+    }
+
     public static void handle(Context context, SimpleHttpServer.Request req, OutputStream out,
                               DataApi.Auth auth, List<String> parts) throws Exception {
         String method = req.method == null ? "GET" : req.method.toUpperCase(Locale.US);
@@ -105,6 +289,26 @@ public final class ModulesApi {
             endpoints.put("GET/PATCH " + DataApi.BASE + "/modules/photo");
             endpoints.put("POST " + DataApi.BASE + "/modules/photo/run");
             endpoints.put("DELETE " + DataApi.BASE + "/modules/photo/index");
+            endpoints.put("GET/PATCH " + DataApi.BASE + "/modules/automation");
+            endpoints.put("GET " + DataApi.BASE + "/modules/automation/matrix");
+            endpoints.put("POST " + DataApi.BASE + "/modules/automation/rules");
+            endpoints.put("PATCH/DELETE " + DataApi.BASE + "/modules/automation/rules/{id}");
+            endpoints.put("POST " + DataApi.BASE + "/modules/automation/rules/{id}/run");
+            endpoints.put("DELETE " + DataApi.BASE + "/modules/automation/history");
+            endpoints.put("GET/PATCH " + DataApi.BASE + "/modules/website");
+            endpoints.put("POST " + DataApi.BASE + "/modules/website/sites");
+            endpoints.put("PATCH/DELETE " + DataApi.BASE + "/modules/website/sites/{id}");
+            endpoints.put("GET/POST/DELETE " + DataApi.BASE + "/modules/website/sites/{id}/files");
+            endpoints.put("DELETE " + DataApi.BASE + "/modules/website/log");
+            endpoints.put("GET/PATCH " + DataApi.BASE + "/modules/media");
+            endpoints.put("POST " + DataApi.BASE + "/modules/media/scan");
+            endpoints.put("POST " + DataApi.BASE + "/modules/media/tickets");
+            endpoints.put("GET " + DataApi.BASE + "/modules/media/stream/{fileId}");
+            endpoints.put("GET/POST " + DataApi.BASE + "/modules/media/playlists");
+            endpoints.put("PATCH/DELETE " + DataApi.BASE + "/modules/media/playlists/{id}");
+            endpoints.put("POST " + DataApi.BASE + "/modules/media/playlists/{id}/items");
+            endpoints.put("DELETE " + DataApi.BASE + "/modules/media/playlists/{id}/items/{fileId}");
+            endpoints.put("DELETE " + DataApi.BASE + "/modules/media/history");
             DataApi.sendJson(context, req, out, 200, DataApi.wrap("endpoints", endpoints));
             return;
         }
@@ -117,6 +321,12 @@ public final class ModulesApi {
             handleDownloads(context, req, out, auth, method, parts);
         } else if ("photo".equals(section)) {
             handlePhoto(context, req, out, auth, method, parts);
+        } else if ("automation".equals(section)) {
+            handleAutomation(context, req, out, auth, method, parts);
+        } else if ("website".equals(section)) {
+            handleWebsite(context, req, out, auth, method, parts);
+        } else if ("media".equals(section)) {
+            handleMedia(context, req, out, auth, method, parts);
         } else {
             throw DataException.notFound("module");
         }
@@ -413,6 +623,470 @@ public final class ModulesApi {
             return;
         }
         throw DataException.notFound("endpoint");
+    }
+
+    // ---- automation hub ----
+
+    private static void handleAutomation(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                         DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        AutomationStore store = AutomationStore.get(app);
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONArray rules = new JSONArray();
+                for (AutomationRule rule : store.rules()) rules.put(rule.toJson());
+                JSONArray history = new JSONArray();
+                int limit = boundedQuery(req, "limit", 50, 1, 200);
+                for (AutomationRunEntry entry : store.history(limit)) history.put(entry.toJson());
+                JSONObject json = new JSONObject();
+                json.put("config", store.getConfig().toJson());
+                json.put("rules", rules);
+                json.put("history", history);
+                json.put("matrix", AutomationPolicy.buildMatrix(store.rules(), ScheduledTaskStore.get(app).enabled()));
+                DataApi.sendJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                AutomationConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("maxHistory")) {
+                    config.maxHistory = Math.max(AutomationConfig.MIN_HISTORY,
+                            Math.min(AutomationConfig.MAX_HISTORY, body.optInt("maxHistory", config.maxHistory)));
+                }
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.toJson());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(2);
+        if (action.equals("matrix") && parts.size() == 3 && method.equals("GET")) {
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            DataApi.sendJson(context, req, out, 200,
+                    AutomationPolicy.buildMatrix(store.rules(), ScheduledTaskStore.get(app).enabled()));
+            return;
+        }
+        if (action.equals("history") && parts.size() == 3 && method.equals("DELETE")) {
+            requireAdmin(auth);
+            store.clearHistory();
+            DataApi.sendJson(context, req, out, 200, DataApi.ok());
+            return;
+        }
+        if (action.equals("rules")) {
+            if (parts.size() == 3 && method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                AutomationRule rule = AutomationRule.create(StorageLayout.generateId(),
+                        System.currentTimeMillis(), body.optString("name", ""),
+                        body.optString("triggerEvent", ""), body.optString("action", ""),
+                        body.optString("targetId", ""), body.optString("severity", ""),
+                        body.optInt("cooldownSeconds", 0));
+                if (body.has("enabled")) rule.enabled = body.optBoolean("enabled", true);
+                validateAutomationRule(app, auth, rule);
+                if (!store.saveRule(rule)) {
+                    throw new DataException("automation rule limit reached", 400);
+                }
+                DataApi.sendJson(context, req, out, 201, rule.toJson());
+                return;
+            }
+            if (parts.size() == 4) {
+                String id = parts.get(3);
+                AutomationRule existing = store.getRule(id);
+                if (existing == null) throw DataException.notFound("rule");
+                if (method.equals("PATCH")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    JSONObject body = DataApi.readJson(req);
+                    AutomationRule updated = AutomationRule.copy(existing);
+                    if (body.has("name")) updated.name = AutomationPolicy.sanitizeName(body.optString("name"), 80);
+                    if (body.has("enabled")) updated.enabled = body.optBoolean("enabled", updated.enabled);
+                    if (body.has("triggerEvent")) updated.triggerEvent = body.optString("triggerEvent", "").trim();
+                    if (body.has("action")) updated.action = AutomationPolicy.normalizeAction(body.optString("action"));
+                    if (body.has("targetId")) updated.targetId = body.optString("targetId", "").trim();
+                    if (body.has("severity")) updated.severity = AutomationPolicy.normalizeSeverity(body.optString("severity"));
+                    if (body.has("cooldownSeconds")) {
+                        updated.cooldownSeconds = AutomationPolicy.clampCooldown(body.optInt("cooldownSeconds"));
+                    }
+                    updated.updatedAt = System.currentTimeMillis();
+                    validateAutomationRule(app, auth, updated);
+                    store.saveRule(updated);
+                    DataApi.sendJson(context, req, out, 200, updated.toJson());
+                    return;
+                }
+                if (method.equals("DELETE")) {
+                    requireAdmin(auth);
+                    store.deleteRule(id);
+                    DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                    return;
+                }
+            }
+            if (parts.size() == 5 && parts.get(4).equals("run") && method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                AutomationRule rule = store.getRule(parts.get(3));
+                if (rule == null) throw DataException.notFound("rule");
+                validateAutomationRule(app, auth, rule);
+                AutomationRunEntry entry = AutomationEngine.runRuleNow(app, rule.id);
+                DataApi.sendJson(context, req, out, entry != null && entry.success ? 200 : 400,
+                        entry == null ? DataApi.ok() : entry.toJson());
+                return;
+            }
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    // ---- media server ----
+
+    private static void handleMedia(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                    DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        MediaServerStore store = MediaServerStore.get(app);
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONArray index = new JSONArray();
+                for (MediaIndexEntry entry : visibleMedia(store.index(), auth)) index.put(entry.toJson());
+                JSONArray playlists = new JSONArray();
+                for (MediaPlaylist playlist : store.playlists()) playlists.put(playlist.toJson());
+                JSONArray history = new JSONArray();
+                int limit = boundedQuery(req, "limit", 50, 1, MediaServerConfig.MAX_HISTORY);
+                for (MediaPlayEntry play : store.history(limit)) history.put(play.toJson());
+                JSONObject json = new JSONObject();
+                json.put("config", store.getConfig().publicJson());
+                json.put("index", index);
+                json.put("playlists", playlists);
+                json.put("history", history);
+                DataApi.sendJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                MediaServerConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("projectId")) {
+                    String projectId = body.optString("projectId", "").trim();
+                    if (!projectId.isEmpty()) {
+                        ProjectStore.require(app, projectId);
+                        DataApi.requireProjectAccess(auth, projectId);
+                    }
+                    config.projectId = projectId;
+                }
+                if (body.has("maxItems")) {
+                    config.maxItems = Math.max(MediaServerConfig.MIN_ITEMS,
+                            Math.min(MediaServerConfig.MAX_ITEMS, body.optInt("maxItems", config.maxItems)));
+                }
+                if (body.has("maxPlaylists")) {
+                    config.maxPlaylists = Math.max(MediaServerConfig.MIN_PLAYLISTS,
+                            Math.min(MediaServerConfig.MAX_PLAYLISTS,
+                                    body.optInt("maxPlaylists", config.maxPlaylists)));
+                }
+                if (body.has("maxHistory")) {
+                    config.maxHistory = Math.max(MediaServerConfig.MIN_HISTORY,
+                            Math.min(MediaServerConfig.MAX_HISTORY, body.optInt("maxHistory", config.maxHistory)));
+                }
+                if (body.has("ticketTtlSeconds")) {
+                    config.ticketTtlSeconds = Math.max(MediaServerConfig.MIN_TICKET_SECONDS,
+                            Math.min(MediaServerConfig.MAX_TICKET_SECONDS,
+                                    body.optInt("ticketTtlSeconds", config.ticketTtlSeconds)));
+                }
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.publicJson());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(2);
+        if (action.equals("history") && parts.size() == 3 && method.equals("DELETE")) {
+            requireAdmin(auth);
+            store.clearHistory();
+            DataApi.sendJson(context, req, out, 200, DataApi.ok());
+            return;
+        }
+        if (action.equals("scan") && parts.size() == 3 && method.equals("POST")) {
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            JSONObject body = req.body != null && req.body.length > 0 ? DataApi.readJson(req) : new JSONObject();
+            String projectId = body.optString("projectId", store.getConfig().projectId).trim();
+            if (!projectId.isEmpty()) DataApi.requireProjectAccess(auth, projectId);
+            JSONObject result = MediaIndexer.scan(app, projectId, store.getConfig().maxItems);
+            DataApi.sendJson(context, req, out, 200, result);
+            return;
+        }
+        if (action.equals("tickets") && parts.size() == 3 && method.equals("POST")) {
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            JSONObject body = DataApi.readJson(req);
+            MediaIndexEntry entry = store.find(body.optString("fileId", ""));
+            if (entry == null) throw DataException.notFound("media item");
+            DataApi.requireProjectAccess(auth, entry.projectId);
+            DataApi.sendJson(context, req, out, 201,
+                    MediaServerService.createTicket(app, entry.fileId, System.currentTimeMillis()));
+            return;
+        }
+        if (action.equals("stream") && parts.size() == 4 && method.equals("GET")) {
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            MediaIndexEntry entry = store.find(parts.get(3));
+            if (entry == null) throw DataException.notFound("media item");
+            DataApi.requireProjectAccess(auth, entry.projectId);
+            streamEntry(app, req, out, entry, null);
+            return;
+        }
+        if (action.equals("playlists")) {
+            if (parts.size() == 3) {
+                if (method.equals("GET")) {
+                    DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                    JSONArray arr = new JSONArray();
+                    for (MediaPlaylist playlist : store.playlists()) arr.put(playlist.toJson());
+                    DataApi.sendJson(context, req, out, 200, DataApi.wrap("playlists", arr));
+                    return;
+                }
+                if (method.equals("POST")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    JSONObject body = DataApi.readJson(req);
+                    MediaPlaylist playlist = MediaPlaylist.create(StorageLayout.generateId(),
+                            System.currentTimeMillis(), body.optString("name", ""));
+                    if (playlist.name.isEmpty()) throw new DataException("playlist name is required", 400);
+                    if (!store.savePlaylist(playlist, true)) {
+                        throw new DataException("playlist limit reached", 400);
+                    }
+                    DataApi.sendJson(context, req, out, 201, playlist.toJson());
+                    return;
+                }
+                throw new DataException("method not allowed", 405);
+            }
+            String id = parts.get(3);
+            MediaPlaylist playlist = store.getPlaylist(id);
+            if (playlist == null) throw DataException.notFound("playlist");
+            if (parts.size() == 4) {
+                if (method.equals("PATCH")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    JSONObject body = DataApi.readJson(req);
+                    MediaPlaylist updated = MediaPlaylist.copy(playlist);
+                    if (body.has("name")) updated.name = com.yadaventerprise.phoneserver.data.modules.media.MediaServerPolicy.normalizePlaylistName(body.optString("name"));
+                    if (updated.name.isEmpty()) throw new DataException("playlist name is required", 400);
+                    updated.updatedAt = System.currentTimeMillis();
+                    store.savePlaylist(updated, false);
+                    DataApi.sendJson(context, req, out, 200, updated.toJson());
+                    return;
+                }
+                if (method.equals("DELETE")) {
+                    requireAdmin(auth);
+                    store.deletePlaylist(playlist.id);
+                    DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                    return;
+                }
+            }
+            if (parts.size() == 5 && parts.get(4).equals("items") && method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                String fileId = body.optString("fileId", "");
+                MediaIndexEntry entry = store.find(fileId);
+                if (entry == null) throw new DataException("media item not found", 400);
+                DataApi.requireProjectAccess(auth, entry.projectId);
+                MediaPlaylist updated = MediaPlaylist.copy(playlist);
+                if (!updated.add(entry.fileId)) throw new DataException("cannot add item to playlist", 400);
+                updated.updatedAt = System.currentTimeMillis();
+                store.savePlaylist(updated, false);
+                DataApi.sendJson(context, req, out, 200, updated.toJson());
+                return;
+            }
+            if (parts.size() == 6 && parts.get(4).equals("items") && method.equals("DELETE")) {
+                requireAdmin(auth);
+                MediaPlaylist updated = MediaPlaylist.copy(playlist);
+                if (!updated.remove(parts.get(5))) throw DataException.notFound("playlist item");
+                updated.updatedAt = System.currentTimeMillis();
+                store.savePlaylist(updated, false);
+                DataApi.sendJson(context, req, out, 200, updated.toJson());
+                return;
+            }
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static List<MediaIndexEntry> visibleMedia(List<MediaIndexEntry> entries, DataApi.Auth auth) {
+        if (auth == null || auth.admin || auth.projectId == null) return entries;
+        List<MediaIndexEntry> out = new ArrayList<>();
+        for (MediaIndexEntry entry : entries) {
+            if (auth.projectId.equals(entry.projectId)) out.add(entry);
+        }
+        return out;
+    }
+
+    // ---- website hosting ----
+
+    private static void handleWebsite(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                      DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        WebsiteHostingStore store = WebsiteHostingStore.get(app);
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONArray sites = new JSONArray();
+                for (HostedSite site : store.sites()) sites.put(site.toJson());
+                JSONArray log = new JSONArray();
+                int limit = boundedQuery(req, "limit", 50, 1, WebsiteHostingConfig.MAX_LOG);
+                for (WebsiteAccessEntry entry : store.accessLog(limit)) log.put(entry.toJson());
+                JSONObject json = new JSONObject();
+                json.put("config", store.getConfig().toJson());
+                json.put("sites", sites);
+                json.put("accessLog", log);
+                DataApi.sendJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                WebsiteHostingConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("defaultSiteId")) {
+                    String id = WebsiteHostingPolicy.sanitizeId(body.optString("defaultSiteId"));
+                    if (!id.isEmpty() && store.getSite(id) == null) {
+                        throw new DataException("default site not found", 400);
+                    }
+                    config.defaultSiteId = id;
+                }
+                if (body.has("maxSites")) {
+                    config.maxSites = Math.max(WebsiteHostingConfig.MIN_SITES,
+                            Math.min(WebsiteHostingConfig.MAX_SITES, body.optInt("maxSites", config.maxSites)));
+                }
+                if (body.has("maxAssetBytes")) {
+                    config.maxAssetBytes = Math.max(WebsiteHostingConfig.MIN_ASSET_BYTES,
+                            Math.min(WebsiteHostingConfig.MAX_ASSET_BYTES,
+                                    body.optInt("maxAssetBytes", config.maxAssetBytes)));
+                }
+                if (body.has("maxLog")) {
+                    config.maxLog = Math.max(WebsiteHostingConfig.MIN_LOG,
+                            Math.min(WebsiteHostingConfig.MAX_LOG, body.optInt("maxLog", config.maxLog)));
+                }
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.toJson());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(2);
+        if (action.equals("log") && parts.size() == 3 && method.equals("DELETE")) {
+            requireAdmin(auth);
+            store.clearLog();
+            DataApi.sendJson(context, req, out, 200, DataApi.ok());
+            return;
+        }
+        if (!action.equals("sites") || parts.size() < 4) throw DataException.notFound("endpoint");
+        String id = parts.get(3);
+        if (parts.size() == 4 && method.equals("POST")) {
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            JSONObject body = DataApi.readJson(req);
+            try {
+                HostedSite site = WebsiteHostingService.createSite(app,
+                        body.optString("slug", ""), body.optString("name", ""),
+                        body.optString("visibility", WebsiteHostingPolicy.VISIBILITY_PUBLIC));
+                DataApi.sendJson(context, req, out, 201, site.toJson());
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                throw new DataException(e.getMessage(), 400);
+            }
+            return;
+        }
+        HostedSite site = store.getSite(id);
+        if (site == null) throw DataException.notFound("site");
+        if (parts.size() == 4) {
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                HostedSite updated = HostedSite.copy(site);
+                if (body.has("name")) updated.name = WebsiteHostingPolicy.sanitizeName(body.optString("name"), 80);
+                if (body.has("enabled")) updated.enabled = body.optBoolean("enabled", updated.enabled);
+                if (body.has("visibility")) {
+                    String visibility = WebsiteHostingPolicy.normalizeVisibility(body.optString("visibility"));
+                    if (visibility.isEmpty()) throw new DataException("invalid visibility", 400);
+                    updated.visibility = visibility;
+                }
+                updated.updatedAt = System.currentTimeMillis();
+                if (!store.saveSite(updated, false)) throw new DataException("could not update site", 400);
+                DataApi.sendJson(context, req, out, 200, updated.toJson());
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                WebsiteHostingService.deleteSite(app, site.id);
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        if (parts.size() == 5 && parts.get(4).equals("files")) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                DataApi.sendJson(context, req, out, 200,
+                        DataApi.wrap("files", WebsiteHostingService.listAssets(app, site)));
+                return;
+            }
+            if (method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                String path = body.optString("path", "");
+                byte[] bytes;
+                if (body.has("contentBase64")) {
+                    try {
+                        bytes = android.util.Base64.decode(body.optString("contentBase64"), android.util.Base64.DEFAULT);
+                    } catch (Exception e) {
+                        throw new DataException("invalid base64 content", 400);
+                    }
+                } else if (body.has("content")) {
+                    bytes = body.optString("content", "").getBytes(StandardCharsets.UTF_8);
+                } else {
+                    throw new DataException("content is required", 400);
+                }
+                try {
+                    WebsiteHostingService.writeAsset(app, site, path, bytes);
+                } catch (IllegalArgumentException e) {
+                    throw new DataException(e.getMessage(), 400);
+                } catch (IllegalStateException e) {
+                    throw new DataException(e.getMessage(), 400);
+                }
+                JSONObject response = DataApi.ok();
+                response.put("path", WebsiteHostingPolicy.normalizeAssetPath(path));
+                response.put("sizeBytes", bytes.length);
+                DataApi.sendJson(context, req, out, 201, response);
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                String path = req.query.get("path");
+                if (path == null) path = DataApi.readJson(req).optString("path", "");
+                try {
+                    WebsiteHostingService.deleteAsset(app, site, path);
+                } catch (IllegalArgumentException e) {
+                    throw new DataException(e.getMessage(), 400);
+                }
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static void validateAutomationRule(Context app, DataApi.Auth auth, AutomationRule rule)
+            throws DataException {
+        if (rule.name.isEmpty()) throw new DataException("rule name is required", 400);
+        if (!AutomationPolicy.isValidTrigger(rule.triggerEvent)) {
+            throw new DataException("unsupported trigger event", 400);
+        }
+        if (!AutomationPolicy.isValidAction(rule.action)) {
+            throw new DataException("unsupported automation action", 400);
+        }
+        if (!AutomationPolicy.isValidTarget(rule.action, rule.targetId)) {
+            throw new DataException("invalid action target", 400);
+        }
+        if (AutomationPolicy.ACTION_TASK.equals(rule.action)) {
+            ScheduledTask task = ScheduledTaskStore.get(app).get(rule.targetId);
+            if (task == null) throw new DataException("scheduled task not found", 400);
+            if (!task.projectId.isEmpty()) DataApi.requireProjectAccess(auth, task.projectId);
+        } else if (AutomationPolicy.ACTION_WEBHOOK.equals(rule.action)) {
+            if (WebhookStore.get(app).get(rule.targetId) == null) {
+                throw new DataException("webhook not found", 400);
+            }
+        }
     }
 
     private static String sanitizeOptional(String value, int max) {

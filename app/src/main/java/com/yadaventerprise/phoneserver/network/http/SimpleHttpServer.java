@@ -564,7 +564,33 @@ public class SimpleHttpServer {
         }
     }
 
-    private boolean isAuthorizedForFiles(Request req, boolean write) {
+    /** Authorization for a password- or admin-gated hosted website. */
+    boolean isAuthorizedForSite(Request req, boolean write, boolean adminOnly) {
+        String bearer = bearerToken(req);
+        if (bearer != null) {
+            Records.ApiTokenRecord token = TokenStore.verify(appContext, bearer);
+            if (token != null) {
+                TokenPolicy policy = TokenPolicyStore.get(appContext).get(token.id, token);
+                boolean ok = policy.isExpired() ? false : (adminOnly
+                        ? policy.isAdmin()
+                        : policy.can(write ? TokenPolicy.FILES_WRITE : TokenPolicy.FILES_READ));
+                if (ok) {
+                    noteActor("token", token.id);
+                    return true;
+                }
+            }
+            IntrusionDetector.recordAuthFailure(appContext, req.remoteIp, req.method, req.path,
+                    "invalid API token");
+            return false;
+        }
+        if (adminOnly) {
+            String stored = ContentStore.getPassword(appContext);
+            if (stored == null || stored.isEmpty()) return false;
+        }
+        return isAuthorized(req);
+    }
+
+    boolean isAuthorizedForFiles(Request req, boolean write) {
         String bearer = bearerToken(req);
         if (bearer != null) {
             Records.ApiTokenRecord token = TokenStore.verify(appContext, bearer);
@@ -702,7 +728,30 @@ public class SimpleHttpServer {
         }
 
         if (path.equals("/") || path.equals("/index.html")) {
-            serveWebsite(out);
+            com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingConfig siteConfig =
+                    com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore.get(appContext).getConfig();
+            com.yadaventerprise.phoneserver.data.modules.website.HostedSite defaultSite =
+                    siteConfig.enabled && !siteConfig.defaultSiteId.isEmpty()
+                            ? com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore
+                                    .get(appContext).getSite(siteConfig.defaultSiteId) : null;
+            if (defaultSite != null && !defaultSite.enabled) defaultSite = null;
+            if (defaultSite != null) {
+                ModulesApi.serveHostedSite(appContext, req, out, this, defaultSite, "index.html");
+            } else {
+                serveWebsite(out);
+            }
+            return;
+        }
+        if (path.equals("/media/stream")) {
+            ModulesApi.serveMediaStream(appContext, req, out, this);
+            return;
+        }
+        if (path.startsWith("/sites/")) {
+            String rest = path.substring("/sites/".length());
+            int slash = rest.indexOf('/');
+            String slug = slash >= 0 ? rest.substring(0, slash) : rest;
+            String asset = slash >= 0 ? rest.substring(slash + 1) : "index.html";
+            ModulesApi.serveHostedSiteBySlug(appContext, req, out, this, slug, asset);
             return;
         }
         if (ModulesApi.isStatusPagePath(path)) {
@@ -1035,7 +1084,7 @@ public class SimpleHttpServer {
             File content = store.contentFile(versionId);
             String mime = version.mimeType == null || version.mimeType.isEmpty()
                     ? guessMime(version.originalName) : version.mimeType;
-            serveFileWithRange(out, req, content, mime, version.originalName, false);
+            serveFileWithRange(appContext, out, req, content, mime, version.originalName, false);
         } catch (DataException e) {
             writeResponse(out, e.httpStatus(), "application/json",
                     ("{\"error\":\"" + escapeJson(e.getMessage()) + "\"}").getBytes(StandardCharsets.UTF_8));
@@ -1422,7 +1471,7 @@ public class SimpleHttpServer {
             writeResponse(out, 404, "text/plain", "File not found".getBytes(StandardCharsets.UTF_8));
             return;
         }
-        serveFileWithRange(out, req, file, guessMime(file.getName()), file.getName(), false);
+        serveFileWithRange(appContext, out, req, file, guessMime(file.getName()), file.getName(), false);
         JSONObject data = new JSONObject();
         try {
             data.put("name", file.getName());
@@ -1434,7 +1483,8 @@ public class SimpleHttpServer {
         WebhookDispatcher.emit(appContext, WebhookDispatcher.EVENT_FILE_DOWNLOADED, data);
     }
 
-    private void serveFileWithRange(OutputStream out, Request req, File file, String contentType, String downloadName, boolean attachment) throws IOException {
+    static void serveFileWithRange(Context context, OutputStream out, Request req, File file,
+                                   String contentType, String downloadName, boolean attachment) throws IOException {
         long length = file.length();
         long start = 0;
         long end = length - 1;
@@ -1473,7 +1523,7 @@ public class SimpleHttpServer {
         headers.append("X-Content-Type-Options: nosniff\r\n");
         if (code == 206) headers.append("Content-Range: bytes ").append(start).append('-').append(end).append('/').append(length).append("\r\n");
         headers.append("Content-Disposition: ").append(attachment ? "attachment" : "inline").append("; filename=\"").append(safeHeaderName(downloadName)).append("\"\r\n");
-        String cors = corsHeaderLine(); if (!cors.isEmpty()) headers.append(cors);
+        String cors = corsHeaderLine(context); if (!cors.isEmpty()) headers.append(cors);
         headers.append("Connection: close\r\n\r\n");
         out.write(headers.toString().getBytes(StandardCharsets.UTF_8));
         try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
@@ -1570,7 +1620,7 @@ public class SimpleHttpServer {
                 + "Content-Length: " + body.length + "\r\n"
                 + "WWW-Authenticate: Basic realm=\"PhoneServer\"\r\n"
                 + "Connection: close\r\n"
-                + corsHeaderLine()
+                + corsHeaderLine(appContext)
                 + "\r\n";
         out.write(headers.getBytes(StandardCharsets.UTF_8));
         out.write(body);
@@ -1581,8 +1631,8 @@ public class SimpleHttpServer {
      * The configured CORS origin line (may be empty). Credentials are never
      * advertised, so a wildcard origin can never be combined with them.
      */
-    private String corsHeaderLine() {
-        String origins = ContentStore.getAllowedOrigins(appContext);
+    private static String corsHeaderLine(Context context) {
+        String origins = ContentStore.getAllowedOrigins(context);
         if (origins == null) return "";
         origins = origins.trim();
         if (origins.isEmpty()) return "";
@@ -1593,7 +1643,7 @@ public class SimpleHttpServer {
         writeResponse(out, code, contentType, body, null);
     }
 
-    private void writeResponse(OutputStream out, int code, String contentType, byte[] body, List<KeyValue> extraHeaders) throws IOException {
+    void writeResponse(OutputStream out, int code, String contentType, byte[] body, List<KeyValue> extraHeaders) throws IOException {
         noteStatus(code);
         String status = code == 200 ? "OK" : code == 403 ? "Forbidden" : code == 404 ? "Not Found"
                 : code == 400 ? "Bad Request" : code == 401 ? "Unauthorized" : code == 405 ? "Method Not Allowed"
@@ -1605,7 +1655,7 @@ public class SimpleHttpServer {
         headers.append("Content-Type: ").append(contentType).append("\r\n");
         headers.append("Content-Length: ").append(body.length).append("\r\n");
         headers.append("Connection: close\r\n");
-        String cors = corsHeaderLine();
+        String cors = corsHeaderLine(appContext);
         if (!cors.isEmpty()) headers.append(cors);
         if (extraHeaders != null) {
             for (KeyValue kv : extraHeaders) {

@@ -1,13 +1,18 @@
 # New Modules Expansion — Audit & Phase 1 Plan
 
-Status: Phase 1 implemented and verified (no commit/push without approval).
-Verification: `compileDebugJavaWithJavac`, `compileDebugUnitTestJavaWithJavac`,
-`testDebugUnitTest` (680 tests, 237 env-skipped DB suites, 0 failures/errors),
-`lintDebug` (0 errors), `assembleDebug` all passed. Per-module docs are in
-`docs/modules/`.
+Status: Phases 1 and 2 implemented and verified (no commit/push without approval).
+Verification: Phase 1 passed `compileDebugJavaWithJavac`,
+`compileDebugUnitTestJavaWithJavac`, `testDebugUnitTest` (680 tests, 237
+env-skipped DB suites, 0 failures/errors), `lintDebug` (0 errors),
+`assembleDebug` (APK SHA-256 `7e6d8a3178fca05062e4ff47cd96f5c65c2e4d6f0fc4a7335f6202cb713e37d0`).
+Phase 2 passed the same full command (695 tests, 237 env-skipped DB suites,
+0 failures/errors, lint 0 errors; debug APK SHA-256
+`2de83abd709537e54771808bc7564317497154e2c2ed4adbb2abc3ebe2c14d5e`).
+Per-module docs are in `docs/modules/`.
 Scope: 12 requested modules, delivered in four phases. Phase 1 = Photo Backup,
-Download Manager, Notification Hub, Status Page. Backup & Disaster Recovery 2.0
-Phase 2 remains blocked until DB-backed backup suites run on a supported host.
+Download Manager, Notification Hub, Status Page. Phase 2 = Automation Hub,
+Website Hosting, Media Server. Backup & Disaster Recovery 2.0 Phase 2 remains
+blocked until DB-backed backup suites run on a supported host.
 
 ## 1. Repository audit: existing functionality and overlaps
 

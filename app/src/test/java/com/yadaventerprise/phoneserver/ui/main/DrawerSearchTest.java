@@ -40,5 +40,11 @@ public class DrawerSearchTest {
                 DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
         assertTrue(DrawerSearch.matches("notification hub", "Modules",
                 DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
+        assertTrue(DrawerSearch.matches("automation rules", "Modules",
+                DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
+        assertTrue(DrawerSearch.matches("website hosting", "Modules",
+                DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
+        assertTrue(DrawerSearch.matches("media server", "Modules",
+                DrawerSearch.aliasesFor(R.id.nav_drawer_modules)));
     }
 }

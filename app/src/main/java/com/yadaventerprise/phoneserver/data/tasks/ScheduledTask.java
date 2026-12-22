@@ -6,6 +6,7 @@ public class ScheduledTask {
     public static final String ACTION_BACKUP = "backup";
     public static final String ACTION_WEBHOOK = "webhook";
     public static final String ACTION_PHOTO_BACKUP = "photo_backup";
+    public static final String ACTION_MEDIA_SCAN = "media_scan";
     public static final String SCHEDULE_RECURRING = "recurring";
     public static final String SCHEDULE_ONCE = "once";
 
@@ -39,6 +40,10 @@ public class ScheduledTask {
 
     public boolean isPhotoBackup() {
         return ACTION_PHOTO_BACKUP.equals(action);
+    }
+
+    public boolean isMediaScan() {
+        return ACTION_MEDIA_SCAN.equals(action);
     }
 
     public boolean isOneTime() {

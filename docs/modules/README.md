@@ -12,7 +12,9 @@ permissions, rate limits, quotas and concurrency guards.
 | 1 | Download Manager | [DOWNLOAD_MANAGER.md](DOWNLOAD_MANAGER.md) | Implemented |
 | 1 | Notification Hub | [NOTIFICATION_HUB.md](NOTIFICATION_HUB.md) | Implemented |
 | 1 | Status Page | [STATUS_PAGE.md](STATUS_PAGE.md) | Implemented |
-| 2 | Automation Hub, Website Hosting, Media Server | — | Gated on Phase 1 verification |
+| 2 | Automation Hub | [AUTOMATION_HUB.md](AUTOMATION_HUB.md) | Implemented |
+| 2 | Website Hosting | [WEBSITE_HOSTING.md](WEBSITE_HOSTING.md) | Implemented |
+| 2 | Media Server | [MEDIA_SERVER.md](MEDIA_SERVER.md) | Implemented |
 | 3 | Notes Server, Password Vault, Clipboard Sync | — | Planned |
 | 4 | QR Manager, Database Browser | — | Planned |
 

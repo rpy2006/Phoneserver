@@ -37,7 +37,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Photo Backup · Downloads · Notification Hub · Status Page"
+                android:text="Photo Backup · Downloads · Notification Hub · Status Page · Automation · Websites · Media"
                 android:textColor="@color/home_text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -127,6 +127,54 @@
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="10dp" android:padding="8dp"
                     android:text="Status &amp; incidents →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp" android:layout_marginBottom="12dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Automation Hub" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Event triggers and run matrix over tasks, webhooks and alerts"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_automation"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Manage rules →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp" android:layout_marginBottom="12dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Website Hosting" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Managed static sites with asset editor and visibility controls"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_website_hosting"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Manage sites →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Media Server" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Indexed media, signed range streaming and playlists"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_media_server"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Manage library →" android:textColor="@color/home_accent"
                     android:textSize="14sp" android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

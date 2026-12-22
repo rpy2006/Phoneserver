@@ -483,7 +483,7 @@ public final class SystemApi {
 
     private static void validateTask(ScheduledTask task, Context context) throws DataException {
         if (task.name.isEmpty()) throw new DataException("task name is required", 400);
-        if (!task.isBackup() && !task.isWebhook() && !task.isPhotoBackup()) {
+        if (!task.isBackup() && !task.isWebhook() && !task.isPhotoBackup() && !task.isMediaScan()) {
             throw new DataException("unknown task action", 400);
         }
         if (!ScheduledTask.SCHEDULE_ONCE.equals(task.scheduleType)

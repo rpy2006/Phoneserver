@@ -26,6 +26,12 @@ public class ModulesHubActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, NotificationHubActivity.class)));
         findViewById(R.id.open_status_page).setOnClickListener(
                 v -> startActivity(new Intent(this, StatusPageActivity.class)));
+        findViewById(R.id.open_automation).setOnClickListener(
+                v -> startActivity(new Intent(this, AutomationHubActivity.class)));
+        findViewById(R.id.open_website_hosting).setOnClickListener(
+                v -> startActivity(new Intent(this, WebsiteHostingActivity.class)));
+        findViewById(R.id.open_media_server).setOnClickListener(
+                v -> startActivity(new Intent(this, MediaServerActivity.class)));
 
         TextView summary = findViewById(R.id.modules_status_summary);
         new Thread(() -> {

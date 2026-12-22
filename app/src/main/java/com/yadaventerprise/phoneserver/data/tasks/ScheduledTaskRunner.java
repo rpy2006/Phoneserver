@@ -83,6 +83,12 @@ public final class ScheduledTaskRunner {
                         throw new IllegalStateException(result.failed + " item(s) could not be backed up");
                     }
                     success = true;
+                } else if (task.isMediaScan()) {
+                    com.yadaventerprise.phoneserver.data.modules.media.MediaServerStore mediaStore =
+                            com.yadaventerprise.phoneserver.data.modules.media.MediaServerStore.get(context);
+                    com.yadaventerprise.phoneserver.data.modules.media.MediaIndexer.scan(
+                            context, mediaStore.getConfig().projectId, mediaStore.getConfig().maxItems);
+                    success = true;
                 } else if (task.isWebhook()) {
                     WebhookConfig hook = WebhookStore.get(context).get(task.webhookId);
                     if (hook == null) throw new IllegalArgumentException("Webhook not found");
