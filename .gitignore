@@ -10,3 +10,5 @@ local.properties
 captures/
 .acside/
 .tmp-installer/
+__pycache__/
+*.pyc

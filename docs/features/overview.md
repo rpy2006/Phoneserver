@@ -41,6 +41,19 @@ The `/api/v1` API exposes projects, databases, files, backups, tokens, usage sta
 
 See [Storage layout](../architecture/storage.md).
 
+## Modules (Phases 1-4)
+
+The Modules hub (`/api/v1/modules/*`, authenticated) provides additive features that reuse existing storage/auth/network foundations:
+
+- Photo Backup, Download Manager, Notification Hub, Status Page
+- Automation Hub, Website Hosting, Media Server
+- Notes Server, Password Vault, Clipboard Sync
+- QR Manager, Database Browser
+
+Module state is stored as app-private JSON under `<filesDir>/modules/` (sensitive values encrypted via the module secret box where applicable). Reads generally require `system.read`, writes `system.write`, and destructive actions require admin. See [Modules docs](../modules/README.md).
+
+Public module-related routes served by the main server: `/status/page` (when enabled) and `/sites/<slug>/...` for hosted website content (subject to site visibility), plus signed `/media/stream?ticket=...` URLs for media playback.
+
 ## System management
 
 The **System Management** screen and `/api/v1/system/*` routes report live server

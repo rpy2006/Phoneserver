@@ -33,20 +33,24 @@ runs on the device.
   sh gradlew :app:testDebugUnitTest
   ```
 
-## Dependencies added
+## Dependencies and native support
 
-Only test dependencies were added to `app/build.gradle`:
+`app/build.gradle` declares AndroidX (appcompat 1.4.2, biometric 1.1.0,
+recyclerview 1.2.1, core 1.9.0, viewpager2 1.1.0), Material 1.9.0, and ZXing
+(core 3.5.2, zxing-android-embedded 4.3.0 for QR scanning/generation). Test
+dependencies are JUnit 4.13.2, `org.json:json:20231013`, and Robolectric 4.14.1.
+SQLite is the device's built-in SQLite; no external database server is required.
 
-```groovy
-testImplementation 'junit:junit:4.13.2'
-testImplementation 'org.robolectric:robolectric:4.14.1'
-```
+The build bundles only the `arm64-v8a` native library
+(`app/src/main/jniLibs/arm64-v8a/libllama_bridge.so`, `abiFilters "arm64-v8a"`).
+Debug builds use the checked-in `app/debug.keystore`; release builds have
+`minifyEnabled false`. Build variants: `debug` and `release`.
 
-No new runtime (non-test) dependencies were introduced: the platform uses only
-the Android framework, `org.json` (already used by the project) and
-`java.util.zip` (JDK). This satisfies the "avoid unnecessary dependencies"
-requirement — SQLite is the device's built-in SQLite; no external database
-server is needed.
+Required manifest permissions: `INTERNET`, `ACCESS_WIFI_STATE`,
+`ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`,
+`POST_NOTIFICATIONS`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `USE_BIOMETRIC`,
+plus storage/media permissions (`READ/WRITE_EXTERNAL_STORAGE` where applicable,
+`MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`).
 
 ## Host architecture note (tests)
 

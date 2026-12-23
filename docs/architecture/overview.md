@@ -324,20 +324,22 @@ user-visible screen was changed.
 
 ## 9. Build, test and verification
 
+Latest documented full run (Phase 4, 2026-12-23, aarch64 Linux host; not re-run in this docs pass):
+
 ```sh
-ANDROID_HOME=/tmp/android-sdk sh gradlew compileDebugJavaWithJavac
-ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest
-ANDROID_HOME=/tmp/android-sdk sh gradlew assembleDebug
+ANDROID_HOME=/tmp/android-sdk ANDROID_SDK_ROOT=/tmp/android-sdk   bash ./gradlew :app:compileDebugJavaWithJavac :app:compileDebugUnitTestJavaWithJavac   :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
 ```
 
-Last verification:
+Result:
 
-- `compileDebugJavaWithJavac` — **BUILD SUCCESSFUL**.
-- `testDebugUnitTest` — **BUILD SUCCESSFUL**, 315 tests, 0 failures, 0 errors, 171 skipped.
-  HTTP/Robolectric tests are skipped on this aarch64 host by
-  `DataTestSupport.assumeRobolectricRuntimeSupported()`; they run on x86_64.
-- `assembleDebug` — **BUILD SUCCESSFUL**; the APK packages the manifest,
-  resources and dex.
+- `compileDebugJavaWithJavac` and `compileDebugUnitTestJavaWithJavac` — **BUILD SUCCESSFUL**.
+- `testDebugUnitTest` — **BUILD SUCCESSFUL**, `716` tests, `237` skipped, `0` failures, `0` errors.
+  DB-backed Robolectric tests are skipped on this aarch64 host by
+  `DataTestSupport.assumeRobolectricRuntimeSupported()`; they should run on a
+  supported x86_64/macOS/Windows host or compatible emulator.
+- `lintDebug` — 0 errors (warnings only).
+- `assembleDebug` — **BUILD SUCCESSFUL**; APK SHA-256
+  `7abc170bddeb3acc2629c0d94189c5bd021bec26ced32ce9c78af9a40193e455`.
 
 ## 10. Extension guide
 

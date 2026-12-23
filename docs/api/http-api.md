@@ -23,27 +23,34 @@ CA-signed certificate is configured.
 
 | Route group | Accepted credentials |
 |---|---|
-| Public website / `/status` | None |
+| Public website / `/status` / `/status/page` (when enabled) | None |
+| Hosted sites `/sites/<slug>/...` | Depends on site visibility (public/password/private) |
+| Media stream `/media/stream?ticket=...` | Signed short-lived ticket (no password/token) |
 | File API / WebDAV | `X-Auth-Password`, HTTP Basic, or `Authorization: Bearer <token>` (legacy `?pw=` requires explicit opt-in) |
-| `/api/v1` data/storage | Access password or bearer token with the required permission/scope |
+| `/api/v1` data/storage | Admin access password (when configured) or `Authorization: Bearer <token>` with required permission/scope. Remote session bearer tokens are accepted for `/api/v1/remote/*`. |
 | `/api/v1/network/*` | Admin credential or token with `system.read`; diagnostics requires admin. Non-loopback callers must use HTTPS when remote management requires HTTPS. |
-| `/api/pair` | Pairing code in the JSON body |
+| `/api/pair` | Pairing code in JSON body (one-time; rate-limited) |
 | `/s/<token>` share links | Unpredictable token, plus optional per-link password |
-| Custom `/api/<name>` | Remote access enabled plus `X-Auth-Password`, `?pw=`, HTTP Basic, or a bearer token with `files.read`; write methods also require `files.write` |
+| Custom `/api/<name>` | Remote access enabled plus `X-Auth-Password`, `?pw=` (if enabled), HTTP Basic, or a bearer token with `files.read`; write methods also require `files.write` |
 
-Bearer tokens are stored only as SHA-256 hashes. File and WebDAV routes require
-`files.read` or `files.write`; `/api/v1` enforces roles, permissions, project
-scope, expiry and per-token rate limits.
+Bearer API tokens are stored only as SHA-256 hashes. File and WebDAV routes
+require `files.read` or `files.write`. `/api/v1` enforces roles, permissions,
+project scope, expiry and per-token rate/quota/concurrency limits. If no access
+password is configured, password-admin access to `/api/v1` is not available and
+a token/admin credential must be used as implemented.
 
-## Public endpoints
+## Public / conditionally public endpoints
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/` | Hosted `files/website/index.html` or built-in page |
+| `GET` | `/` | Hosted website/default site (if configured) or built-in page |
 | `GET` | `/status` | Reachability JSON |
+| `GET` | `/status/page` | Public status page HTML when Status Page module is enabled/public; otherwise 404 |
+| `GET` | `/sites/<slug>/<asset>` | Hosted website content (visibility depends on site config) |
+| `GET` | `/media/stream?ticket=...` | Signed media stream (ticket-validated) |
 | `GET` | `/<asset>` | Other files under `files/website/` |
 
-Custom `/api/<name>` endpoints are not public; they require the file-API authentication listed above.
+Custom `/api/<name>` endpoints are not public; they require remote access enabled plus file-API authentication.
 
 ## Advanced Networking API
 
@@ -78,6 +85,11 @@ not follow redirects and do not bypass TLS validation. See the full
 | `POST` | `/api/delete` | Delete a file/folder recursively |
 | `POST` | `/api/rename` | Rename a file/folder |
 | `POST` | `/api/upload?path=` | Multipart upload, field `file` |
+| `POST` | `/api/upload/session` | Create resumable/chunked upload session |
+| `GET` | `/api/upload/status` | Query resumable upload status |
+| `POST`/`PUT` | `/api/upload/chunk` | Upload a chunk |
+| `POST` | `/api/upload/complete` | Complete resumable upload |
+| `POST` | `/api/upload/abort` | Abort resumable upload |
 | `GET` | `/api/versions?path=` | List stored versions of a public file |
 | `GET` | `/api/versions/download?versionId=` | Download one stored version (supports `Range`) |
 | `POST` | `/api/versions/restore` | Restore a public version (`{"versionId":"..."}`); current content is snapshotted first |
@@ -127,8 +139,8 @@ upload limit. `LOCK`, `UNLOCK` and `PROPPATCH` return `405`.
 
 ## Expiring share links (`/s/`)
 
-Share links can be managed from the in-app **File Sharing** screen or through
-the authenticated `/api/v1/admin/sharing` endpoints.
+Share links are managed from the in-app **File Sharing** screen. There is no
+`/api/v1/admin/sharing` HTTP endpoint on the main server.
 
 A share URL is `/s/<token>`, where `<token>` is `pss_` followed by 64 lowercase
 hex characters. The server stores only the SHA-256 hash of the token and returns

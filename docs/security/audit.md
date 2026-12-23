@@ -299,16 +299,10 @@ Added under `app/src/test/java/com/yadaventerprise/phoneserver/` (HTTP tests in
 - `WebhookDispatcherTest` — Robolectric: signed JSON delivery to a loopback
   HTTP server, header verification and bounded history recording.
 
-Verification commands:
+Verification commands (latest documented full run, Phase 4, 2026-12-23):
 
 ```sh
-ANDROID_HOME=/tmp/android-sdk sh gradlew compileDebugJavaWithJavac
-ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest
-ANDROID_HOME=/tmp/android-sdk sh gradlew assembleDebug
+ANDROID_HOME=/tmp/android-sdk ANDROID_SDK_ROOT=/tmp/android-sdk   bash ./gradlew :app:compileDebugJavaWithJavac :app:compileDebugUnitTestJavaWithJavac   :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
 ```
 
-Latest results on this host (aarch64): compile and `assembleDebug`
-`BUILD SUCCESSFUL`; full unit suite `315 tests, 0 failures, 0 errors, 171 skipped`.
-The skipped tests are Robolectric/unit cases that depend on runtime support
-unavailable on this host. Mail-core, docs-assets, sharing, token-policy and
-ad-network storage regression tests run in the suite.
+Latest documented result on this host (aarch64 Linux, not re-run in this docs pass): `BUILD SUCCESSFUL`; `716 tests, 237 skipped, 0 failures, 0 errors`; `:app:lintDebug` 0 errors (warnings only). Skipped tests include DB-backed Robolectric suites that require a supported x86_64/macOS/Windows host or compatible emulator. Mail-core, docs-assets, sharing, token-policy and ad-network/storage regression tests are part of the suite.

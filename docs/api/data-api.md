@@ -26,9 +26,12 @@ document is the complete reference. It is self-contained; the in-app
 ## 1. Authentication
 
 Every endpoint under `/api/v1` requires authentication **except**
-`GET /health` (public liveness probe), `OPTIONS` (CORS preflight), and
-`POST /api/v1/admin/auth/login` (the browser admin console login). Admin
-endpoints use the cookie session described in the admin documentation.
+`GET /health` (public liveness probe), `OPTIONS` (CORS preflight), and the
+public remote endpoints `POST /remote/auth/login`, `POST /remote/pairing/request`,
+and `POST /remote/pairing/status` (subject to remote-access and transport
+settings). There is no `/admin` route or browser admin console login on the
+main server; admin access uses the configured access password or an admin
+bearer token.
 
 Two credential kinds are accepted:
 
@@ -769,3 +772,22 @@ The mail API connects PhoneServer to an external SMTP/IMAP provider. PhoneServer
 ```
 
 See [Mail client](../features/mail.md) for the full client/security notes.
+
+
+## 8. Modules API (`/api/v1/modules`)
+
+The 12 expansion modules are served under `/api/v1/modules/*` by `ModulesApi`
+and inherit `DataApi` authentication, `ZeroTrustPipeline` preflight, token
+permissions, rate/quota/concurrency limits and CORS handling.
+
+- Reads generally require `system.read` (or admin); writes require `system.write`;
+  destructive operations require an admin credential.
+- Module state is app-private JSON under `<filesDir>/modules/`, not SQL.
+  Sensitive module values (for example saved QR payloads and vault entries) are
+  encrypted at rest through the Keystore-backed module secret box.
+- Module families: `notifications`, `status`, `downloads`, `photo`,
+  `automation`, `website`, `media`, `notes`, `vault`, `clipboard`, `qr`,
+  `dbbrowser`.
+- `GET /api/v1/modules` lists the currently served module endpoints.
+- Per-module endpoint lists, bodies, and access rules are documented in
+  [`docs/modules/`](../modules/README.md).

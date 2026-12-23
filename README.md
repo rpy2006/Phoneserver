@@ -81,7 +81,7 @@ Use an Android SDK and a JDK supported by the Gradle wrapper. The test environme
 ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest assembleDebug --offline
 ```
 
-Latest verified result: `619` tests, `0` failures, `0` errors, `230` skipped on the aarch64 Linux build host. The skipped Robolectric/SQLite-backed tests require a supported x86_64/macOS/Windows host. The build emits a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is.
+Latest documented full verification (Phase 4, 2026-12-23, aarch64 Linux build host): `716` tests, `237` skipped, `0` failures, `0` errors; `:app:lintDebug` 0 errors (warnings only); debug APK SHA-256 `7abc170bddeb3acc2629c0d94189c5bd021bec26ced32ce9c78af9a40193e455`. The skipped DB-backed Robolectric tests require a supported x86_64/macOS/Windows host or compatible emulator. The build may emit a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is. This was not re-run in this documentation-only pass.
 
 See [testing](docs/development/testing.md).
 
@@ -97,16 +97,17 @@ The app is split into UI, network, data, security, ads, mail, AI, and docs packa
 
 ## Documentation map
 
-The canonical Markdown documentation is under [`docs/`](docs/README.md):
+Canonical source: [`docs/`](docs/README.md) (Markdown). The root README is the short entry point.
 
 | Area | Document |
 |---|---|
 | Setup | [Installation](docs/getting-started/installation.md), [Configuration](docs/getting-started/configuration.md), [Email setup](docs/getting-started/email-setup.md) |
 | Architecture | [Overview](docs/architecture/overview.md), [Storage](docs/architecture/storage.md) |
-| Features | [Overview](docs/features/overview.md), [Mail](docs/features/mail.md), [Remote access](docs/features/remote-access.md), [Ad network](docs/features/ad-network.md), [Phase 8 backup](docs/features/phase8-backup-import-export.md) |
+| Features | [Overview](docs/features/overview.md), [Modules (Phases 1-4)](docs/modules/README.md), [Mail](docs/features/mail.md), [Remote access](docs/features/remote-access.md), [Ad network](docs/features/ad-network.md), [Phase 8 backup](docs/features/phase8-backup-import-export.md) |
 | API | [HTTP API](docs/api/http-api.md), [Data API](docs/api/data-api.md), [Remote API](docs/api/remote-api.md), [MCP server](docs/api/mcp-server.md), [OpenAPI](docs/api/openapi.json) |
 | Security | [Overview](docs/security/overview.md), [Audit](docs/security/audit.md), [Phase 9 authorization matrix](docs/security/phase9-endpoint-authorization-matrix.md) |
 | Development | [Testing](docs/development/testing.md), [Changelog](docs/changelog.md), [Cleanup report](docs/CLEANUP_REPORT.md) |
+| Reports | [Documentation audit](docs/reports/documentation-audit.md), [Documentation verification](docs/reports/documentation-verification.md) |
 | Investigations | [Startup bug](docs/development/BUG_REPORT.md), [Startup fixes](docs/development/FIX_REPORT.md), [Startup tests](docs/development/TEST_REPORT.md) |
 
-The published site is rendered from `index.html` and `web/data/docs.js`. Files under `app/src/main/assets/docs/` are bundled runtime copies used by the in-app docs viewer.
+Publishing/bundles: the published site (`index.html`) loads `web/data/docs.js`, regenerated from canonical Markdown by `scripts/build_docs_bundle.py`; the in-app docs viewer uses the flat `app/src/main/assets/docs/` bundle, which is a separate runtime copy that should be synced deliberately.

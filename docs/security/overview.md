@@ -19,10 +19,10 @@ Remote access is gated by the `allow_remote_access` setting. Public share links 
 ## Authentication
 
 - File API and WebDAV accept `X-Auth-Password`, HTTP Basic, or `Authorization: Bearer <token>` (legacy `?pw=` requires explicit opt-in).
-- `/status` and the hosted website are public.
-- `/api/v1` requires a bearer token except `GET /health` and CORS preflight.
-- Admin-only routes require the `auth.admin` token policy.
-- When no password is configured, anonymous admin API access is refused.
+- `/status`, `/status/page` (when enabled), and the hosted website are public; hosted sites under `/sites/<slug>/...` follow their configured visibility.
+- `/api/v1` requires authentication except `GET /health`, CORS preflight, and the public remote login/pairing-request/pairing-status endpoints. Accepted credentials are an admin access password (when configured) or a bearer token with the required policy; `/api/v1/remote/*` also accepts remote session bearer tokens.
+- Admin-only routes require `auth.admin` (admin token policy or password-authenticated admin), with additional permission checks per endpoint.
+- When no access password is configured, password-admin access to `/api/v1` is refused; a bearer token must be created from the app UI.
 - Password checks also accept the basic-auth password form used by WebDAV clients.
 
 Token records are hashed and scoped by permissions. See [Data API](../api/data-api.md) for token routes and permission names.
@@ -53,4 +53,6 @@ See [Email setup](../getting-started/email-setup.md) and [Mail client](../featur
 
 ## Verification status
 
-Security fixes have automated regression coverage in the unit-test suite. The latest documented run passed `157` tests with `0` failures, `0` errors, and `50` skipped. No claim is made here about penetration testing or live external verification.
+Security fixes have automated regression coverage in the unit-test suite, but this page is not a penetration-test or production-certification claim.
+
+Latest documented full project verification (Phase 4, 2026-12-23, aarch64 Linux build host, not re-run in this docs pass): `716` tests, `237` skipped, `0` failures, `0` errors; `:app:lintDebug` reported 0 errors (warnings only). The skipped DB-backed Robolectric tests require a supported x86_64/macOS/Windows host or compatible emulator. See [Documentation verification](../reports/documentation-verification.md).

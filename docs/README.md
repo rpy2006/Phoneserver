@@ -1,13 +1,17 @@
 # PhoneServer documentation
 
-PhoneServer is a single-module Android app that runs an HTTP server on the device, exposes a local file/website API, provides a versioned JSON data API, and can optionally run a separate ad-network server. This folder is the canonical documentation set; the root [README](../README.md) is a short entry point.
+PhoneServer is a single-module Android app (`:app`) that runs an in-process HTTP server on the device (default `:8080`), exposes file/website/WebDAV/share endpoints, provides a versioned JSON API under `/api/v1`, and can optionally run a separate ad-network server (`:8090`, off by default). There is no external backend service.
+
+This folder is the **canonical** documentation set; the root [README](../README.md) is the short entry point.
 
 ## Navigation
 
 - [Root README](../README.md)
-- [Published documentation site](../index.html)
+- [Published documentation site](../index.html) (loads `web/data/docs.js`, regenerated from canonical Markdown by `scripts/build_docs_bundle.py`)
 - [Changelog](changelog.md)
 - [Repository cleanup report](CLEANUP_REPORT.md)
+- [Documentation audit report](reports/documentation-audit.md)
+- [Documentation verification report](reports/documentation-verification.md)
 
 ## Get started
 
@@ -20,6 +24,7 @@ PhoneServer is a single-module Android app that runs an HTTP server on the devic
 - [Feature overview](features/overview.md) — what the app can do, including monitoring, automation and system management.
 - [Architecture](architecture/overview.md) — package layout, layering, request flow, and design decisions.
 - [Storage layout](architecture/storage.md) — SQLite, encrypted JSON, app-private files, and shared media.
+- [Modules (Phases 1-4)](modules/README.md) — Photo Backup, Download Manager, Notification Hub, Status Page, Automation Hub, Website Hosting, Media Server, Notes Server, Password Vault, Clipboard Sync, QR Manager, Database Browser.
 - [Server Watchdog](features/watchdog.md) — health monitoring, automatic recovery, dashboard and notifications.
 - [Process Manager](features/process-manager.md) — PhoneServer-owned services, workers, task controls and history.
 - [Resource Monitor](features/resource-monitor.md) — CPU/RAM/storage/battery/network metrics, charts and threshold alerts.
@@ -28,6 +33,10 @@ PhoneServer is a single-module Android app that runs an HTTP server on the devic
 - [Phase 8 backup/import/export](features/phase8-backup-import-export.md) — encrypted backup packages, validation, restore, config import/export, recovery, rollback.
 - [Remote access and management](features/remote-access.md) — enable switch, HTTPS, QR pairing, roles, device monitoring, audit and file controls.
 - [Advanced Networking](advanced-networking/README.md) — incremental network overview, remote access, diagnostics, proxy/tunnels and access controls.
+- [Advanced Security Center](security-center/README.md) — Phases 1-9 implementation reports and endpoint authorization history.
+- [Advanced File Management](file-management/advanced-file-management.md) — recycle bin, previews, versioning, deduplication, sync and verification checklist ([manual verification](file-management/manual-verification-checklist.md)).
+- [Backup and Disaster Recovery 2.0](backup-recovery/phase1-hardening-report.md) — Phase 1 atomicity/concurrency/scheduling hardening and [verification](backup-recovery/PHASE1_VERIFICATION.md).
+- [Remote restart](features/remote-restart.md), [Scheduled maintenance](features/scheduled-maintenance.md), [Server health score](features/server-health-score.md).
 
 ## API reference
 
