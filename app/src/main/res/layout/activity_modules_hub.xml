@@ -164,7 +164,7 @@
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:background="@drawable/bg_home_card"
-                android:padding="16dp">
+                android:padding="16dp" android:layout_marginBottom="14dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Media Server" android:textColor="@color/home_text_primary"
                     android:textSize="16sp" android:textStyle="bold" />
@@ -175,6 +175,54 @@
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="10dp" android:padding="8dp"
                     android:text="Manage library →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp" android:layout_marginBottom="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Notes Server" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Encrypted notes with search, tags, and revision history"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_notes"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Open notes →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp" android:layout_marginBottom="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Password Vault" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Passphrase-protected vault with Keystore-wrapped keys and on-demand reveal"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_password_vault"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Open vault →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Clipboard Sync" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Explicit, TTL-bounded clipboard sharing with encrypted history"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_clipboard_sync"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Open clipboard →" android:textColor="@color/home_accent"
                     android:textSize="14sp" android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

@@ -15,7 +15,9 @@ permissions, rate limits, quotas and concurrency guards.
 | 2 | Automation Hub | [AUTOMATION_HUB.md](AUTOMATION_HUB.md) | Implemented |
 | 2 | Website Hosting | [WEBSITE_HOSTING.md](WEBSITE_HOSTING.md) | Implemented |
 | 2 | Media Server | [MEDIA_SERVER.md](MEDIA_SERVER.md) | Implemented |
-| 3 | Notes Server, Password Vault, Clipboard Sync | — | Planned |
+| 3 | Notes Server | [NOTES_SERVER.md](NOTES_SERVER.md) | Implemented |
+| 3 | Password Vault | [PASSWORD_VAULT.md](PASSWORD_VAULT.md) | Implemented |
+| 3 | Clipboard Sync | [CLIPBOARD_SYNC.md](CLIPBOARD_SYNC.md) | Implemented |
 | 4 | QR Manager, Database Browser | — | Planned |
 
 Backup & Disaster Recovery 2.0 Phase 2 remains gated until DB-backed backup

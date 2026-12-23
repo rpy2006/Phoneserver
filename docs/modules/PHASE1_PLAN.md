@@ -1,6 +1,6 @@
 # New Modules Expansion — Audit & Phase 1 Plan
 
-Status: Phases 1 and 2 implemented and verified (no commit/push without approval).
+Status: Phases 1-3 implemented (Phase 3 verification pending final full run). Phases 1-2 were verified; no commit/push without approval.
 Verification: Phase 1 passed `compileDebugJavaWithJavac`,
 `compileDebugUnitTestJavaWithJavac`, `testDebugUnitTest` (680 tests, 237
 env-skipped DB suites, 0 failures/errors), `lintDebug` (0 errors),
@@ -8,6 +8,7 @@ env-skipped DB suites, 0 failures/errors), `lintDebug` (0 errors),
 Phase 2 passed the same full command (695 tests, 237 env-skipped DB suites,
 0 failures/errors, lint 0 errors; debug APK SHA-256
 `2de83abd709537e54771808bc7564317497154e2c2ed4adbb2abc3ebe2c14d5e`).
+Phase 3 adds Notes Server, Password Vault, and Clipboard Sync (verification run below).
 Per-module docs are in `docs/modules/`.
 Scope: 12 requested modules, delivered in four phases. Phase 1 = Photo Backup,
 Download Manager, Notification Hub, Status Page. Phase 2 = Automation Hub,

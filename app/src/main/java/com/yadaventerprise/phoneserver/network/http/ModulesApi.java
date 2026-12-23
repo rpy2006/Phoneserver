@@ -8,7 +8,18 @@ import com.yadaventerprise.phoneserver.data.modules.automation.AutomationPolicy;
 import com.yadaventerprise.phoneserver.data.modules.automation.AutomationRule;
 import com.yadaventerprise.phoneserver.data.modules.automation.AutomationRunEntry;
 import com.yadaventerprise.phoneserver.data.modules.automation.AutomationStore;
+import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardConfig;
+import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardEntry;
+import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardPolicy;
+import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardStore;
+import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardSyncService;
 import com.yadaventerprise.phoneserver.data.modules.downloads.DownloadManagerService;
+import com.yadaventerprise.phoneserver.data.modules.notes.NoteEntry;
+import com.yadaventerprise.phoneserver.data.modules.notes.NoteRevision;
+import com.yadaventerprise.phoneserver.data.modules.notes.NotesConfig;
+import com.yadaventerprise.phoneserver.data.modules.notes.NotesPolicy;
+import com.yadaventerprise.phoneserver.data.modules.notes.NotesService;
+import com.yadaventerprise.phoneserver.data.modules.notes.NotesStore;
 import com.yadaventerprise.phoneserver.data.modules.media.MediaIndexEntry;
 import com.yadaventerprise.phoneserver.data.modules.media.MediaIndexer;
 import com.yadaventerprise.phoneserver.data.modules.media.MediaPlayEntry;
@@ -30,6 +41,13 @@ import com.yadaventerprise.phoneserver.data.modules.status.StatusPageRenderer;
 import com.yadaventerprise.phoneserver.data.modules.status.StatusPageStore;
 import com.yadaventerprise.phoneserver.data.modules.status.StatusSample;
 import com.yadaventerprise.phoneserver.data.modules.status.StatusSnapshot;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultAuditEntry;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultConfig;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultEntry;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultPasswordGenerator;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultPolicy;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultService;
+import com.yadaventerprise.phoneserver.data.modules.vault.VaultStore;
 import com.yadaventerprise.phoneserver.data.modules.website.HostedSite;
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteAccessEntry;
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingConfig;
@@ -113,6 +131,10 @@ public final class ModulesApi {
 
     private static final RateLimiter SITE_LIMITER = new RateLimiter(300, 60_000L);
     private static final RateLimiter MEDIA_LIMITER = new RateLimiter(240, 60_000L);
+    private static final RateLimiter VAULT_UNLOCK_LIMITER = new RateLimiter(10, 60_000L);
+    private static final RateLimiter CLIPBOARD_LIMITER = new RateLimiter(60, 60_000L);
+    private static final String NO_STORE_HEADERS =
+            "Cache-Control: no-store\r\nPragma: no-cache\r\nReferrer-Policy: no-referrer\r\n";
 
     /** Signed, short-lived browser streaming route at /media/stream. */
     public static void serveMediaStream(Context context, SimpleHttpServer.Request req,
@@ -309,6 +331,24 @@ public final class ModulesApi {
             endpoints.put("POST " + DataApi.BASE + "/modules/media/playlists/{id}/items");
             endpoints.put("DELETE " + DataApi.BASE + "/modules/media/playlists/{id}/items/{fileId}");
             endpoints.put("DELETE " + DataApi.BASE + "/modules/media/history");
+            endpoints.put("GET/PATCH/POST " + DataApi.BASE + "/modules/notes");
+            endpoints.put("GET/PATCH/DELETE " + DataApi.BASE + "/modules/notes/{id}");
+            endpoints.put("GET " + DataApi.BASE + "/modules/notes/{id}/history");
+            endpoints.put("POST " + DataApi.BASE + "/modules/notes/{id}/restore");
+            endpoints.put("GET/DELETE " + DataApi.BASE + "/modules/notes/history");
+            endpoints.put("GET/PATCH " + DataApi.BASE + "/modules/vault");
+            endpoints.put("POST " + DataApi.BASE + "/modules/vault/init");
+            endpoints.put("POST " + DataApi.BASE + "/modules/vault/unlock");
+            endpoints.put("PATCH " + DataApi.BASE + "/modules/vault/passphrase");
+            endpoints.put("GET/POST " + DataApi.BASE + "/modules/vault/entries");
+            endpoints.put("GET/PATCH/DELETE " + DataApi.BASE + "/modules/vault/entries/{id}");
+            endpoints.put("POST " + DataApi.BASE + "/modules/vault/entries/{id}/reveal");
+            endpoints.put("POST " + DataApi.BASE + "/modules/vault/generate");
+            endpoints.put("GET/DELETE " + DataApi.BASE + "/modules/vault/audit");
+            endpoints.put("GET/PATCH/POST/DELETE " + DataApi.BASE + "/modules/clipboard");
+            endpoints.put("POST " + DataApi.BASE + "/modules/clipboard/capture");
+            endpoints.put("GET/DELETE " + DataApi.BASE + "/modules/clipboard/{id}");
+            endpoints.put("POST " + DataApi.BASE + "/modules/clipboard/apply/{id}");
             DataApi.sendJson(context, req, out, 200, DataApi.wrap("endpoints", endpoints));
             return;
         }
@@ -327,6 +367,12 @@ public final class ModulesApi {
             handleWebsite(context, req, out, auth, method, parts);
         } else if ("media".equals(section)) {
             handleMedia(context, req, out, auth, method, parts);
+        } else if ("notes".equals(section)) {
+            handleNotes(context, req, out, auth, method, parts);
+        } else if ("vault".equals(section)) {
+            handleVault(context, req, out, auth, method, parts);
+        } else if ("clipboard".equals(section)) {
+            handleClipboard(context, req, out, auth, method, parts);
         } else {
             throw DataException.notFound("module");
         }
@@ -1104,7 +1150,514 @@ public final class ModulesApi {
         }
     }
 
+
+    // ---- vault ----
+
+    private static void handleVault(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                    DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        VaultStore store = VaultStore.get(app);
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONObject json = new JSONObject();
+                json.put("config", store.getConfig().publicJson());
+                json.put("entries", publicVaultEntries(store.entries(), auth));
+                sendNoStoreJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                VaultConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("maxEntries")) config.maxEntries = Math.max(VaultConfig.MIN_ENTRIES,
+                        Math.min(VaultConfig.MAX_ENTRIES, body.optInt("maxEntries", config.maxEntries)));
+                if (body.has("maxSecretChars")) config.maxSecretChars = Math.max(VaultConfig.MIN_SECRET_CHARS,
+                        Math.min(VaultConfig.MAX_SECRET_CHARS, body.optInt("maxSecretChars", config.maxSecretChars)));
+                if (body.has("maxAudit")) config.maxAudit = Math.max(VaultConfig.MIN_AUDIT,
+                        Math.min(VaultConfig.MAX_AUDIT, body.optInt("maxAudit", config.maxAudit)));
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.publicJson());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(2);
+        if (parts.size() == 3 && "init".equals(action)) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            JSONObject body = DataApi.readJson(req);
+            try {
+                boolean created = VaultService.initialize(app, body.optString("passphrase", ""));
+                if (!created) throw new DataException("vault is already initialized", 409);
+                sendNoStoreJson(context, req, out, 201, DataApi.ok());
+            } catch (IllegalArgumentException e) {
+                throw new DataException(redactError(e), 400);
+            }
+            return;
+        }
+        if (parts.size() == 3 && "unlock".equals(action)) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            rateLimitOrThrow(VAULT_UNLOCK_LIMITER, clientIp(req) + ":vault", "too many vault attempts");
+            JSONObject body = DataApi.readJson(req);
+            try {
+                VaultService.unlock(app, body.optString("passphrase", ""));
+                VaultService.audit(app, "unlock_ok", "", true);
+                sendNoStoreJson(context, req, out, 200, DataApi.ok());
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                throw new DataException("vault unlock failed", 403);
+            }
+            return;
+        }
+        if (parts.size() == 3 && "passphrase".equals(action)) {
+            DataApi.requireMethod(method, "PATCH");
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            rateLimitOrThrow(VAULT_UNLOCK_LIMITER, clientIp(req) + ":vault-rotate", "too many vault attempts");
+            JSONObject body = DataApi.readJson(req);
+            try {
+                VaultService.rotatePassphrase(app, body.optString("currentPassphrase", ""),
+                        body.optString("newPassphrase", ""));
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                throw new DataException("vault passphrase change failed", 400);
+            }
+            return;
+        }
+        if (parts.size() == 3 && "generate".equals(action)) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            JSONObject body = req.body != null && req.body.length > 0 ? DataApi.readJson(req) : new JSONObject();
+            int length = Math.max(VaultPasswordGenerator.MIN_LENGTH,
+                    Math.min(VaultPasswordGenerator.MAX_LENGTH, body.optInt("length", 20)));
+            boolean symbols = body.optBoolean("symbols", true);
+            JSONObject json = new JSONObject();
+            json.put("password", VaultPasswordGenerator.generate(length, symbols));
+            json.put("length", length);
+            json.put("symbols", symbols);
+            sendNoStoreJson(context, req, out, 200, json);
+            return;
+        }
+        if (parts.size() == 3 && "audit".equals(action)) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                int limit = boundedQuery(req, "limit", 50, 1, VaultConfig.MAX_AUDIT);
+                JSONArray arr = new JSONArray();
+                List<VaultAuditEntry> audit = store.audit();
+                for (int i = 0; i < audit.size() && i < limit; i++) arr.put(audit.get(i).toJson());
+                sendNoStoreJson(context, req, out, 200, DataApi.wrap("audit", arr));
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                store.clearAudit();
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        if ("entries".equals(action)) {
+            if (parts.size() == 3) {
+                if (method.equals("GET")) {
+                    DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                    sendNoStoreJson(context, req, out, 200,
+                            DataApi.wrap("entries", publicVaultEntries(store.entries(), auth)));
+                    return;
+                }
+                if (method.equals("POST")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    rateLimitOrThrow(VAULT_UNLOCK_LIMITER, clientIp(req) + ":vault-write", "too many vault attempts");
+                    JSONObject body = DataApi.readJson(req);
+                    String projectId = body.optString("projectId", "").trim();
+                    requireProjectAccessIfPresent(app, auth, projectId);
+                    try {
+                        VaultEntry entry = VaultService.createEntry(app,
+                                body.optString("passphrase", ""), projectId,
+                                body.optString("title", ""), body.optString("username", ""),
+                                body.optString("url", ""), body.optString("secret", ""),
+                                body.optString("notes", ""), body.optString("tags", ""),
+                                body.optBoolean("favorite", false));
+                        sendNoStoreJson(context, req, out, 201, entry.toPublicJson());
+                    } catch (IllegalArgumentException e) {
+                        throw new DataException("vault entry rejected", 400);
+                    } catch (IllegalStateException e) {
+                        throw new DataException(redactError(e), e.getMessage() != null && e.getMessage().contains("limit") ? 400 : 409);
+                    }
+                    return;
+                }
+                throw new DataException("method not allowed", 405);
+            }
+            String entryId = parts.get(3);
+            VaultEntry entry = store.find(entryId);
+            if (entry == null) throw DataException.notFound("vault entry");
+            DataApi.requireProjectAccess(auth, entry.projectId);
+            if (parts.size() == 4) {
+                if (method.equals("GET")) {
+                    DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                    sendNoStoreJson(context, req, out, 200, entry.toPublicJson());
+                    return;
+                }
+                if (method.equals("PATCH")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    rateLimitOrThrow(VAULT_UNLOCK_LIMITER, clientIp(req) + ":vault-write", "too many vault attempts");
+                    JSONObject body = DataApi.readJson(req);
+                    try {
+                        VaultEntry updated = VaultService.updateEntry(app, body.optString("passphrase", ""), entry,
+                                body.has("title") ? body.optString("title", "") : null,
+                                body.has("username") ? body.optString("username", "") : null,
+                                body.has("url") ? body.optString("url", "") : null,
+                                body.has("secret") ? body.optString("secret", "") : null,
+                                body.has("notes") ? body.optString("notes", "") : null,
+                                body.has("tags") ? body.optString("tags", "") : null,
+                                body.has("favorite") ? Boolean.valueOf(body.optBoolean("favorite", entry.favorite)) : null);
+                        sendNoStoreJson(context, req, out, 200, updated.toPublicJson());
+                    } catch (IllegalArgumentException | IllegalStateException e) {
+                        throw new DataException("vault update failed", 400);
+                    }
+                    return;
+                }
+                if (method.equals("DELETE")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    rateLimitOrThrow(VAULT_UNLOCK_LIMITER, clientIp(req) + ":vault-write", "too many vault attempts");
+                    JSONObject body = req.body != null && req.body.length > 0 ? DataApi.readJson(req) : new JSONObject();
+                    try {
+                        boolean removed = VaultService.deleteEntry(app, body.optString("passphrase", ""), entry.id);
+                        if (!removed) throw DataException.notFound("vault entry");
+                        DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                    } catch (IllegalArgumentException | IllegalStateException e) {
+                        throw new DataException("vault delete failed", 400);
+                    }
+                    return;
+                }
+                throw new DataException("method not allowed", 405);
+            }
+            if (parts.size() == 5 && "reveal".equals(parts.get(4))) {
+                DataApi.requireMethod(method, "POST");
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                rateLimitOrThrow(VAULT_UNLOCK_LIMITER, clientIp(req) + ":vault-reveal", "too many vault attempts");
+                JSONObject body = DataApi.readJson(req);
+                try {
+                    VaultService.Reveal reveal = VaultService.reveal(app, body.optString("passphrase", ""), entry);
+                    sendNoStoreJson(context, req, out, 200, reveal.toJson());
+                } catch (IllegalArgumentException | IllegalStateException e) {
+                    throw new DataException("vault reveal failed", 403);
+                }
+                return;
+            }
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static JSONArray publicVaultEntries(List<VaultEntry> entries, DataApi.Auth auth) throws Exception {
+        JSONArray arr = new JSONArray();
+        for (VaultEntry entry : entries) {
+            if (!canAccessProject(auth, entry.projectId)) continue;
+            arr.put(entry.toPublicJson());
+        }
+        return arr;
+    }
+
+    // ---- clipboard ----
+
+    private static void handleClipboard(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                        DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        ClipboardStore store = ClipboardStore.get(app);
+        rateLimitOrThrow(CLIPBOARD_LIMITER, clientIp(req) + ":clipboard", "clipboard rate limit exceeded");
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                ClipboardConfig config = store.getConfig();
+                if (!config.enabled || !config.allowRead) throw new DataException("clipboard sync is disabled", 409);
+                int limit = boundedQuery(req, "limit", 10, 1, config.historySize);
+                JSONObject json = new JSONObject();
+                json.put("config", config.publicJson());
+                json.put("items", ClipboardSyncService.summaries(app, limit, System.currentTimeMillis()));
+                sendNoStoreJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                ClipboardConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("allowRead")) config.allowRead = body.optBoolean("allowRead", config.allowRead);
+                if (body.has("allowWrite")) config.allowWrite = body.optBoolean("allowWrite", config.allowWrite);
+                if (body.has("maxChars")) config.maxChars = Math.max(ClipboardConfig.MIN_CHARS,
+                        Math.min(ClipboardConfig.MAX_CHARS, body.optInt("maxChars", config.maxChars)));
+                if (body.has("historySize")) config.historySize = Math.max(ClipboardConfig.MIN_HISTORY,
+                        Math.min(ClipboardConfig.MAX_HISTORY, body.optInt("historySize", config.historySize)));
+                if (body.has("ttlSeconds")) config.ttlSeconds = Math.max(ClipboardConfig.MIN_TTL_SECONDS,
+                        Math.min(ClipboardConfig.MAX_TTL_SECONDS, body.optInt("ttlSeconds", config.ttlSeconds)));
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.publicJson());
+                return;
+            }
+            if (method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                try {
+                    ClipboardEntry entry = ClipboardSyncService.post(app,
+                            body.optString("content", ""), ClipboardPolicy.SOURCE_API, System.currentTimeMillis());
+                    sendNoStoreJson(context, req, out, 201, entry.toSummaryJson());
+                } catch (IllegalArgumentException e) {
+                    throw new DataException("clipboard content is invalid", 400);
+                } catch (IllegalStateException e) {
+                    throw new DataException("clipboard sync is disabled", 409);
+                }
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                store.clear();
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(2);
+        if (parts.size() == 3 && "capture".equals(action)) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            try {
+                ClipboardEntry entry = ClipboardSyncService.captureFromDevice(app, System.currentTimeMillis());
+                sendNoStoreJson(context, req, out, 201, entry.toSummaryJson());
+            } catch (IllegalArgumentException e) {
+                throw new DataException("device clipboard is empty", 400);
+            } catch (IllegalStateException e) {
+                throw new DataException("clipboard capture failed", 409);
+            }
+            return;
+        }
+        if (parts.size() == 4 && "apply".equals(action)) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            ClipboardConfig config = store.getConfig();
+            if (!config.enabled || !config.allowRead) throw new DataException("clipboard sync is disabled", 409);
+            ClipboardEntry entry = store.find(parts.get(3), System.currentTimeMillis());
+            if (entry == null) throw DataException.notFound("clipboard entry");
+            try {
+                ClipboardSyncService.applyToDevice(app, entry);
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+            } catch (IllegalStateException e) {
+                throw new DataException("clipboard apply failed", 409);
+            }
+            return;
+        }
+        if (parts.size() == 3) {
+            ClipboardConfig config = store.getConfig();
+            if (!config.enabled || !config.allowRead) throw new DataException("clipboard sync is disabled", 409);
+            ClipboardEntry entry = store.find(action, System.currentTimeMillis());
+            if (entry == null) throw DataException.notFound("clipboard entry");
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                sendNoStoreJson(context, req, out, 200, entry.toPublicJson());
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                store.delete(entry.id);
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        throw DataException.notFound("endpoint");
+    }
     private static void requireAdmin(DataApi.Auth auth) throws DataException {
         if (!auth.admin) throw DataException.forbidden("administrator access required");
     }
+
+    private static void sendNoStoreJson(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                        int code, Object body) throws Exception {
+        DataApi.sendJsonWithHeaders(context, req, out, code, body, NO_STORE_HEADERS);
+    }
+
+    private static String clientIp(SimpleHttpServer.Request req) {
+        return req == null || req.remoteIp == null ? "unknown" : req.remoteIp;
+    }
+
+    private static void rateLimitOrThrow(RateLimiter limiter, String key, String message) throws DataException {
+        if (!limiter.tryAcquire(key)) throw new DataException(message, 429);
+    }
+
+    private static String redactError(Throwable t) {
+        return SystemLogSanitizer.sanitize(t == null ? "error" : String.valueOf(t.getMessage()));
+    }
+
+    private static boolean canAccessProject(DataApi.Auth auth, String projectId) {
+        if (auth == null || auth.admin || auth.projectId == null) return true;
+        return auth.projectId.equals(projectId == null ? "" : projectId);
+    }
+
+    private static void requireProjectAccessIfPresent(Context app, DataApi.Auth auth, String projectId) throws DataException {
+        if (projectId == null || projectId.trim().isEmpty()) {
+            DataApi.requireProjectAccess(auth, "");
+            return;
+        }
+        ProjectStore.require(app, projectId.trim());
+        DataApi.requireProjectAccess(auth, projectId.trim());
+    }
+
+    // ---- notes ----
+
+    private static void handleNotes(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                    DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        NotesStore store = NotesStore.get(app);
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                int limit = boundedQuery(req, "limit", 100, 1, NotesConfig.MAX_NOTES);
+                String projectId = req.query.get("projectId");
+                String query = req.query.get("q");
+                List<NoteEntry> notes = store.notes();
+                if (projectId != null && !projectId.trim().isEmpty()) {
+                    ProjectStore.require(app, projectId.trim());
+                    DataApi.requireProjectAccess(auth, projectId.trim());
+                    List<NoteEntry> scoped = new ArrayList<>();
+                    for (NoteEntry note : notes) if (projectId.trim().equals(note.projectId)) scoped.add(note);
+                    notes = scoped;
+                } else if (auth != null && !auth.admin && auth.projectId != null) {
+                    List<NoteEntry> scoped = new ArrayList<>();
+                    for (NoteEntry note : notes) if (auth.projectId.equals(note.projectId)) scoped.add(note);
+                    notes = scoped;
+                }
+                notes = NotesService.search(notes, query);
+                JSONArray arr = new JSONArray();
+                for (int i = 0; i < notes.size() && i < limit; i++) arr.put(notes.get(i).toPublicJson());
+                JSONObject json = new JSONObject();
+                json.put("config", store.getConfig().publicJson());
+                json.put("notes", arr);
+                json.put("count", notes.size());
+                sendNoStoreJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                NotesConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("maxNotes")) config.maxNotes = Math.max(NotesConfig.MIN_NOTES,
+                        Math.min(NotesConfig.MAX_NOTES, body.optInt("maxNotes", config.maxNotes)));
+                if (body.has("maxBodyChars")) config.maxBodyChars = Math.max(NotesConfig.MIN_BODY_CHARS,
+                        Math.min(NotesConfig.MAX_BODY_CHARS, body.optInt("maxBodyChars", config.maxBodyChars)));
+                if (body.has("maxHistory")) config.maxHistory = Math.max(NotesConfig.MIN_HISTORY,
+                        Math.min(NotesConfig.MAX_HISTORY, body.optInt("maxHistory", config.maxHistory)));
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.publicJson());
+                return;
+            }
+            if (method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                String projectId = body.optString("projectId", "").trim();
+                if (!projectId.isEmpty()) {
+                    ProjectStore.require(app, projectId);
+                    DataApi.requireProjectAccess(auth, projectId);
+                } else {
+                    DataApi.requireProjectAccess(auth, "");
+                }
+                try {
+                    NoteEntry entry = NotesService.create(app, projectId,
+                            body.optString("title", ""), body.optString("body", ""),
+                            body.optString("tags", ""), body.optBoolean("pinned", false));
+                    sendNoStoreJson(context, req, out, 201, entry.toPublicJson());
+                } catch (IllegalStateException e) {
+                    throw new DataException(redactError(e), e.getMessage() != null && e.getMessage().contains("disabled") ? 409 : 400);
+                }
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        if (parts.size() == 3 && "history".equals(parts.get(2))) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                int limit = boundedQuery(req, "limit", 30, 1, NotesConfig.MAX_HISTORY);
+                JSONArray arr = new JSONArray();
+                for (NoteRevision rev : store.revisions()) {
+                    NoteEntry owner = store.find(rev.noteId);
+                    if (owner != null && !canAccessProject(auth, owner.projectId)) continue;
+                    if (arr.length() >= limit) break;
+                    arr.put(rev.toSummaryJson());
+                }
+                sendNoStoreJson(context, req, out, 200, DataApi.wrap("history", arr));
+                return;
+            }
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                store.clearHistory();
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String noteId = parts.get(2);
+        NoteEntry note = store.find(noteId);
+        if (note == null) throw DataException.notFound("note");
+        DataApi.requireProjectAccess(auth, note.projectId);
+        if (parts.size() == 3) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                sendNoStoreJson(context, req, out, 200, note.toPublicJson());
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                Integer expected = body.has("revision") ? Integer.valueOf(body.optInt("revision", -1)) : null;
+                try {
+                    NoteEntry updated = NotesService.update(app, note, expected,
+                            body.has("title") ? body.optString("title", "") : null,
+                            body.has("body") ? body.optString("body", "") : null,
+                            body.has("tags") ? body.optString("tags", "") : null,
+                            body.has("pinned") ? Boolean.valueOf(body.optBoolean("pinned", note.pinned)) : null);
+                    sendNoStoreJson(context, req, out, 200, updated.toPublicJson());
+                } catch (IllegalStateException e) {
+                    String msg = e.getMessage() == null ? "conflict" : e.getMessage();
+                    throw new DataException(redactError(e), msg.contains("conflict") ? 409 : 400);
+                }
+                return;
+            }
+            if (method.equals("DELETE")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                NotesService.delete(app, note.id);
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        if (parts.size() == 4 && "history".equals(parts.get(3))) {
+            DataApi.requireMethod(method, "GET");
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            int limit = boundedQuery(req, "limit", 20, 1, NotesConfig.MAX_HISTORY);
+            JSONArray arr = new JSONArray();
+            for (NoteRevision rev : store.revisions()) {
+                if (!note.id.equals(rev.noteId)) continue;
+                if (arr.length() >= limit) break;
+                arr.put(rev.toSummaryJson());
+            }
+            sendNoStoreJson(context, req, out, 200, DataApi.wrap("history", arr));
+            return;
+        }
+        if (parts.size() == 4 && "restore".equals(parts.get(3))) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+            JSONObject body = DataApi.readJson(req);
+            NoteRevision revision = store.findRevision(body.optString("revisionId", ""));
+            if (revision == null) throw DataException.notFound("note revision");
+            try {
+                NoteEntry restored = NotesService.restore(app, note, revision);
+                sendNoStoreJson(context, req, out, 200, restored.toPublicJson());
+            } catch (IllegalArgumentException e) {
+                throw new DataException(redactError(e), 400);
+            } catch (IllegalStateException e) {
+                throw new DataException(redactError(e), 409);
+            }
+            return;
+        }
+        throw DataException.notFound("endpoint");
+    }
+
 }

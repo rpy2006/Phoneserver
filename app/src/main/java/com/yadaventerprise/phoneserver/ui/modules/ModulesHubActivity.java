@@ -32,6 +32,12 @@ public class ModulesHubActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, WebsiteHostingActivity.class)));
         findViewById(R.id.open_media_server).setOnClickListener(
                 v -> startActivity(new Intent(this, MediaServerActivity.class)));
+        findViewById(R.id.open_notes).setOnClickListener(
+                v -> startActivity(new Intent(this, NotesServerActivity.class)));
+        findViewById(R.id.open_password_vault).setOnClickListener(
+                v -> startActivity(new Intent(this, PasswordVaultActivity.class)));
+        findViewById(R.id.open_clipboard_sync).setOnClickListener(
+                v -> startActivity(new Intent(this, ClipboardSyncActivity.class)));
 
         TextView summary = findViewById(R.id.modules_status_summary);
         new Thread(() -> {

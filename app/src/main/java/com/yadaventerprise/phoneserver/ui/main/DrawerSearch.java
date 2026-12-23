@@ -59,7 +59,8 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_account) return "account settings profile user";
         if (itemId == R.id.nav_drawer_modules) {
             return "modules photo backup download manager notifications hub status page "
-                    + "automation rules website hosting media server playlists streaming";
+                    + "automation rules website hosting media server playlists streaming "
+                    + "notes server note history password vault secrets clipboard sync copy paste";
         }
         return "";
     }
