@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:background="@android:color/transparent" android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Transfer Notifications" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="16dp">
+            <Switch android:id="@+id/switch_transfer_notifications" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Enable transfer notifications" android:textColor="@color/home_text_primary" />
+            <Switch android:id="@+id/switch_transfer_completed" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Notify on completion" android:textColor="@color/home_text_primary" />
+            <Switch android:id="@+id/switch_transfer_failed" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Notify on failure/cancel" android:textColor="@color/home_text_primary" />
+            <TextView android:id="@+id/transfer_notification_permission_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+            <Button android:id="@+id/button_open_transfer_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Open notification settings" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

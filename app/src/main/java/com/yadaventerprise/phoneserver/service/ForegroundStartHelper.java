@@ -149,12 +149,17 @@ public final class ForegroundStartHelper {
 
     /** Schedules a bounded best-effort retry when an automatic start was refused. */
     public static void scheduleDeferredStart(Context context, int attempt) {
+        scheduleDeferredStartAt(context, attempt, delayForAttempt(attempt));
+    }
+
+    public static void scheduleDeferredStartAt(Context context, int attempt, long delayMs) {
         if (context == null || attempt < 1 || attempt > MAX_DEFERRED_ATTEMPTS) return;
         Context app = context.getApplicationContext();
         if (!ContentStore.getServerDesiredRunning(app)) return;
         AlarmManager alarmManager = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) return;
-        long at = System.currentTimeMillis() + delayForAttempt(attempt);
+        long safeDelay = Math.max(FIRST_DEFERRED_DELAY_MS / 2, Math.min(delayMs, MAX_DEFERRED_DELAY_MS));
+        long at = System.currentTimeMillis() + safeDelay;
         try {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, deferredPendingIntent(app, attempt));
         } catch (SecurityException e) {

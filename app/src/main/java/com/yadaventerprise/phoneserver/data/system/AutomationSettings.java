@@ -13,6 +13,15 @@ public class AutomationSettings {
     public int logRetentionDays = 30;
     public boolean serverFailureActive;
 
+    // Phase 2: network monitoring / reconnection / transfer notifications.
+    public boolean networkMonitoringEnabled = true;
+    public boolean autoReconnectEnabled = true;
+    public int reconnectMaxAttempts = 5;
+    public int reconnectBaseDelaySeconds = 10;
+    public boolean notifyTransfers = true;
+    public boolean notifyTransferCompletion = true;
+    public boolean notifyTransferFailure = true;
+
     public JSONObject toJson() throws Exception {
         JSONObject json = new JSONObject();
         json.put("autoRestartEnabled", autoRestartEnabled);
@@ -24,6 +33,13 @@ public class AutomationSettings {
         json.put("storageWarningMb", storageWarningMb);
         json.put("logRetentionDays", logRetentionDays);
         json.put("serverFailureActive", serverFailureActive);
+        json.put("networkMonitoringEnabled", networkMonitoringEnabled);
+        json.put("autoReconnectEnabled", autoReconnectEnabled);
+        json.put("reconnectMaxAttempts", clampReconnectAttempts(reconnectMaxAttempts));
+        json.put("reconnectBaseDelaySeconds", clampReconnectDelay(reconnectBaseDelaySeconds));
+        json.put("notifyTransfers", notifyTransfers);
+        json.put("notifyTransferCompletion", notifyTransferCompletion);
+        json.put("notifyTransferFailure", notifyTransferFailure);
         return json;
     }
 
@@ -39,7 +55,26 @@ public class AutomationSettings {
         settings.storageWarningMb = Math.max(10, json.optInt("storageWarningMb", 500));
         settings.logRetentionDays = Math.max(1, json.optInt("logRetentionDays", 30));
         settings.serverFailureActive = json.optBoolean("serverFailureActive", false);
+        settings.networkMonitoringEnabled = json.optBoolean("networkMonitoringEnabled", true);
+        settings.autoReconnectEnabled = json.optBoolean("autoReconnectEnabled", true);
+        settings.reconnectMaxAttempts = clampReconnectAttempts(json.optInt("reconnectMaxAttempts", 5));
+        settings.reconnectBaseDelaySeconds = clampReconnectDelay(json.optInt("reconnectBaseDelaySeconds", 10));
+        settings.notifyTransfers = json.optBoolean("notifyTransfers", true);
+        settings.notifyTransferCompletion = json.optBoolean("notifyTransferCompletion", true);
+        settings.notifyTransferFailure = json.optBoolean("notifyTransferFailure", true);
         return settings;
+    }
+
+    public static int clampReconnectAttempts(int value) {
+        if (value < 1) return 1;
+        if (value > 10) return 10;
+        return value;
+    }
+
+    public static int clampReconnectDelay(int value) {
+        if (value < 5) return 5;
+        if (value > 300) return 300;
+        return value;
     }
 
     public static AutomationSettings copy(AutomationSettings source) {

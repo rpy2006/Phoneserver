@@ -89,6 +89,17 @@ public final class ServerForegroundNotification {
         }
     }
 
+    /** Best-effort refresh for contexts that are not the foreground service instance. */
+    public static void updateRunningIfPossible(Context context) {
+        if (context == null || !ServerService.isServerRunning()) return;
+        try {
+            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) manager.notify(NOTIFICATION_ID, build(context, Status.RUNNING, ""));
+        } catch (RuntimeException e) {
+            android.util.Log.w("ServerForegroundNotification", "could not refresh status notification", e);
+        }
+    }
+
     public static void stopForeground(Service service) {
         try {
             ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);

@@ -224,12 +224,29 @@
             android:exported="false"
             android:enabled="true" />
 
+        <receiver
+            android:name="com.yadaventerprise.phoneserver.service.TransferActionReceiver"
+            android:exported="false"
+            android:enabled="true" />
+
         <activity
             android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.ServerServiceActivity"
             android:theme="@style/Theme.PhoneServer.Home"
             android:exported="false" />
         <activity
             android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.StartupRebootActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.NetworkMonitoringActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.ReconnectionSettingsActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.TransferNotificationsActivity"
             android:theme="@style/Theme.PhoneServer.Home"
             android:exported="false" />
 

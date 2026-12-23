@@ -189,6 +189,7 @@ public class ServerService extends Service {
             }
         } else if (started) {
             ServerForegroundNotification.update(this, ServerForegroundNotification.Status.RUNNING, "");
+            NetworkMonitor.onServerRunning(this);
             reportRecoveryIfNeeded();
             warnIfStorageLow();
         }
@@ -198,6 +199,7 @@ public class ServerService extends Service {
         ScheduledTaskScheduler.scheduleNext(this);
         MaintenanceScheduler.scheduleNext(this);
         ServerWatchdog.scheduleNext(this);
+        NetworkMonitor.start(this);
     }
 
     private boolean startHttpsIfEnabled() {
@@ -294,6 +296,7 @@ public class ServerService extends Service {
         if (userInitiated) {
             ServerWatchdog.cancel(this);
             WatchdogRecovery.cancel(this);
+            NetworkMonitor.stop(this);
         }
         if (wasRunning) {
             SystemEventStore.get(this).info("server", userInitiated
@@ -361,6 +364,7 @@ public class ServerService extends Service {
         }
         stopServer(false);
         releaseWakeLock();
+        NetworkMonitor.stop(this);
         ForegroundStartHelper.cancelDeferredStart(this);
         ServerForegroundNotification.stopForeground(this);
         ForegroundServiceStateStore stateStore = ForegroundServiceStateStore.get(this);

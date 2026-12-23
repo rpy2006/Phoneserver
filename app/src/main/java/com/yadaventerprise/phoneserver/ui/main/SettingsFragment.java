@@ -137,6 +137,12 @@ public class SettingsFragment extends Fragment {
                 startActivity(new Intent(requireContext(), ServerServiceActivity.class)));
         view.findViewById(R.id.row_startup_reboot).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), StartupRebootActivity.class)));
+        view.findViewById(R.id.row_network_monitoring).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.NetworkMonitoringActivity.class)));
+        view.findViewById(R.id.row_reconnection_settings).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.ReconnectionSettingsActivity.class)));
+        view.findViewById(R.id.row_transfer_notifications).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.TransferNotificationsActivity.class)));
     }
 
     @Override

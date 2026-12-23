@@ -386,6 +386,9 @@ public final class TransferManager {
         if (r.status == null) return;
         String previous = lastNotifiedStatus.put(r.id, r.status);
         if (previous == null || !previous.equals(r.status)) {
+            try {
+                com.yadaventerprise.phoneserver.service.TransferNotificationHelper.notify(app, r);
+            } catch (Exception ignored) { }
             for (Listener listener : listeners) {
                 try {
                     listener.onChanged(r);
