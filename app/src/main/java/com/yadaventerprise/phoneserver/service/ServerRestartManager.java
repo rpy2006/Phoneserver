@@ -2,7 +2,6 @@ package com.yadaventerprise.phoneserver.service;
 
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.SystemClock;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
@@ -119,11 +118,7 @@ public final class ServerRestartManager {
             intent.putExtra(EXTRA_RESTART_ACTOR, reserved.lastRestartActor);
             intent.putExtra(EXTRA_RESTART_SOURCE, reserved.lastRestartSource);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            app.startForegroundService(intent);
-        } else {
-            app.startService(intent);
-        }
+        ForegroundStartHelper.start(app, intent, true);
     }
 
     /**

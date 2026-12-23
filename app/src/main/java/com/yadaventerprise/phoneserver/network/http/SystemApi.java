@@ -1,8 +1,6 @@
 package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
-import android.content.Intent;
-import android.os.Build;
 import androidx.core.app.NotificationManagerCompat;
 import com.yadaventerprise.phoneserver.data.reliability.DiagnosticRedactor;
 import com.yadaventerprise.phoneserver.data.remote.RemoteAuditEntry;
@@ -18,6 +16,7 @@ import com.yadaventerprise.phoneserver.data.system.CrashDiagnosticStore;
 import com.yadaventerprise.phoneserver.data.system.DiagnosticsCenter;
 import com.yadaventerprise.phoneserver.data.system.MaintenanceReport;
 import com.yadaventerprise.phoneserver.data.system.SystemDiagnostics;
+import com.yadaventerprise.phoneserver.data.system.SystemEventStore;
 import com.yadaventerprise.phoneserver.data.system.SystemLogCollector;
 import com.yadaventerprise.phoneserver.data.system.SystemLogSanitizer;
 import com.yadaventerprise.phoneserver.data.system.SystemMaintenance;
@@ -628,12 +627,13 @@ public final class SystemApi {
     }
 
     private static void startService(Context context, String action) {
-        Intent intent = new Intent(context, ServerService.class);
-        if (action.equals("start")) intent.setAction(ServerService.ACTION_START);
-        else if (action.equals("stop")) intent.setAction(ServerService.ACTION_STOP);
-        else intent.setAction(ServerService.ACTION_RESTART);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent);
-        else context.startService(intent);
+        String resolved = action.equals("start") ? ServerService.ACTION_START
+                : (action.equals("stop") ? ServerService.ACTION_STOP : ServerService.ACTION_RESTART);
+        com.yadaventerprise.phoneserver.service.ForegroundStartHelper.StartResult result =
+                com.yadaventerprise.phoneserver.service.ForegroundStartHelper.start(context, resolved, true);
+        if (!result.accepted) {
+            SystemEventStore.get(context).error("server", "Service action refused: " + result.error);
+        }
     }
 
     private static int boundedInt(JSONObject body, String key, int min, int max) throws DataException {

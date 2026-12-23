@@ -181,17 +181,13 @@ public class HomeFragment extends Fragment {
         Context context = getContext();
         if (context == null) return;
         if (ServerService.isServerRunning()) {
-            Intent stop = new Intent(context, ServerService.class);
-            stop.setAction(ServerService.ACTION_STOP);
-            context.startService(stop);
+            com.yadaventerprise.phoneserver.service.ForegroundStartHelper.stopServer(context);
         } else {
             requestNotificationPermissionIfNeeded();
-            Intent start = new Intent(context, ServerService.class);
-            start.setAction(ServerService.ACTION_START);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(start);
-            } else {
-                context.startService(start);
+            com.yadaventerprise.phoneserver.service.ForegroundStartHelper.StartResult result =
+                    com.yadaventerprise.phoneserver.service.ForegroundStartHelper.startServer(context, true);
+            if (!result.accepted) {
+                Toast.makeText(context, result.error, Toast.LENGTH_LONG).show();
             }
         }
         handler.postDelayed(this::refreshLocalServerCard, 300);

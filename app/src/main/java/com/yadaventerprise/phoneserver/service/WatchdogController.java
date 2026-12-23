@@ -1,8 +1,6 @@
 package com.yadaventerprise.phoneserver.service;
 
 import android.content.Context;
-import android.content.Intent;
-import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
@@ -301,17 +299,19 @@ public final class WatchdogController {
     }
 
     private static void sendStartAction(Context app) {
-        Intent intent = new Intent(app, ServerService.class);
-        intent.setAction(ServerService.ACTION_START);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent);
-        else app.startService(intent);
+        ForegroundStartHelper.StartResult result =
+                ForegroundStartHelper.start(app, ServerService.ACTION_START, false);
+        if (!result.accepted) {
+            Log.w("WatchdogController", "start action refused: " + result.error);
+        }
     }
 
     private static void sendRestartAction(Context app) {
-        Intent intent = new Intent(app, ServerService.class);
-        intent.setAction(ServerService.ACTION_RESTART);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent);
-        else app.startService(intent);
+        ForegroundStartHelper.StartResult result =
+                ForegroundStartHelper.start(app, ServerService.ACTION_RESTART, false);
+        if (!result.accepted) {
+            Log.w("WatchdogController", "restart action refused: " + result.error);
+        }
     }
 
     private static WatchdogHistoryEntry historyEntry(String event, boolean success,

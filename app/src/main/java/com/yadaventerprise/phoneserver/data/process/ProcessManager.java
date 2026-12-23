@@ -2,8 +2,6 @@ package com.yadaventerprise.phoneserver.data.process;
 
 import android.app.ActivityManager;
 import android.content.Context;
-import android.content.Intent;
-import android.os.Build;
 import com.yadaventerprise.phoneserver.data.stats.DeviceStats;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.data.storage.BackupSchedule;
@@ -22,6 +20,7 @@ import com.yadaventerprise.phoneserver.data.watchdog.WatchdogSettingsStore;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogState;
 import com.yadaventerprise.phoneserver.data.watchdog.WatchdogStateStore;
 import com.yadaventerprise.phoneserver.service.BackupScheduler;
+import com.yadaventerprise.phoneserver.service.ForegroundStartHelper;
 import com.yadaventerprise.phoneserver.service.ScheduledTaskScheduler;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.service.ServerWatchdog;
@@ -229,9 +228,7 @@ public final class ProcessManager {
     public static void stopProcess(Context context, String id) {
         Context app = context.getApplicationContext();
         if ("server".equals(id)) {
-            Intent intent = new Intent(app, ServerService.class);
-            intent.setAction(ServerService.ACTION_STOP);
-            app.startService(intent);
+            ForegroundStartHelper.stopServer(app);
         } else if ("watchdog".equals(id)) {
             WatchdogSettings settings = WatchdogSettingsStore.get(app).get();
             settings.monitoringEnabled = false;
@@ -268,10 +265,7 @@ public final class ProcessManager {
     public static void restartProcess(Context context, String id) {
         Context app = context.getApplicationContext();
         if ("server".equals(id)) {
-            Intent intent = new Intent(app, ServerService.class);
-            intent.setAction(ServerService.ACTION_RESTART);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent);
-            else app.startService(intent);
+            ForegroundStartHelper.start(app, ServerService.ACTION_RESTART, true);
             return;
         }
         if ("watchdog".equals(id)) {
@@ -348,10 +342,7 @@ public final class ProcessManager {
 
     private static void startServer(Context app) {
         if (ServerService.isServerRunning()) return;
-        Intent intent = new Intent(app, ServerService.class);
-        intent.setAction(ServerService.ACTION_START);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent);
-        else app.startService(intent);
+        ForegroundStartHelper.start(app, ServerService.ACTION_START, false);
     }
 
     private static void syncAutomation(Context app, WatchdogSettings watchdog) {

@@ -1,8 +1,6 @@
 package com.yadaventerprise.phoneserver.network.http;
 
 import android.content.Context;
-import android.content.Intent;
-import android.os.Build;
 import com.yadaventerprise.phoneserver.data.remote.RemoteAuditEntry;
 import com.yadaventerprise.phoneserver.data.remote.RemoteAuditStore;
 import com.yadaventerprise.phoneserver.data.remote.RemoteDevice;
@@ -695,11 +693,14 @@ public final class RemoteApi {
                     "remote server control is disabled", false);
             throw DataException.forbidden("remote server control is disabled");
         }
-        Intent intent = new Intent(context, ServerService.class);
-        if (action.equals("start")) intent.setAction(ServerService.ACTION_START);
-        else intent.setAction(ServerService.ACTION_STOP);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent);
-        else context.startService(intent);
+        String resolved = action.equals("start") ? ServerService.ACTION_START : ServerService.ACTION_STOP;
+        com.yadaventerprise.phoneserver.service.ForegroundStartHelper.StartResult result =
+                com.yadaventerprise.phoneserver.service.ForegroundStartHelper.start(context, resolved, true);
+        if (!result.accepted) {
+            audit(context, req, RemoteAuditEntry.ACCESS_DENIED, caller, action,
+                    "remote server start blocked: " + result.error, false);
+            throw new DataException("could not dispatch " + action + " command", 503);
+        }
         audit(context, req, RemoteAuditEntry.SERVER_CONTROL, caller, action,
                 "remote server " + action + " requested", true);
         DataApi.sendJson(context, req, out, 200, DataApi.ok());

@@ -1,12 +1,9 @@
 package com.yadaventerprise.phoneserver.service;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.PowerManager;
 import com.yadaventerprise.phoneserver.ads.AdNetworkManager;
@@ -14,7 +11,10 @@ import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettings;
 import com.yadaventerprise.phoneserver.data.system.AutomationSettingsStore;
+import com.yadaventerprise.phoneserver.data.system.ForegroundServiceState;
+import com.yadaventerprise.phoneserver.data.system.ForegroundServiceStateStore;
 import com.yadaventerprise.phoneserver.data.system.SystemEventStore;
+import com.yadaventerprise.phoneserver.data.system.SystemLogSanitizer;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.network.http.SimpleHttpServer;
 import com.yadaventerprise.phoneserver.network.tls.HttpsConfig;
@@ -22,32 +22,52 @@ import com.yadaventerprise.phoneserver.network.tls.HttpsConfigStore;
 import com.yadaventerprise.phoneserver.network.tls.TlsCertificateStore;
 import com.yadaventerprise.phoneserver.network.tls.TlsContextFactory;
 import com.yadaventerprise.phoneserver.network.tls.TlsIdentity;
-import com.yadaventerprise.phoneserver.ui.main.MainActivity;
 import com.yadaventerprise.phoneserver.util.IconSwitcher;
-import com.yadaventerprise.phoneserver.util.NetworkUtils;
 import java.io.File;
 import javax.net.ssl.SSLContext;
 import org.json.JSONObject;
 
 public class ServerService extends Service {
 
-    public static final String CHANNEL_ID = "phone_server_channel";
-    public static final int NOTIFICATION_ID = 1001;
+    public static final String CHANNEL_ID = ServerForegroundNotification.CHANNEL_ID;
+    public static final int NOTIFICATION_ID = ServerForegroundNotification.NOTIFICATION_ID;
     public static final int PORT = 8080;
 
     public static final String ACTION_START = "com.yadaventerprise.phoneserver.START";
     public static final String ACTION_STOP = "com.yadaventerprise.phoneserver.STOP";
     public static final String ACTION_RESTART = "com.yadaventerprise.phoneserver.RESTART";
 
+    private static final long NOTIFICATION_REFRESH_INTERVAL_MS = 30_000L;
+
     private static SimpleHttpServer server;
     private static SimpleHttpServer secureServer;
     private static long startTimeMillis = 0;
     private PowerManager.WakeLock wakeLock;
+    private HandlerThread refreshThread;
+    private Handler refreshHandler;
+    private final Runnable refreshNotificationRunnable = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (isServerRunning()) {
+                    ServerForegroundNotification.update(ServerService.this,
+                            ServerForegroundNotification.Status.RUNNING, "");
+                }
+            } finally {
+                if (refreshHandler != null) {
+                    refreshHandler.postDelayed(this, NOTIFICATION_REFRESH_INTERVAL_MS);
+                }
+            }
+        }
+    };
 
     @Override
     public void onCreate() {
         super.onCreate();
-        createChannel();
+        ServerForegroundNotification.createChannel(this);
+        refreshThread = new HandlerThread("PhoneServer-NotificationStatus");
+        refreshThread.start();
+        refreshHandler = new Handler(refreshThread.getLooper());
     }
 
     @Override
@@ -55,13 +75,34 @@ public class ServerService extends Service {
         String action = intent != null ? intent.getAction() : null;
 
         if (ACTION_STOP.equals(action)) {
-            com.yadaventerprise.phoneserver.data.storage.ContentStore.setServerDesiredRunning(this, false);
+            ContentStore.setServerDesiredRunning(this, false);
+            ForegroundStartHelper.cancelDeferredStart(this);
+            ForegroundServiceStateStore stateStore = ForegroundServiceStateStore.get(this);
+            ForegroundServiceState state = stateStore.get();
+            state.status = ForegroundServiceState.STATUS_STOPPED;
+            state.lastStopMillis = System.currentTimeMillis();
+            state.consecutiveStartFailures = 0;
+            state.lastStartError = "";
+            stateStore.save(state);
+            ServerForegroundNotification.stopForeground(this);
             stopServer(true);
             stopSelf();
             return START_NOT_STICKY;
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification());
+        boolean userInitiated = intent != null
+                && intent.getBooleanExtra(ForegroundStartHelper.EXTRA_USER_INITIATED, false);
+        if (!ServerForegroundNotification.startForeground(this,
+                ServerForegroundNotification.Status.STARTING, "")) {
+            reportStartFailure("Android refused the foreground service type or notification: "
+                    + ForegroundServiceStateStore.get(this).get().lastStartError);
+            stopServer(false);
+            ServerForegroundNotification.stopForeground(this);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        refreshHandler.removeCallbacks(refreshNotificationRunnable);
+        refreshHandler.postDelayed(refreshNotificationRunnable, NOTIFICATION_REFRESH_INTERVAL_MS);
         acquireWakeLock();
         if (ACTION_RESTART.equals(action)) {
             String restartId = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_ID);
@@ -69,15 +110,29 @@ public class ServerService extends Service {
             String source = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_SOURCE);
             ServerRestartManager.executeAsync(this, restartId, actor, source,
                     () -> stopServerForRestart(),
-                    this::startServer);
+                    () -> startServer(false));
             return START_STICKY;
         }
-        startServer();
+        startServer(userInitiated);
         return START_STICKY;
     }
 
-    private void startServer() {
+    private void startServer(boolean userInitiated) {
+        ForegroundServiceStateStore stateStore = ForegroundServiceStateStore.get(this);
+        ForegroundServiceState state = stateStore.get();
+        if (!userInitiated && ForegroundStartHelper.shouldThrottleAutomaticStart(this)) {
+            String message = "Too many recent start failures; automatic retry paused for "
+                    + (ForegroundStartHelper.START_FAILURE_COOLDOWN_MS / 1000L) + "s";
+            state.status = ForegroundServiceState.STATUS_FAILED;
+            state.lastStartError = message;
+            stateStore.save(state);
+            ServerForegroundNotification.update(this, ServerForegroundNotification.Status.FAILED, message);
+            return;
+        }
         ContentStore.setServerDesiredRunning(this, true);
+        state.status = ForegroundServiceState.STATUS_STARTING;
+        state.lastStartAttemptMillis = System.currentTimeMillis();
+        stateStore.save(state);
         com.yadaventerprise.phoneserver.data.network.BandwidthLimiter.get().refresh(this);
         try {
             com.yadaventerprise.phoneserver.data.transfer.TransferManager tm = com.yadaventerprise.phoneserver.data.transfer.TransferManager.get(this);
@@ -91,6 +146,11 @@ public class ServerService extends Service {
             started = server.start();
             error = server.getLastStartError();
             if (started) {
+                state.status = ForegroundServiceState.STATUS_RUNNING;
+                state.lastSuccessfulStartMillis = System.currentTimeMillis();
+                state.consecutiveStartFailures = 0;
+                state.lastStartError = "";
+                stateStore.save(state);
                 startTimeMillis = System.currentTimeMillis();
                 ServerStats.get().reset();
                 com.yadaventerprise.phoneserver.network.http.ConnectionMonitor.reset();
@@ -106,11 +166,29 @@ public class ServerService extends Service {
             }
         } else {
             started = true;
+            state.status = ForegroundServiceState.STATUS_RUNNING;
+            state.lastSuccessfulStartMillis = System.currentTimeMillis();
+            state.consecutiveStartFailures = 0;
+            state.lastStartError = "";
+            stateStore.save(state);
         }
         boolean httpsStarted = startHttpsIfEnabled();
         if (!started && !httpsStarted) {
-            reportStartFailure(error.isEmpty() ? "The server could not bind to its port." : error);
+            String reason = error.isEmpty() ? "The server could not bind to its port." : error;
+            state = stateStore.get();
+            state.status = ForegroundServiceState.STATUS_FAILED;
+            state.consecutiveStartFailures++;
+            state.lastStartError = SystemLogSanitizer.sanitize(reason);
+            state.lastStartErrorMillis = System.currentTimeMillis();
+            stateStore.save(state);
+            reportStartFailure(reason);
+            ServerForegroundNotification.update(this, ServerForegroundNotification.Status.FAILED, reason);
+            if (!ForegroundStartHelper.shouldThrottleAutomaticStart(this)) {
+                ForegroundStartHelper.scheduleDeferredStart(this,
+                        Math.min(state.consecutiveStartFailures, ForegroundStartHelper.MAX_DEFERRED_ATTEMPTS));
+            }
         } else if (started) {
+            ServerForegroundNotification.update(this, ServerForegroundNotification.Status.RUNNING, "");
             reportRecoveryIfNeeded();
             warnIfStorageLow();
         }
@@ -252,54 +330,48 @@ public class ServerService extends Service {
     }
 
     private void acquireWakeLock() {
-        if (wakeLock == null) {
-            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PhoneServer::ServerLock");
-        }
-        if (!wakeLock.isHeld()) {
-            wakeLock.acquire();
+        try {
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                if (pm == null) return;
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PhoneServer::ServerLock");
+            }
+            if (!wakeLock.isHeld()) {
+                wakeLock.acquire();
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("ServerService", "could not acquire wake lock", e);
         }
     }
 
     private void releaseWakeLock() {
-        if (wakeLock != null && wakeLock.isHeld()) {
-            wakeLock.release();
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("ServerService", "could not release wake lock", e);
         }
-    }
-
-    private void createChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "Server Status", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Shows when your phone server is running");
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            manager.createNotificationChannel(channel);
-        }
-    }
-
-    private Notification buildNotification() {
-        Intent openIntent = new Intent(this, MainActivity.class);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT
-                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
-        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, openIntent, flags);
-
-        String ip = NetworkUtils.getLocalIpAddress();
-        HttpsConfig https = HttpsConfigStore.get(this).get();
-        String text = ip != null ? "Running at " + ip + ":" + PORT : "Running on port " + PORT;
-        if (https.enabled) text += " · HTTPS " + https.port;
-
-        return new androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("PhoneServer is online")
-                .setContentText(text)
-                .setSmallIcon(android.R.drawable.presence_online)
-                .setContentIntent(contentIntent)
-                .setOngoing(true)
-                .build();
     }
 
     @Override
     public void onDestroy() {
+        if (refreshHandler != null) {
+            refreshHandler.removeCallbacks(refreshNotificationRunnable);
+        }
         stopServer(false);
+        releaseWakeLock();
+        ForegroundStartHelper.cancelDeferredStart(this);
+        ServerForegroundNotification.stopForeground(this);
+        ForegroundServiceStateStore stateStore = ForegroundServiceStateStore.get(this);
+        ForegroundServiceState state = stateStore.get();
+        if (!ForegroundServiceState.STATUS_FAILED.equals(state.status)) {
+            state.status = ForegroundServiceState.STATUS_STOPPED;
+            stateStore.save(state);
+        }
+        if (refreshThread != null) {
+            refreshThread.quitSafely();
+        }
         super.onDestroy();
     }
 

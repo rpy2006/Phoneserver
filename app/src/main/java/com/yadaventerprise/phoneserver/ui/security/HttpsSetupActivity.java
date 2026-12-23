@@ -3,7 +3,6 @@ package com.yadaventerprise.phoneserver.ui.security;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.EditText;
@@ -218,12 +217,7 @@ public class HttpsSetupActivity extends AppCompatActivity {
 
     private void restartServer() {
         if (!ServerService.isServerRunning()) return;
-        Intent intent = new Intent(this, ServerService.class);
-        intent.setAction(ServerService.ACTION_RESTART);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent);
-        } else {
-            startService(intent);
-        }
+        com.yadaventerprise.phoneserver.service.ForegroundStartHelper.start(
+                this, ServerService.ACTION_RESTART, true);
     }
 }

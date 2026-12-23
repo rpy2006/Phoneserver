@@ -3,7 +3,6 @@ package com.yadaventerprise.phoneserver.ui.dashboard;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -251,14 +250,12 @@ public class DashboardFragment extends Fragment {
 
     private void toggleLocalServer() {
         if (ServerService.isServerRunning()) {
-            Intent stop = new Intent(getContext(), ServerService.class);
-            stop.setAction(ServerService.ACTION_STOP);
-            requireContext().startService(stop);
+            com.yadaventerprise.phoneserver.service.ForegroundStartHelper.stopServer(requireContext());
         } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                requireContext().startForegroundService(new Intent(getContext(), ServerService.class).setAction(ServerService.ACTION_START));
-            } else {
-                requireContext().startService(new Intent(getContext(), ServerService.class).setAction(ServerService.ACTION_START));
+            com.yadaventerprise.phoneserver.service.ForegroundStartHelper.StartResult result =
+                    com.yadaventerprise.phoneserver.service.ForegroundStartHelper.startServer(requireContext(), true);
+            if (!result.accepted) {
+                Toast.makeText(requireContext(), result.error, Toast.LENGTH_LONG).show();
             }
         }
         handler.postDelayed(this::pollAllServers, 400);

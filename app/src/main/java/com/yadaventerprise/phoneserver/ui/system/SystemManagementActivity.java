@@ -3,7 +3,6 @@ package com.yadaventerprise.phoneserver.ui.system;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
@@ -444,11 +443,10 @@ public class SystemManagementActivity extends AppCompatActivity {
     }
 
     private void sendServiceAction(String action) {
-        Intent intent = new Intent(this, ServerService.class);
-        intent.setAction(action);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
-        else startService(intent);
-        Toast.makeText(this, "Server command sent", Toast.LENGTH_SHORT).show();
+        com.yadaventerprise.phoneserver.service.ForegroundStartHelper.StartResult result =
+                com.yadaventerprise.phoneserver.service.ForegroundStartHelper.start(this, action, true);
+        Toast.makeText(this, result.accepted ? "Server command sent" : result.error,
+                result.accepted ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
         handler.postDelayed(this::refreshAll, 900);
     }
 

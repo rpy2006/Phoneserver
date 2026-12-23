@@ -24,6 +24,10 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationView;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.ads.AdNetworkActivity;
+import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.service.ForegroundStartHelper;
+import com.yadaventerprise.phoneserver.service.ServerRestartManager;
+import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.ui.api.ApiDocsActivity;
 import com.yadaventerprise.phoneserver.ui.api.ApiEditorActivity;
 import com.yadaventerprise.phoneserver.ui.docs.DeveloperDocsActivity;
@@ -113,7 +117,20 @@ public class MainActivity extends AppCompatActivity {
         }
         showPage(restoredPage);
         initialPageSelection = false;
+        reconcileDesiredServerState();
         StartupTrace.write(this, "MainActivity.onCreate:done");
+    }
+
+    /** Best-effort restart when the user wants the server running but Android killed the process. */
+    private void reconcileDesiredServerState() {
+        try {
+            if (!ContentStore.getServerDesiredRunning(this) || ServerService.isServerRunning()
+                    || ServerRestartManager.isRestartInProgress(this)) return;
+            ForegroundStartHelper.cancelDeferredStart(this);
+            ForegroundStartHelper.startServer(this, false);
+        } catch (Exception e) {
+            android.util.Log.w("MainActivity", "could not restore foreground server", e);
+        }
     }
 
     private void bindDrawerSearch() {

@@ -22,6 +22,8 @@ import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.ads.AdNetworkActivity;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.service.ServerService;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.ServerServiceActivity;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.StartupRebootActivity;
 import com.yadaventerprise.phoneserver.ui.network.AdvancedNetworkingActivity;
 import com.yadaventerprise.phoneserver.ui.security.SecurityCenterActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AccountSettingsActivity;
@@ -130,6 +132,11 @@ public class SettingsFragment extends Fragment {
 
         view.findViewById(R.id.row_ad_network).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AdNetworkActivity.class)));
+
+        view.findViewById(R.id.row_server_service).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), ServerServiceActivity.class)));
+        view.findViewById(R.id.row_startup_reboot).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), StartupRebootActivity.class)));
     }
 
     @Override

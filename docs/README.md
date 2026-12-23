@@ -25,6 +25,7 @@ This folder is the **canonical** documentation set; the root [README](../README.
 - [Architecture](architecture/overview.md) — package layout, layering, request flow, and design decisions.
 - [Storage layout](architecture/storage.md) — SQLite, encrypted JSON, app-private files, and shared media.
 - [Modules (Phases 1-4)](modules/README.md) — Photo Backup, Download Manager, Notification Hub, Status Page, Automation Hub, Website Hosting, Media Server, Notes Server, Password Vault, Clipboard Sync, QR Manager, Database Browser.
+- [Advanced Android Features — Phase 1](android-features/phase1-foreground-service.md) — foreground server service, persistent status notification, boot startup, and Android background-start limits.
 - [Server Watchdog](features/watchdog.md) — health monitoring, automatic recovery, dashboard and notifications.
 - [Process Manager](features/process-manager.md) — PhoneServer-owned services, workers, task controls and history.
 - [Resource Monitor](features/resource-monitor.md) — CPU/RAM/storage/battery/network metrics, charts and threshold alerts.
