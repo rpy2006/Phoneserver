@@ -29,8 +29,8 @@ blocked until DB-backed backup suites run on a supported host.
 | Phase 3: Notes Server | `DatabaseManager`/`FileStore` | Needs notes model, search, versioning. |
 | Phase 3: Password Vault | `SecretBox`, `HostSecretBox`, `SecurityPaths`, Android Keystore, `MfaGate` | Needs encrypted vault records and locking. |
 | Phase 3: Clipboard Sync | `ShareStore`, `RemoteSessionGuard`, `JsonStorage` encryption | Needs encrypted clipboard history and scoped sync. |
-| Phase 4: QR Manager | `ui/qr`, `ShareQrActivity`, QR generation in sharing | Needs saved QR catalog and batch export. |
-| Phase 4: Database Browser | `DatabaseManager`, `SqlGuard`, `SqlWorkspaceActivity`, `DataApi` databases | Needs saved queries, schema browser and safe export. |
+| Phase 4: QR Manager | `ui/qr`, `ShareQrActivity`, QR generation in sharing | Implemented: saved QR catalog (encrypted at rest), render/save API, QR Manager UI. Batch export can be added later without breaking API. |
+| Phase 4: Database Browser | `DatabaseManager`, `SqlGuard`, `SqlWorkspaceActivity`, `DataApi` databases | Implemented: schema browser, guarded read/write query endpoint, saved query templates. Uses existing DB export endpoints; no duplicate DB system. |
 
 ### Cross-cutting components to reuse (do not duplicate)
 - **Routing/auth**: `DataApi.dispatch` → `/api/v1/*`, `TokenPolicy` permissions,

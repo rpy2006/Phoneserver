@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/home_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp">
+        <ImageView android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Database Browser"
+            android:textColor="@color/home_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Browse project databases using the existing safe DB engine. Read-only queries by default." android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Project" android:textColor="@color/home_text_primary" />
+            <Spinner android:id="@+id/db_project_spinner" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <Button android:id="@+id/db_load" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Load databases" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Database" android:textColor="@color/home_text_primary" />
+            <Spinner android:id="@+id/db_name_spinner" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <Button android:id="@+id/db_show_schema" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Show schema" />
+
+            <TextView android:id="@+id/db_schema_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_home_card" android:padding="8dp" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:text="Schema will appear here." />
+
+            <EditText android:id="@+id/db_query_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="Saved query name (optional)" android:textColor="@color/home_text_primary" />
+            <EditText android:id="@+id/db_sql_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="SELECT * FROM sqlite_master LIMIT 20" android:minLines="3" android:gravity="top" android:inputType="textMultiLine" android:textColor="@color/home_text_primary" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                <Button android:id="@+id/db_run" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Run read-only" />
+                <Button android:id="@+id/db_save_query" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Save query" />
+            </LinearLayout>
+            <Button android:id="@+id/db_load_saved" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Load latest saved query" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Result" android:textColor="@color/home_text_primary" android:textStyle="bold" />
+            <TextView android:id="@+id/db_result_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_home_card" android:padding="8dp" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:text="Results will appear here." />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

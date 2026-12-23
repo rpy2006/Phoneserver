@@ -13,8 +13,16 @@ import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardEntry;
 import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardPolicy;
 import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardStore;
 import com.yadaventerprise.phoneserver.data.modules.clipboard.ClipboardSyncService;
+import com.yadaventerprise.phoneserver.data.modules.dbbrowser.DbBrowserPolicy;
+import com.yadaventerprise.phoneserver.data.modules.dbbrowser.DbBrowserStore;
+import com.yadaventerprise.phoneserver.data.modules.dbbrowser.SavedQuery;
 import com.yadaventerprise.phoneserver.data.modules.downloads.DownloadManagerService;
 import com.yadaventerprise.phoneserver.data.modules.notes.NoteEntry;
+import com.yadaventerprise.phoneserver.data.modules.qr.QrConfig;
+import com.yadaventerprise.phoneserver.data.modules.qr.QrEntry;
+import com.yadaventerprise.phoneserver.data.modules.qr.QrPolicy;
+import com.yadaventerprise.phoneserver.data.modules.qr.QrService;
+import com.yadaventerprise.phoneserver.data.modules.qr.QrStore;
 import com.yadaventerprise.phoneserver.data.modules.notes.NoteRevision;
 import com.yadaventerprise.phoneserver.data.modules.notes.NotesConfig;
 import com.yadaventerprise.phoneserver.data.modules.notes.NotesPolicy;
@@ -349,6 +357,18 @@ public final class ModulesApi {
             endpoints.put("POST " + DataApi.BASE + "/modules/clipboard/capture");
             endpoints.put("GET/DELETE " + DataApi.BASE + "/modules/clipboard/{id}");
             endpoints.put("POST " + DataApi.BASE + "/modules/clipboard/apply/{id}");
+            endpoints.put("GET/PATCH " + DataApi.BASE + "/modules/qr");
+            endpoints.put("POST " + DataApi.BASE + "/modules/qr/render");
+            endpoints.put("GET/POST " + DataApi.BASE + "/modules/qr/items");
+            endpoints.put("GET/PATCH/DELETE " + DataApi.BASE + "/modules/qr/items/{id}");
+            endpoints.put("GET " + DataApi.BASE + "/modules/qr/items/{id}/image");
+            endpoints.put("GET " + DataApi.BASE + "/modules/dbbrowser");
+            endpoints.put("GET " + DataApi.BASE + "/modules/dbbrowser/{projectId}/databases");
+            endpoints.put("GET " + DataApi.BASE + "/modules/dbbrowser/{projectId}/databases/{db}/tables");
+            endpoints.put("GET " + DataApi.BASE + "/modules/dbbrowser/{projectId}/databases/{db}/tables/{table}");
+            endpoints.put("POST " + DataApi.BASE + "/modules/dbbrowser/{projectId}/databases/{db}/query");
+            endpoints.put("GET/POST " + DataApi.BASE + "/modules/dbbrowser/{projectId}/saved-queries");
+            endpoints.put("DELETE " + DataApi.BASE + "/modules/dbbrowser/{projectId}/saved-queries/{id}");
             DataApi.sendJson(context, req, out, 200, DataApi.wrap("endpoints", endpoints));
             return;
         }
@@ -373,6 +393,10 @@ public final class ModulesApi {
             handleVault(context, req, out, auth, method, parts);
         } else if ("clipboard".equals(section)) {
             handleClipboard(context, req, out, auth, method, parts);
+        } else if ("qr".equals(section)) {
+            handleQr(context, req, out, auth, method, parts);
+        } else if ("dbbrowser".equals(section)) {
+            handleDbBrowser(context, req, out, auth, method, parts);
         } else {
             throw DataException.notFound("module");
         }
@@ -1349,6 +1373,256 @@ public final class ModulesApi {
         throw DataException.notFound("endpoint");
     }
 
+
+    // ---- qr ----
+
+    private static void handleQr(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                 DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        QrStore store = QrStore.get(app);
+        if (parts.size() == 2) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONObject json = new JSONObject();
+                json.put("config", store.getConfig().publicJson());
+                JSONArray items = new JSONArray();
+                for (QrEntry e : store.entries()) items.put(e.toPublicJson());
+                json.put("items", items);
+                sendNoStoreJson(context, req, out, 200, json);
+                return;
+            }
+            if (method.equals("PATCH")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                QrConfig config = store.getConfig();
+                if (body.has("enabled")) config.enabled = body.optBoolean("enabled", config.enabled);
+                if (body.has("maxItems")) config.maxItems = Math.max(QrConfig.MIN_ITEMS, Math.min(QrConfig.MAX_ITEMS, body.optInt("maxItems", config.maxItems)));
+                if (body.has("defaultSize")) config.defaultSize = QrPolicy.clampSize(body.optInt("defaultSize", config.defaultSize));
+                store.saveConfig(config);
+                DataApi.sendJson(context, req, out, 200, config.publicJson());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        String action = parts.get(2);
+        if ("render".equals(action) && parts.size() == 3) {
+            DataApi.requireMethod(method, "POST");
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            JSONObject body = DataApi.readJson(req);
+            try {
+                byte[] png = QrService.renderPng(body.optString("content", ""), body.optInt("size", QrPolicy.DEFAULT_SIZE), body.optInt("margin", QrPolicy.DEFAULT_MARGIN));
+                DataApi.writeRaw(out, 200, "OK", "image/png", png, context, req, "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff");
+            } catch (IllegalArgumentException e) {
+                throw new DataException("qr content is invalid", 400);
+            } catch (Exception e) {
+                throw new DataException("qr render failed", 400);
+            }
+            return;
+        }
+        if ("items".equals(action)) {
+            if (parts.size() == 3) {
+                if (method.equals("GET")) {
+                    DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                    JSONArray arr = new JSONArray(); for (QrEntry e : store.entries()) arr.put(e.toPublicJson());
+                    sendNoStoreJson(context, req, out, 200, DataApi.wrap("items", arr));
+                    return;
+                }
+                if (method.equals("POST")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    JSONObject body = DataApi.readJson(req);
+                    try {
+                        QrEntry entry = QrService.create(app, body.optString("name", ""), body.optString("content", ""), body.optInt("size", 0), body.optInt("margin", QrPolicy.DEFAULT_MARGIN));
+                        sendNoStoreJson(context, req, out, 201, entry.toPublicJson());
+                    } catch (IllegalArgumentException e) { throw new DataException("qr content is invalid", 400); }
+                    catch (IllegalStateException e) { throw new DataException(redactError(e), 409); }
+                    return;
+                }
+                throw new DataException("method not allowed", 405);
+            }
+            QrEntry entry = store.find(parts.get(3));
+            if (entry == null) throw DataException.notFound("qr item");
+            if (parts.size() == 4) {
+                if (method.equals("GET")) { DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ); sendNoStoreJson(context, req, out, 200, entry.toPublicJson()); return; }
+                if (method.equals("PATCH")) {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    JSONObject body = DataApi.readJson(req);
+                    try {
+                        QrEntry updated = QrService.update(app, entry, body.has("name") ? body.optString("name", "") : null,
+                                body.has("content") ? body.optString("content", "") : null,
+                                body.has("size") ? Integer.valueOf(body.optInt("size", entry.size)) : null,
+                                body.has("margin") ? Integer.valueOf(body.optInt("margin", entry.margin)) : null);
+                        sendNoStoreJson(context, req, out, 200, updated.toPublicJson());
+                    } catch (IllegalArgumentException e) { throw new DataException("qr content is invalid", 400); }
+                    catch (IllegalStateException e) { throw new DataException(redactError(e), 409); }
+                    return;
+                }
+                if (method.equals("DELETE")) { requireAdmin(auth); store.delete(entry.id); DataApi.sendJson(context, req, out, 200, DataApi.ok()); return; }
+                throw new DataException("method not allowed", 405);
+            }
+            if (parts.size() == 5 && "image".equals(parts.get(4))) {
+                DataApi.requireMethod(method, "GET");
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                try {
+                    byte[] png = QrService.renderPng(entry.plainContent(), entry.size, entry.margin);
+                    DataApi.writeRaw(out, 200, "OK", "image/png", png, context, req, "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Disposition: inline; filename=\"qr-" + entry.id + ".png\"");
+                } catch (Exception e) { throw new DataException("qr render failed", 400); }
+                return;
+            }
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    // ---- db browser ----
+
+    private static void handleDbBrowser(Context context, SimpleHttpServer.Request req, OutputStream out,
+                                        DataApi.Auth auth, String method, List<String> parts) throws Exception {
+        Context app = context.getApplicationContext();
+        if (parts.size() == 2) {
+            DataApi.requireMethod(method, "GET");
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            JSONObject json = new JSONObject();
+            json.put("limits", new JSONObject().put("defaultRowLimit", com.yadaventerprise.phoneserver.data.database.DatabaseManager.DEFAULT_ROW_LIMIT)
+                    .put("maxRowLimit", com.yadaventerprise.phoneserver.data.database.DatabaseManager.MAX_ROW_LIMIT)
+                    .put("maxSavedQueries", DbBrowserPolicy.MAX_SAVED));
+            json.put("note", "Use /api/v1/projects/{projectId}/databases for create/delete and raw SQL; this module adds browsing and saved queries.");
+            DataApi.sendJson(context, req, out, 200, json);
+            return;
+        }
+        String projectId = parts.get(2);
+        ProjectStore.require(app, projectId);
+        DataApi.requireProjectAccess(auth, projectId);
+        DbBrowserStore store = DbBrowserStore.get(app);
+        if (parts.size() == 4 && "saved-queries".equals(parts.get(3))) {
+            if (method.equals("GET")) {
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONArray arr = new JSONArray();
+                for (SavedQuery q : store.list()) if (projectId.equals(q.projectId)) arr.put(q.toJson());
+                DataApi.sendJson(context, req, out, 200, DataApi.wrap("queries", arr));
+                return;
+            }
+            if (method.equals("POST")) {
+                DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                JSONObject body = DataApi.readJson(req);
+                SavedQuery q = SavedQuery.create(projectId, body.optString("dbName", ""), body.optString("name", ""), body.optString("sql", ""), body.optBoolean("readOnly", true), System.currentTimeMillis());
+                if (q.name.isEmpty()) throw new DataException("query name is required", 400);
+                String err = DbBrowserPolicy.validateSql(q.sql, !q.readOnly);
+                if (err != null) throw new DataException(err, 400);
+                if (!q.dbName.isEmpty()) com.yadaventerprise.phoneserver.data.database.DatabaseManager.require(app, projectId, q.dbName);
+                if (!store.save(q)) throw new DataException("saved query limit reached", 400);
+                DataApi.sendJson(context, req, out, 201, q.toJson());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        if (parts.size() == 5 && "saved-queries".equals(parts.get(3))) {
+            if (method.equals("DELETE")) {
+                requireAdmin(auth);
+                SavedQuery q = store.find(parts.get(4));
+                if (q == null || !projectId.equals(q.projectId)) throw DataException.notFound("saved query");
+                store.delete(q.id);
+                DataApi.sendJson(context, req, out, 200, DataApi.ok());
+                return;
+            }
+            throw new DataException("method not allowed", 405);
+        }
+        if (parts.size() == 4 && "databases".equals(parts.get(3))) {
+            DataApi.requireMethod(method, "GET");
+            DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+            JSONArray arr = new JSONArray();
+            for (com.yadaventerprise.phoneserver.data.database.Records.DbRecord db : com.yadaventerprise.phoneserver.data.database.DatabaseManager.list(app, projectId)) {
+                JSONObject o = new JSONObject();
+                o.put("id", db.id); o.put("name", db.name); o.put("fileName", db.fileName); o.put("sizeBytes", db.sizeBytes); o.put("updatedAt", db.updatedAt);
+                arr.put(o);
+            }
+            DataApi.sendJson(context, req, out, 200, DataApi.wrap("databases", arr));
+            return;
+        }
+        if (parts.size() >= 5 && "databases".equals(parts.get(3))) {
+            String dbName = parts.get(4);
+            com.yadaventerprise.phoneserver.data.database.DatabaseManager.require(app, projectId, dbName);
+            if (parts.size() == 6 && "tables".equals(parts.get(5))) {
+                DataApi.requireMethod(method, "GET");
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                JSONArray arr = new JSONArray();
+                for (com.yadaventerprise.phoneserver.data.database.Records.TableInfo t : com.yadaventerprise.phoneserver.data.database.DatabaseManager.listTables(app, projectId, dbName)) {
+                    JSONObject o = new JSONObject(); o.put("name", t.name); o.put("type", t.type); o.put("rowCount", t.rowCount); arr.put(o);
+                }
+                DataApi.sendJson(context, req, out, 200, DataApi.wrap("tables", arr));
+                return;
+            }
+            if (parts.size() == 7 && "tables".equals(parts.get(5))) {
+                DataApi.requireMethod(method, "GET");
+                DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                com.yadaventerprise.phoneserver.data.database.Records.TableInfo t = com.yadaventerprise.phoneserver.data.database.DatabaseManager.tableInfo(app, projectId, dbName, parts.get(6));
+                if (t == null) throw DataException.notFound("table");
+                JSONObject o = new JSONObject(); o.put("name", t.name); o.put("type", t.type); o.put("rowCount", t.rowCount);
+                JSONArray cols = new JSONArray();
+                for (com.yadaventerprise.phoneserver.data.database.Records.ColumnInfo c : t.columns) {
+                    JSONObject cj = new JSONObject(); cj.put("name", c.name); cj.put("type", c.type); cj.put("notNull", c.notNull); cj.put("primaryKey", c.primaryKey); cj.put("defaultValue", c.defaultValue); cols.put(cj);
+                }
+                o.put("columns", cols);
+                JSONArray idx = new JSONArray();
+                for (com.yadaventerprise.phoneserver.data.database.Records.IndexInfo i : t.indexes) { JSONObject ij = new JSONObject(); ij.put("name", i.name); ij.put("unique", i.unique); idx.put(ij); }
+                o.put("indexes", idx);
+                DataApi.sendJson(context, req, out, 200, o);
+                return;
+            }
+            if (parts.size() == 6 && "query".equals(parts.get(5))) {
+                DataApi.requireMethod(method, "POST");
+                JSONObject body = DataApi.readJson(req);
+                String sql = body.optString("sql", "");
+                boolean readOnly = body.optBoolean("readOnly", true);
+                String err = DbBrowserPolicy.validateSql(sql, !readOnly);
+                if (err != null) throw new DataException(err, 400);
+                java.util.List<Object> params = toParams(body.optJSONArray("params"));
+                Integer limit = body.has("limit") ? Integer.valueOf(Math.max(1, body.optInt("limit", com.yadaventerprise.phoneserver.data.database.DatabaseManager.DEFAULT_ROW_LIMIT))) : Integer.valueOf(com.yadaventerprise.phoneserver.data.database.DatabaseManager.DEFAULT_ROW_LIMIT);
+                Integer offset = body.has("offset") ? Integer.valueOf(Math.max(0, body.optInt("offset", 0))) : Integer.valueOf(0);
+                if (readOnly) {
+                    DataApi.requirePermission(auth, TokenPolicy.SYSTEM_READ);
+                    com.yadaventerprise.phoneserver.data.database.Records.QueryResult r = com.yadaventerprise.phoneserver.data.database.DatabaseManager.execute(app, projectId, dbName, sql, params, limit, offset, null, false);
+                    sendNoStoreJson(context, req, out, 200, queryResultJson(r));
+                } else {
+                    DataApi.requireWrite(auth, TokenPolicy.SYSTEM_WRITE);
+                    com.yadaventerprise.phoneserver.data.database.Records.QueryResult r = com.yadaventerprise.phoneserver.data.database.DatabaseManager.execute(app, projectId, dbName, sql, params, null, null, null, true);
+                    sendNoStoreJson(context, req, out, 200, queryResultJson(r));
+                }
+                return;
+            }
+        }
+        throw DataException.notFound("endpoint");
+    }
+
+    private static java.util.List<Object> toParams(org.json.JSONArray array) {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        if (array == null) return out;
+        for (int i = 0; i < array.length(); i++) {
+            Object v = array.opt(i);
+            if (v == null || v == JSONObject.NULL) out.add(null);
+            else out.add(v);
+        }
+        return out;
+    }
+
+    private static JSONObject queryResultJson(com.yadaventerprise.phoneserver.data.database.Records.QueryResult r) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("type", r.isSelect ? "rows" : "write");
+        o.put("keyword", r.keyword == null ? "" : r.keyword);
+        o.put("rowCount", r.rows == null ? 0 : r.rows.size());
+        o.put("rowsAffected", r.rowsAffected);
+        o.put("truncated", r.truncated);
+        o.put("durationMs", r.durationMs);
+        o.put("columns", r.columns == null ? new JSONArray() : new JSONArray(r.columns));
+        JSONArray rows = new JSONArray();
+        if (r.rows != null) {
+            for (java.util.List<Object> row : r.rows) {
+                JSONArray jr = new JSONArray();
+                if (row != null) for (Object v : row) jr.put(v);
+                rows.put(jr);
+            }
+        }
+        o.put("rows", rows);
+        return o;
+    }
     private static JSONArray publicVaultEntries(List<VaultEntry> entries, DataApi.Auth auth) throws Exception {
         JSONArray arr = new JSONArray();
         for (VaultEntry entry : entries) {

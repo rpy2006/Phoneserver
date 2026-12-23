@@ -38,6 +38,10 @@ public class ModulesHubActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, PasswordVaultActivity.class)));
         findViewById(R.id.open_clipboard_sync).setOnClickListener(
                 v -> startActivity(new Intent(this, ClipboardSyncActivity.class)));
+        findViewById(R.id.open_qr_manager).setOnClickListener(
+                v -> startActivity(new Intent(this, QrManagerActivity.class)));
+        findViewById(R.id.open_db_browser).setOnClickListener(
+                v -> startActivity(new Intent(this, DbBrowserActivity.class)));
 
         TextView summary = findViewById(R.id.modules_status_summary);
         new Thread(() -> {

@@ -245,7 +245,7 @@ public final class JsonStorage {
             byte[] combined = new byte[iv.length + cipherText.length];
             System.arraycopy(iv, 0, combined, 0, iv.length);
             System.arraycopy(cipherText, 0, combined, iv.length, cipherText.length);
-            return Base64.encodeToString(combined, Base64.NO_WRAP);
+            return base64Encode(combined);
         } catch (Exception e) {
             throw new IOException("encryption failed", e);
         }
@@ -254,7 +254,7 @@ public final class JsonStorage {
     private static String decrypt(String encoded, File dir) throws IOException {
         try {
             SecretKey key = getOrCreateKey(dir);
-            byte[] combined = Base64.decode(encoded, Base64.NO_WRAP);
+            byte[] combined = base64Decode(encoded);
             byte[] iv = new byte[IV_LENGTH];
             byte[] cipherText = new byte[combined.length - IV_LENGTH];
             System.arraycopy(combined, 0, iv, 0, IV_LENGTH);
@@ -266,6 +266,34 @@ public final class JsonStorage {
             return new String(plain, StandardCharsets.UTF_8);
         } catch (Exception e) {
             throw new IOException("decryption failed", e);
+        }
+    }
+
+    private static String base64Encode(byte[] bytes) {
+        try {
+            String v = Base64.encodeToString(bytes, Base64.NO_WRAP);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Throwable ignored) { }
+        // Host JVM fallback (android.jar stubs may return null). Reflection avoids NewApi lint.
+        try {
+            Object encoder = Class.forName("java.util.Base64").getMethod("getEncoder").invoke(null);
+            Object noPad = encoder.getClass().getMethod("withoutPadding").invoke(encoder);
+            return (String) noPad.getClass().getMethod("encodeToString", byte[].class).invoke(noPad, (Object) bytes);
+        } catch (Throwable t) {
+            throw new IllegalStateException("base64 encode unavailable", t);
+        }
+    }
+
+    private static byte[] base64Decode(String value) {
+        try {
+            byte[] v = Base64.decode(value, Base64.NO_WRAP);
+            if (v != null && v.length > 0) return v;
+        } catch (Throwable ignored) { }
+        try {
+            Object decoder = Class.forName("java.util.Base64").getMethod("getDecoder").invoke(null);
+            return (byte[]) decoder.getClass().getMethod("decode", String.class).invoke(decoder, value);
+        } catch (Throwable t) {
+            throw new IllegalStateException("base64 decode unavailable", t);
         }
     }
 }

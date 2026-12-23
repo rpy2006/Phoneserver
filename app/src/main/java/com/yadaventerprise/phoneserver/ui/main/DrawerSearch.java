@@ -60,7 +60,7 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_modules) {
             return "modules photo backup download manager notifications hub status page "
                     + "automation rules website hosting media server playlists streaming "
-                    + "notes server note history password vault secrets clipboard sync copy paste";
+                    + "notes server note history password vault secrets clipboard sync copy paste qr manager qr code database browser saved query schema browser";
         }
         return "";
     }

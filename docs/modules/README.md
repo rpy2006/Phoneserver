@@ -18,7 +18,8 @@ permissions, rate limits, quotas and concurrency guards.
 | 3 | Notes Server | [NOTES_SERVER.md](NOTES_SERVER.md) | Implemented |
 | 3 | Password Vault | [PASSWORD_VAULT.md](PASSWORD_VAULT.md) | Implemented |
 | 3 | Clipboard Sync | [CLIPBOARD_SYNC.md](CLIPBOARD_SYNC.md) | Implemented |
-| 4 | QR Manager, Database Browser | — | Planned |
+| 4 | QR Manager | [qr-manager.md](qr-manager.md) | Implemented |
+| 4 | Database Browser | [database-browser.md](database-browser.md) | Implemented |
 
 Backup & Disaster Recovery 2.0 Phase 2 remains gated until DB-backed backup
 suites run on a supported host/device. See [PHASE1_PLAN.md](PHASE1_PLAN.md) for

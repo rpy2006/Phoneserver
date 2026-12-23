@@ -212,7 +212,7 @@
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:background="@drawable/bg_home_card"
-                android:padding="16dp">
+                android:padding="16dp" android:layout_marginBottom="14dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Clipboard Sync" android:textColor="@color/home_text_primary"
                     android:textSize="16sp" android:textStyle="bold" />
@@ -223,6 +223,38 @@
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_marginTop="10dp" android:padding="8dp"
                     android:text="Open clipboard →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp" android:layout_marginBottom="14dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="QR Manager" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Generate and save QR codes locally; saved payloads encrypted at rest"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_qr_manager"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Open QR manager →" android:textColor="@color/home_accent"
+                    android:textSize="14sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_home_card"
+                android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Database Browser" android:textColor="@color/home_text_primary"
+                    android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Browse schemas and run guarded read-only queries on project databases"
+                    android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                <TextView android:id="@+id/open_db_browser"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:padding="8dp"
+                    android:text="Open DB browser →" android:textColor="@color/home_accent"
                     android:textSize="14sp" android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

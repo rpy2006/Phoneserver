@@ -38,10 +38,14 @@ public final class ModuleSecretBox {
 
     private static boolean isHostTest() {
         try {
-            return "robolectric".equalsIgnoreCase(android.os.Build.FINGERPRINT);
+            if ("robolectric".equalsIgnoreCase(android.os.Build.FINGERPRINT)) return true;
         } catch (Throwable ignored) {
-            return false;
+            // No Android runtime classes available: use host-safe box.
+            return true;
         }
+        // Plain JVM unit tests (non-Robolectric) have android.jar stubs but no Keystore.
+        String vmVendor = System.getProperty("java.vm.vendor", "");
+        return !"The Android Project".equals(vmVendor);
     }
 
     /** Encrypts a secret; returns {@code ""} for empty input. */
