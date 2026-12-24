@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:background="@android:color/transparent" android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Battery &amp; Thermal" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/power_status_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/home_text_primary" android:textSize="13sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
+                <Button android:id="@+id/button_refresh_power" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Refresh" />
+                <Button android:id="@+id/button_open_power_settings" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Battery settings" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="How these readings work" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Battery level, charging state, and battery temperature come from the system battery broadcast. Thermal status uses PowerManager.getCurrentThermalStatus() on Android 10 (API 29)+; older devices show 'Unavailable'. CPU is read from /proc/stat or /proc/loadavg when the kernel allows it, otherwise from this app's own process CPU time. RAM comes from ActivityManager.MemoryInfo and app PSS from Debug.MemoryInfo. Values that the platform does not provide are shown as 'Unavailable' - no estimates or invented numbers."
+                android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

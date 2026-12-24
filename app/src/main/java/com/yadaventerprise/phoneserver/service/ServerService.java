@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.PowerManager;
 import com.yadaventerprise.phoneserver.ads.AdNetworkManager;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
@@ -42,7 +41,6 @@ public class ServerService extends Service {
     private static SimpleHttpServer server;
     private static SimpleHttpServer secureServer;
     private static long startTimeMillis = 0;
-    private PowerManager.WakeLock wakeLock;
     private HandlerThread refreshThread;
     private Handler refreshHandler;
     private final Runnable refreshNotificationRunnable = new Runnable() {
@@ -56,6 +54,21 @@ public class ServerService extends Service {
             } finally {
                 if (refreshHandler != null) {
                     refreshHandler.postDelayed(this, NOTIFICATION_REFRESH_INTERVAL_MS);
+                }
+            }
+        }
+    };
+    private final Runnable wakeLockRenewRunnable = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (!WakeLockManager.applyPolicy(ServerService.this)) {
+                    return; // disabled or unavailable; do not keep rescheduling
+                }
+            } finally {
+                if (refreshHandler != null && WakeLockManager.isHeld()) {
+                    refreshHandler.postDelayed(this, WakeLockManager.computeRenewIntervalMs(
+                            AutomationSettingsStore.get(ServerService.this).get().wakeLockTimeoutMinutes));
                 }
             }
         }
@@ -84,6 +97,8 @@ public class ServerService extends Service {
             state.consecutiveStartFailures = 0;
             state.lastStartError = "";
             stateStore.save(state);
+            if (refreshHandler != null) refreshHandler.removeCallbacks(wakeLockRenewRunnable);
+            WakeLockManager.release(this);
             ServerForegroundNotification.stopForeground(this);
             stopServer(true);
             stopSelf();
@@ -96,14 +111,16 @@ public class ServerService extends Service {
                 ServerForegroundNotification.Status.STARTING, "")) {
             reportStartFailure("Android refused the foreground service type or notification: "
                     + ForegroundServiceStateStore.get(this).get().lastStartError);
+            WakeLockManager.release(this);
             stopServer(false);
             ServerForegroundNotification.stopForeground(this);
             stopSelf();
             return START_NOT_STICKY;
         }
         refreshHandler.removeCallbacks(refreshNotificationRunnable);
+        refreshHandler.removeCallbacks(wakeLockRenewRunnable);
         refreshHandler.postDelayed(refreshNotificationRunnable, NOTIFICATION_REFRESH_INTERVAL_MS);
-        acquireWakeLock();
+        scheduleWakeLockPolicy();
         if (ACTION_RESTART.equals(action)) {
             String restartId = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_ID);
             String actor = intent.getStringExtra(ServerRestartManager.EXTRA_RESTART_ACTOR);
@@ -290,7 +307,8 @@ public class ServerService extends Service {
         }
         startTimeMillis = 0;
         if (userInitiated) {
-            releaseWakeLock();
+            if (refreshHandler != null) refreshHandler.removeCallbacks(wakeLockRenewRunnable);
+            WakeLockManager.release(this);
         }
         IconSwitcher.setOnline(this, false);
         if (userInitiated) {
@@ -332,28 +350,12 @@ public class ServerService extends Service {
         return System.currentTimeMillis() - startTimeMillis;
     }
 
-    private void acquireWakeLock() {
-        try {
-            if (wakeLock == null) {
-                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-                if (pm == null) return;
-                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PhoneServer::ServerLock");
-            }
-            if (!wakeLock.isHeld()) {
-                wakeLock.acquire();
-            }
-        } catch (RuntimeException e) {
-            android.util.Log.w("ServerService", "could not acquire wake lock", e);
-        }
-    }
-
-    private void releaseWakeLock() {
-        try {
-            if (wakeLock != null && wakeLock.isHeld()) {
-                wakeLock.release();
-            }
-        } catch (RuntimeException e) {
-            android.util.Log.w("ServerService", "could not release wake lock", e);
+    private void scheduleWakeLockPolicy() {
+        boolean held = WakeLockManager.applyPolicy(this);
+        if (held && refreshHandler != null) {
+            refreshHandler.removeCallbacks(wakeLockRenewRunnable);
+            refreshHandler.postDelayed(wakeLockRenewRunnable, WakeLockManager.computeRenewIntervalMs(
+                    AutomationSettingsStore.get(this).get().wakeLockTimeoutMinutes));
         }
     }
 
@@ -361,9 +363,10 @@ public class ServerService extends Service {
     public void onDestroy() {
         if (refreshHandler != null) {
             refreshHandler.removeCallbacks(refreshNotificationRunnable);
+            refreshHandler.removeCallbacks(wakeLockRenewRunnable);
         }
         stopServer(false);
-        releaseWakeLock();
+        WakeLockManager.release(this);
         NetworkMonitor.stop(this);
         ForegroundStartHelper.cancelDeferredStart(this);
         ServerForegroundNotification.stopForeground(this);

@@ -249,6 +249,22 @@
             android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.TransferNotificationsActivity"
             android:theme="@style/Theme.PhoneServer.Home"
             android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.BatteryOptimizationActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.WakeLockManagementActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.BatteryThermalActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.StorageDiagnosticsActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

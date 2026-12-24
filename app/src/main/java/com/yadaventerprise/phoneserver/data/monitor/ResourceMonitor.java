@@ -188,7 +188,7 @@ public final class ResourceMonitor {
         }
     }
 
-    private static String thermalLabel(int status) {
+    public static String thermalLabel(int status) {
         switch (status) {
             case 0: return "None";
             case 1: return "Light";

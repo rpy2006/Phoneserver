@@ -22,6 +22,10 @@ public class AutomationSettings {
     public boolean notifyTransferCompletion = true;
     public boolean notifyTransferFailure = true;
 
+    // Phase 3: configurable partial wake-lock policy.
+    public boolean wakeLockEnabled = true;
+    public int wakeLockTimeoutMinutes = 30;
+
     public JSONObject toJson() throws Exception {
         JSONObject json = new JSONObject();
         json.put("autoRestartEnabled", autoRestartEnabled);
@@ -40,6 +44,8 @@ public class AutomationSettings {
         json.put("notifyTransfers", notifyTransfers);
         json.put("notifyTransferCompletion", notifyTransferCompletion);
         json.put("notifyTransferFailure", notifyTransferFailure);
+        json.put("wakeLockEnabled", wakeLockEnabled);
+        json.put("wakeLockTimeoutMinutes", clampWakeLockTimeoutMinutes(wakeLockTimeoutMinutes));
         return json;
     }
 
@@ -62,6 +68,8 @@ public class AutomationSettings {
         settings.notifyTransfers = json.optBoolean("notifyTransfers", true);
         settings.notifyTransferCompletion = json.optBoolean("notifyTransferCompletion", true);
         settings.notifyTransferFailure = json.optBoolean("notifyTransferFailure", true);
+        settings.wakeLockEnabled = json.optBoolean("wakeLockEnabled", true);
+        settings.wakeLockTimeoutMinutes = clampWakeLockTimeoutMinutes(json.optInt("wakeLockTimeoutMinutes", 30));
         return settings;
     }
 
@@ -74,6 +82,12 @@ public class AutomationSettings {
     public static int clampReconnectDelay(int value) {
         if (value < 5) return 5;
         if (value > 300) return 300;
+        return value;
+    }
+
+    public static int clampWakeLockTimeoutMinutes(int value) {
+        if (value < 1) return 1;
+        if (value > 240) return 240;
         return value;
     }
 

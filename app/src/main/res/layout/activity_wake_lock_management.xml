@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/back_button" android:layout_width="40dp" android:layout_height="40dp" android:background="@android:color/transparent" android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Wake-Lock Management" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="16dp">
+            <Switch android:id="@+id/switch_wake_lock_enabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Hold a partial wake lock while the server runs" android:textColor="@color/home_text_primary" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Wake-lock timeout in minutes (1-240)" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+            <EditText android:id="@+id/input_wake_lock_timeout" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:textColor="@color/home_text_primary" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                <Button android:id="@+id/button_save_wake_lock" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Save &amp; apply" />
+                <Button android:id="@+id/button_release_wake_lock" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Release now" />
+            </LinearLayout>
+            <TextView android:id="@+id/wake_lock_state_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="What this policy does" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="A partial wake lock (PhoneServer::ServerLock) keeps the CPU awake for this process with an explicit bounded timeout that is renewed while the server runs. It is released on user Stop and service teardown. It does not keep the screen on, does not bypass Doze or App Standby, and does not override manufacturer battery restrictions. Disabling the policy releases the lock immediately; if you release manually while the server is running, the next renewal will re-acquire it while the policy stays enabled."
+                android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

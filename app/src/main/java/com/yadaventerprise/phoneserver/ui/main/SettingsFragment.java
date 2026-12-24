@@ -143,6 +143,14 @@ public class SettingsFragment extends Fragment {
                 startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.ReconnectionSettingsActivity.class)));
         view.findViewById(R.id.row_transfer_notifications).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.TransferNotificationsActivity.class)));
+        view.findViewById(R.id.row_battery_optimization).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.BatteryOptimizationActivity.class)));
+        view.findViewById(R.id.row_wake_lock_management).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.WakeLockManagementActivity.class)));
+        view.findViewById(R.id.row_battery_thermal).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.BatteryThermalActivity.class)));
+        view.findViewById(R.id.row_storage_diagnostics).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.StorageDiagnosticsActivity.class)));
     }
 
     @Override
