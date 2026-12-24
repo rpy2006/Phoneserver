@@ -28,6 +28,7 @@ This folder is the **canonical** documentation set; the root [README](../README.
 - [Advanced Android Features — Phase 1](android-features/phase1-foreground-service.md) — foreground server service, persistent status notification, boot startup, and Android background-start limits.
 - [Advanced Android Features — Phase 2](android-features/phase2-network-reconnection-transfers.md) — network change detection, bounded reconnection/backoff, and transfer notifications/actions.
 - [Advanced Android Features — Phase 3](android-features/phase3-power-thermal-storage.md) — manufacturer-aware battery-optimization guidance, configurable wake-lock policy, and power/thermal/storage diagnostics.
+- [Advanced Android Features — Phase 4](android-features/phase4-biometrics-qs-widgets.md) — opt-in biometric app lock with device-credential fallback, Quick Settings tile, and home-screen widgets.
 - [Server Watchdog](features/watchdog.md) — health monitoring, automatic recovery, dashboard and notifications.
 - [Process Manager](features/process-manager.md) — PhoneServer-owned services, workers, task controls and history.
 - [Resource Monitor](features/resource-monitor.md) — CPU/RAM/storage/battery/network metrics, charts and threshold alerts.

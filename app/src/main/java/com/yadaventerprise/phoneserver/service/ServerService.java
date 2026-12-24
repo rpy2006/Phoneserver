@@ -100,6 +100,7 @@ public class ServerService extends Service {
             if (refreshHandler != null) refreshHandler.removeCallbacks(wakeLockRenewRunnable);
             WakeLockManager.release(this);
             ServerForegroundNotification.stopForeground(this);
+            refreshExternalControls();
             stopServer(true);
             stopSelf();
             return START_NOT_STICKY;
@@ -114,6 +115,7 @@ public class ServerService extends Service {
             WakeLockManager.release(this);
             stopServer(false);
             ServerForegroundNotification.stopForeground(this);
+            refreshExternalControls();
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -200,6 +202,7 @@ public class ServerService extends Service {
             stateStore.save(state);
             reportStartFailure(reason);
             ServerForegroundNotification.update(this, ServerForegroundNotification.Status.FAILED, reason);
+            refreshExternalControls();
             if (!ForegroundStartHelper.shouldThrottleAutomaticStart(this)) {
                 ForegroundStartHelper.scheduleDeferredStart(this,
                         Math.min(state.consecutiveStartFailures, ForegroundStartHelper.MAX_DEFERRED_ATTEMPTS));
@@ -209,6 +212,7 @@ public class ServerService extends Service {
             NetworkMonitor.onServerRunning(this);
             reportRecoveryIfNeeded();
             warnIfStorageLow();
+            refreshExternalControls();
         }
         AdNetworkManager.startIfEnabled(this);
         com.yadaventerprise.phoneserver.data.network.ddns.DdnsScheduler.scheduleNext(this);
@@ -217,6 +221,11 @@ public class ServerService extends Service {
         MaintenanceScheduler.scheduleNext(this);
         ServerWatchdog.scheduleNext(this);
         NetworkMonitor.start(this);
+    }
+
+    private void refreshExternalControls() {
+        ServerTileService.requestRefresh(this);
+        ServerStatusWidgetProvider.updateAll(this);
     }
 
     private boolean startHttpsIfEnabled() {

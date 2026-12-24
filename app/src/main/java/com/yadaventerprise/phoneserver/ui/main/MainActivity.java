@@ -28,6 +28,8 @@ import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.service.ForegroundStartHelper;
 import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.AppLockActivity;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.AppLockManager;
 import com.yadaventerprise.phoneserver.ui.api.ApiDocsActivity;
 import com.yadaventerprise.phoneserver.ui.api.ApiEditorActivity;
 import com.yadaventerprise.phoneserver.ui.docs.DeveloperDocsActivity;
@@ -284,6 +286,17 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         StartupTrace.write(this, "MainActivity.onResume");
+        if (!isFinishing() && AppLockManager.shouldPromptUnlock(this)) {
+            startActivity(new Intent(this, AppLockActivity.class));
+        } else {
+            AppLockManager.noteInteraction();
+        }
+    }
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        AppLockManager.noteInteraction();
     }
 
     @Override

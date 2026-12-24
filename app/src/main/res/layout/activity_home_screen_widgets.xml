@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/back_button" android:layout_width="40dp"
+                android:layout_height="40dp" android:background="@android:color/transparent"
+                android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="Home-Screen Widgets"
+                android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/bg_home_card"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/widget_status_text" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textColor="@color/home_text_primary"
+                android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:id="@+id/widget_diagnostics_text" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:orientation="horizontal">
+                <Button android:id="@+id/button_widget_start" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1" android:text="Start server" />
+                <Button android:id="@+id/button_widget_stop" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="8dp" android:text="Stop server" />
+            </LinearLayout>
+            <Button android:id="@+id/button_widget_refresh" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="Refresh widget" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:background="@drawable/bg_home_card"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="How to add and use the widget" android:textColor="@color/home_text_primary"
+                android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Long-press an empty area of your home screen, choose Widgets, then add PhoneServer. The widget displays the real foreground-service status and offers Start, Stop and Open buttons. Start and Stop go through the same safe foreground-start helper as the app; Android 12+ background-start limits, Doze, and manufacturer restrictions can still block a start, so open PhoneServer if the widget reports a refused start."
+                android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

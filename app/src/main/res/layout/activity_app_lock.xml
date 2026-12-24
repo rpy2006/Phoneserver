@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="20dp">
+            <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                android:src="@drawable/ic_lock" android:contentDescription="Locked" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:text="PhoneServer is locked"
+                android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/app_lock_status_text" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="Confirm your biometrics or screen lock to open the local app UI."
+                android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="This local unlock is independent of your HTTP server username, password, and API tokens."
+                android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+            <Button android:id="@+id/button_app_lock_retry" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Unlock" />
+            <Button android:id="@+id/button_app_lock_settings" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="Android lock settings" style="?attr/borderlessButtonStyle" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

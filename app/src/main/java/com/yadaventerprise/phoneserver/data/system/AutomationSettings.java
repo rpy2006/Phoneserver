@@ -26,6 +26,10 @@ public class AutomationSettings {
     public boolean wakeLockEnabled = true;
     public int wakeLockTimeoutMinutes = 30;
 
+    // Phase 4: opt-in local biometric app lock (independent from server auth).
+    public boolean appLockEnabled = false;
+    public int appLockTimeoutMinutes = 5;
+
     public JSONObject toJson() throws Exception {
         JSONObject json = new JSONObject();
         json.put("autoRestartEnabled", autoRestartEnabled);
@@ -46,6 +50,8 @@ public class AutomationSettings {
         json.put("notifyTransferFailure", notifyTransferFailure);
         json.put("wakeLockEnabled", wakeLockEnabled);
         json.put("wakeLockTimeoutMinutes", clampWakeLockTimeoutMinutes(wakeLockTimeoutMinutes));
+        json.put("appLockEnabled", appLockEnabled);
+        json.put("appLockTimeoutMinutes", clampAppLockTimeoutMinutes(appLockTimeoutMinutes));
         return json;
     }
 
@@ -70,6 +76,8 @@ public class AutomationSettings {
         settings.notifyTransferFailure = json.optBoolean("notifyTransferFailure", true);
         settings.wakeLockEnabled = json.optBoolean("wakeLockEnabled", true);
         settings.wakeLockTimeoutMinutes = clampWakeLockTimeoutMinutes(json.optInt("wakeLockTimeoutMinutes", 30));
+        settings.appLockEnabled = json.optBoolean("appLockEnabled", false);
+        settings.appLockTimeoutMinutes = clampAppLockTimeoutMinutes(json.optInt("appLockTimeoutMinutes", 5));
         return settings;
     }
 
@@ -88,6 +96,12 @@ public class AutomationSettings {
     public static int clampWakeLockTimeoutMinutes(int value) {
         if (value < 1) return 1;
         if (value > 240) return 240;
+        return value;
+    }
+
+    public static int clampAppLockTimeoutMinutes(int value) {
+        if (value < 1) return 1;
+        if (value > 60) return 60;
         return value;
     }
 

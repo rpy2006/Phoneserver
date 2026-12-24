@@ -22,6 +22,9 @@ import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.ads.AdNetworkActivity;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.service.ServerService;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.BiometricAppLockActivity;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.HomeScreenWidgetsActivity;
+import com.yadaventerprise.phoneserver.ui.androidfeatures.QuickSettingsTileActivity;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.ServerServiceActivity;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.StartupRebootActivity;
 import com.yadaventerprise.phoneserver.ui.network.AdvancedNetworkingActivity;
@@ -151,6 +154,12 @@ public class SettingsFragment extends Fragment {
                 startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.BatteryThermalActivity.class)));
         view.findViewById(R.id.row_storage_diagnostics).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), com.yadaventerprise.phoneserver.ui.androidfeatures.StorageDiagnosticsActivity.class)));
+        view.findViewById(R.id.row_biometric_app_lock).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), BiometricAppLockActivity.class)));
+        view.findViewById(R.id.row_quick_settings_tile).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), QuickSettingsTileActivity.class)));
+        view.findViewById(R.id.row_home_screen_widgets).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), HomeScreenWidgetsActivity.class)));
     }
 
     @Override

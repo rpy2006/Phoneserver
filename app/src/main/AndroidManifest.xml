@@ -265,6 +265,43 @@
             android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.StorageDiagnosticsActivity"
             android:theme="@style/Theme.PhoneServer.Home"
             android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.AppLockActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.BiometricAppLockActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.QuickSettingsTileActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.androidfeatures.HomeScreenWidgetsActivity"
+            android:theme="@style/Theme.PhoneServer.Home"
+            android:exported="false" />
+
+        <service
+            android:name="com.yadaventerprise.phoneserver.service.ServerTileService"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="com.yadaventerprise.phoneserver.service.ServerStatusWidgetProvider"
+            android:exported="false"
+            android:label="PhoneServer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/server_status_widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

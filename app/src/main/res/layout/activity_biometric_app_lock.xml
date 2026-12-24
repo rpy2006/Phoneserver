@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/home_bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/back_button" android:layout_width="40dp"
+                android:layout_height="40dp" android:background="@android:color/transparent"
+                android:src="@drawable/ic_back_arrow" android:contentDescription="Back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="Biometric App Lock"
+                android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/bg_home_card"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView android:id="@+id/app_lock_availability_text" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textColor="@color/home_text_secondary"
+                android:textSize="12sp" />
+            <Switch android:id="@+id/switch_app_lock_enabled" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:text="Lock the local app UI with biometrics or screen lock"
+                android:textColor="@color/home_text_primary" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:text="Re-lock after inactivity (1-60 minutes)"
+                android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+            <EditText android:id="@+id/input_app_lock_timeout" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:inputType="number"
+                android:textColor="@color/home_text_primary" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:orientation="horizontal">
+                <Button android:id="@+id/button_save_app_lock" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1" android:text="Save" />
+                <Button android:id="@+id/button_verify_app_lock" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="8dp" android:text="Verify now" />
+            </LinearLayout>
+            <Button android:id="@+id/button_lock_now" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Lock now" />
+            <TextView android:id="@+id/app_lock_state_text" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:textColor="@color/home_text_secondary" android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:background="@drawable/bg_home_card"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Scope and limits" android:textColor="@color/home_text_primary"
+                android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="This is an opt-in local UI gate using BiometricPrompt with PIN/pattern/password fallback on supported devices. It does not encrypt files, does not stop the background server, and never replaces the HTTP server's username, password, or token authentication. No biometric data is sent to the server. If no biometric or secure screen lock is available, the local lock fails open so you are not locked out; enable a screen lock in Android Settings first."
+                android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
