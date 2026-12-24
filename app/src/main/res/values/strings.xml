@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">PhoneServer</string>
     <string name="select_extension">Select extension</string>
-    <string name="server_status_widget_description">Live PhoneServer status with Start, Stop and Open controls</string>
+    <string name="server_status_widget_description">Live PhoneServer status, RAM and traffic graphs, addresses, hosted-site links and Start/Stop controls</string>
 </resources>

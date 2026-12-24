@@ -44,7 +44,7 @@
                 android:textSize="15sp" android:textStyle="bold" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Long-press an empty area of your home screen, choose Widgets, then add PhoneServer. The widget displays the real foreground-service status and offers Start, Stop and Open buttons. Start and Stop go through the same safe foreground-start helper as the app; Android 12+ background-start limits, Doze, and manufacturer restrictions can still block a start, so open PhoneServer if the widget reports a refused start."
+                android:text="Long-press an empty area of your home screen, choose Widgets, then add PhoneServer. Resize it to 2x2 for status, LAN address, RAM percentage and Start/Stop/Open; 4x2 adds used/total RAM, device-wide and PhoneServer download/upload rates, HTTPS status, connected clients and Copy IP; 4x4 adds RAM and network history graphs, active transfers and tappable hosted-website links. Tap the address to copy it, or tap a website row to open it in a browser. Graphs are built from real samples collected on status changes and taps only (no background polling). Start and Stop go through the same safe foreground-start helper as the app; Android 12+ background-start limits, Doze, and manufacturer restrictions can still block a start, so open PhoneServer if the widget reports a refused start."
                 android:textColor="@color/home_text_secondary" android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>

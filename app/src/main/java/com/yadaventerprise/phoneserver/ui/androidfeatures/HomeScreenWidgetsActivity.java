@@ -12,10 +12,15 @@ import com.yadaventerprise.phoneserver.data.system.ControlSurfaceStateStore;
 import com.yadaventerprise.phoneserver.data.system.SystemLogSanitizer;
 import com.yadaventerprise.phoneserver.service.ForegroundStartHelper;
 import com.yadaventerprise.phoneserver.service.ServerStatusProvider;
+import com.yadaventerprise.phoneserver.service.WidgetAddressProvider;
+import com.yadaventerprise.phoneserver.service.WidgetGraphRenderer;
+import com.yadaventerprise.phoneserver.service.WidgetMetricsCollector;
+import com.yadaventerprise.phoneserver.data.monitor.WidgetMetricSample;
 import com.yadaventerprise.phoneserver.service.ServerStatusWidgetProvider;
 import com.yadaventerprise.phoneserver.service.ServerTileService;
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.List;
 
 /** Read-only diagnostics and manual controls for the home-screen widget. */
 public class HomeScreenWidgetsActivity extends AppCompatActivity {
@@ -91,6 +96,24 @@ public class HomeScreenWidgetsActivity extends AppCompatActivity {
                 ? "none" : state.lastWidgetAction).append('\n');
         sb.append("Last blocked start: ").append(state.lastBlockedReason.isEmpty()
                 ? "none" : state.lastBlockedReason).append('\n');
+        List<WidgetMetricSample> history = WidgetMetricsCollector.history(this, 48);
+        sb.append("Monitor history: ").append(WidgetGraphRenderer.describe(history)).append('\n');
+        WidgetMetricSample latest = history.isEmpty() ? null : history.get(history.size() - 1);
+        if (latest != null) {
+            sb.append("Last RAM: ").append(latest.ramAvailable
+                    ? latest.ramPercent + "% (" + WidgetMetricsCollector.formatMemory(latest.ramUsedBytes)
+                            + " / " + WidgetMetricsCollector.formatMemory(latest.ramTotalBytes) + ")"
+                    : "unavailable").append('\n');
+            sb.append("Last device ↓/↑: ")
+                    .append(WidgetMetricsCollector.formatRate(latest.deviceRxBps, latest.deviceRateSupported))
+                    .append(" / ")
+                    .append(WidgetMetricsCollector.formatRate(latest.deviceTxBps, latest.deviceRateSupported))
+                    .append('\n');
+        }
+        WidgetAddressProvider.Info address = WidgetAddressProvider.get(this);
+        sb.append("Local port: ").append(address.localAddress.isEmpty()
+                ? "unavailable" : address.localAddress).append('\n');
+        sb.append("HTTPS: ").append(address.httpsLabel).append('\n');
         sb.append("Automatic polling: off (updates on status changes and taps)");
         diagnosticsText.setText(sb.toString());
     }
