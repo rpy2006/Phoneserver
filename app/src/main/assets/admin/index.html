@@ -21,17 +21,17 @@
         <button class="nav-item active" data-view="overview" data-label="Overview">
           <span class="nav-dot"></span><span>Overview</span>
         </button>
-        <button class="nav-item" data-view="infrastructure" data-label="Infrastructure" disabled><span class="nav-dot"></span><span>Infrastructure</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="storage" data-label="Storage" disabled><span class="nav-dot"></span><span>Storage</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="network" data-label="Network" disabled><span class="nav-dot"></span><span>Network</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="security" data-label="Security" disabled><span class="nav-dot"></span><span>Security</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="developer" data-label="Developer" disabled><span class="nav-dot"></span><span>Developer</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="automation" data-label="Automation" disabled><span class="nav-dot"></span><span>Automation</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="ai" data-label="AI Center" disabled><span class="nav-dot"></span><span>AI Center</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="backups" data-label="Backups" disabled><span class="nav-dot"></span><span>Backups</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="applications" data-label="Applications" disabled><span class="nav-dot"></span><span>Applications</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="analytics" data-label="Analytics" disabled><span class="nav-dot"></span><span>Analytics</span><span class="nav-pill">Next</span></button>
-        <button class="nav-item" data-view="activity" data-label="Activity" disabled><span class="nav-dot"></span><span>Activity</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="infrastructure" data-label="Infrastructure"><span class="nav-dot"></span><span>Infrastructure</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="storage" data-label="Storage"><span class="nav-dot"></span><span>Storage</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="network" data-label="Network"><span class="nav-dot"></span><span>Network</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="security" data-label="Security"><span class="nav-dot"></span><span>Security</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="developer" data-label="Developer"><span class="nav-dot"></span><span>Developer</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="automation" data-label="Automation"><span class="nav-dot"></span><span>Automation</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="ai" data-label="AI Center"><span class="nav-dot"></span><span>AI Center</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="backups" data-label="Backups"><span class="nav-dot"></span><span>Backups</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="applications" data-label="Applications"><span class="nav-dot"></span><span>Applications</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="analytics" data-label="Analytics"><span class="nav-dot"></span><span>Analytics</span><span class="nav-pill">Planned</span></button>
+        <button class="nav-item" data-view="activity" data-label="Activity"><span class="nav-dot"></span><span>Activity</span><span class="nav-pill">Planned</span></button>
       </nav>
       <div class="sidebar-foot">
         <div class="sidebar-meta">
@@ -108,6 +108,18 @@
               <button type="submit" class="primary-btn" id="loginSubmitBtn">Sign in</button>
             </form>
             <p class="muted small footnote">Admin sessions use a server-side HttpOnly cookie and CSRF protection for changes.</p>
+          </div>
+        </section>
+
+        <section id="unavailableView" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 id="unavailableTitle">Section not available yet</h2>
+                <p class="muted" id="unavailableBody">This admin section is planned but not implemented yet. Only real, server-backed controls will appear here.</p>
+              </div>
+            </div>
+            <div class="banner info">No mock data or placeholder controls are shown.</div>
           </div>
         </section>
 

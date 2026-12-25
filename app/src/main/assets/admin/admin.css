@@ -191,6 +191,10 @@ kbd {
 .banner { padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; }
 .banner.error { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 20%, var(--line)); }
 
+.banner.info { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); }
+.nav-item .nav-pill { opacity: .9; }
+
+
 .login-wrap { min-height: calc(100vh - 120px); display: grid; place-items: center; padding: 24px 0; }
 .login-card { width: min(440px, 100%); padding: 28px; }
 .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }

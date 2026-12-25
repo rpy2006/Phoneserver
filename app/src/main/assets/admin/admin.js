@@ -17,6 +17,9 @@
   const els = {
     loginView: $('loginView'),
     overviewView: $('overviewView'),
+    unavailableView: $('unavailableView'),
+    unavailableTitle: $('unavailableTitle'),
+    unavailableBody: $('unavailableBody'),
     loginForm: $('loginForm'),
     passwordInput: $('passwordInput'),
     mfaFields: $('mfaFields'),
@@ -161,13 +164,52 @@
   function showLogin(message) {
     els.loginView.classList.remove('hidden');
     els.overviewView.classList.add('hidden');
+    els.unavailableView.classList.add('hidden');
     els.loginError.textContent = message || '';
     els.actionStatus.textContent = '';
   }
 
   function showOverview() {
+    showView('overview');
+  }
+
+  function showView(view) {
+    const labels = {
+      overview: 'Overview',
+      infrastructure: 'Infrastructure',
+      storage: 'Storage',
+      network: 'Network',
+      security: 'Security',
+      developer: 'Developer',
+      automation: 'Automation',
+      ai: 'AI Center',
+      backups: 'Backups',
+      applications: 'Applications',
+      analytics: 'Analytics',
+      activity: 'Activity'
+    };
+    const label = labels[view] || 'Overview';
+    els.pageTitle.textContent = label;
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+    });
     els.loginView.classList.add('hidden');
-    els.overviewView.classList.remove('hidden');
+    if (!state.session) {
+      els.overviewView.classList.add('hidden');
+      els.unavailableView.classList.add('hidden');
+      els.loginView.classList.remove('hidden');
+      return;
+    }
+    if (view === 'overview') {
+      els.overviewView.classList.remove('hidden');
+      els.unavailableView.classList.add('hidden');
+    } else {
+      els.overviewView.classList.add('hidden');
+      els.unavailableView.classList.remove('hidden');
+      els.unavailableTitle.textContent = label + ' is not available yet';
+      els.unavailableBody.textContent = 'This section is visible in the admin navigation but is not implemented yet. It will be enabled only when it is backed by real PhoneServer data and controls.';
+    }
+    closeMenus();
   }
 
   function setSession(sessionInfo) {
@@ -185,7 +227,7 @@
       const data = await api('/api/v1/admin/auth/session');
       if (data && data.authenticated) {
         setSession(data);
-        showOverview();
+        showView('overview');
         await loadOverview();
         return true;
       }
@@ -211,7 +253,7 @@
       els.mfaFields.classList.add('hidden');
       els.mfaCodeInput.value = '';
       setSession(data);
-      showOverview();
+      showView('overview');
       await loadOverview();
       els.passwordInput.value = '';
     } catch (e) {
@@ -511,6 +553,13 @@
     els.menuBtn.addEventListener('click', () => {
       const open = els.sidebar.classList.toggle('open');
       els.menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const view = btn.getAttribute('data-view') || 'overview';
+        showView(view);
+      });
     });
 
     document.addEventListener('keydown', (e) => {
