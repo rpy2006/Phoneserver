@@ -178,6 +178,11 @@ public final class DataApi {
             RemoteApi.handlePublic(context, req, out, parts);
             return null;
         }
+        if (head.equals("admin")) {
+            if (!enforceRateLimit(context, req, out)) return null;
+            AdminApi.handle(context, req, out, parts);
+            return null;
+        }
 
         // Public, non-sensitive liveness probe.
         if (head.equals("health")) {
@@ -294,6 +299,25 @@ public final class DataApi {
 
     private static AuthOutcome authenticate(Context context, SimpleHttpServer.Request req,
                                             OutputStream out) throws IOException {
+        // Admin panel session cookie (browser UI). Requires CSRF for unsafe methods.
+        String adminSessionToken = cookieValue(req, AdminApi.SESSION_COOKIE);
+        if (adminSessionToken != null && !adminSessionToken.isEmpty()) {
+            com.yadaventerprise.phoneserver.data.security.AdminSession adminSession =
+                    com.yadaventerprise.phoneserver.data.security.AdminSessionStore.get(context)
+                            .verify(adminSessionToken, com.yadaventerprise.phoneserver.data.security.AdminSessionStore.DEFAULT_IDLE_MS);
+            if (adminSession != null) {
+                if (isUnsafeMethod(req.method) && !adminCsrfValid(req, adminSession)) {
+                    sendError(context, req, out, 403, "invalid admin CSRF token");
+                    return AuthOutcome.HANDLED;
+                }
+                Auth auth = new Auth();
+                auth.admin = true;
+                auth.canWrite = true;
+                SimpleHttpServer.noteActor("admin_session", adminSession.id);
+                return AuthOutcome.of(auth);
+            }
+        }
+
         // Bearer token first, so non-interactive clients have a scoped option.
         String bearer = bearerToken(req);
         if (bearer != null && req.path != null && req.path.startsWith(BASE + "/remote/")) {
@@ -382,6 +406,41 @@ public final class DataApi {
         return AuthOutcome.of(auth);
     }
 
+
+    static String cookieValue(SimpleHttpServer.Request req, String name) {
+        if (req == null || req.headers == null || name == null) return null;
+        String header = req.headers.get("cookie");
+        if (header == null) return null;
+        String[] parts = header.split(";");
+        for (String part : parts) {
+            String p = part.trim();
+            int eq = p.indexOf('=');
+            if (eq <= 0) continue;
+            String k = p.substring(0, eq).trim();
+            if (name.equals(k)) return p.substring(eq + 1).trim();
+        }
+        return null;
+    }
+
+    private static boolean isUnsafeMethod(String method) {
+        if (method == null) return false;
+        String m = method.toUpperCase(Locale.US);
+        return "POST".equals(m) || "PUT".equals(m) || "PATCH".equals(m) || "DELETE".equals(m);
+    }
+
+    private static boolean adminCsrfValid(SimpleHttpServer.Request req, com.yadaventerprise.phoneserver.data.security.AdminSession session) {
+        String header = req.headers.get(AdminApi.CSRF_HEADER);
+        if (header == null || session.csrfToken == null || session.csrfToken.isEmpty()) return false;
+        if (!com.yadaventerprise.phoneserver.security.TokenUtil.constantTimeEquals(session.csrfToken, header.trim())) return false;
+        String origin = req.headers.get("origin");
+        String host = req.headers.get("host");
+        if (origin != null && !origin.isEmpty() && host != null && !host.isEmpty()) {
+            String expectedHttp = "http://" + host;
+            String expectedHttps = "https://" + host;
+            if (!origin.equalsIgnoreCase(expectedHttp) && !origin.equalsIgnoreCase(expectedHttps)) return false;
+        }
+        return true;
+    }
     private static boolean enforceTokenRateLimit(Context context, SimpleHttpServer.Request req,
                                                  OutputStream out, Auth auth) throws IOException {
         if (auth.policy == null || auth.policy.rateLimitPerMinute <= 0) return true;

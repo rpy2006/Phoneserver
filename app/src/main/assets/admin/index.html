@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhoneServer Admin</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">PS</div>
+        <div>
+          <div class="brand-name">PhoneServer</div>
+          <div class="brand-sub">Admin Panel</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item active" data-view="overview" data-label="Overview">
+          <span class="nav-dot"></span><span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="infrastructure" data-label="Infrastructure" disabled><span class="nav-dot"></span><span>Infrastructure</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="storage" data-label="Storage" disabled><span class="nav-dot"></span><span>Storage</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="network" data-label="Network" disabled><span class="nav-dot"></span><span>Network</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="security" data-label="Security" disabled><span class="nav-dot"></span><span>Security</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="developer" data-label="Developer" disabled><span class="nav-dot"></span><span>Developer</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="automation" data-label="Automation" disabled><span class="nav-dot"></span><span>Automation</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="ai" data-label="AI Center" disabled><span class="nav-dot"></span><span>AI Center</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="backups" data-label="Backups" disabled><span class="nav-dot"></span><span>Backups</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="applications" data-label="Applications" disabled><span class="nav-dot"></span><span>Applications</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="analytics" data-label="Analytics" disabled><span class="nav-dot"></span><span>Analytics</span><span class="nav-pill">Next</span></button>
+        <button class="nav-item" data-view="activity" data-label="Activity" disabled><span class="nav-dot"></span><span>Activity</span><span class="nav-pill">Next</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sidebar-meta">
+          <div class="meta-label">Server</div>
+          <div class="meta-value" id="sideServerStatus">Checking...</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="menuBtn" aria-label="Open menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div>
+            <div class="page-eyebrow">Command Center</div>
+            <h1 class="page-title" id="pageTitle">Overview</h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="search-trigger" id="openPaletteBtn" aria-label="Open command palette">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 3.3 3.3"/></svg>
+            <span>Search or run command</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">
+            <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a7 7 0 1 0 9 9 9 9 0 0 1-9-9Z"/></svg>
+          </button>
+          <button class="icon-btn" id="refreshBtn" aria-label="Refresh" title="Refresh">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.34-5.66L20 12Z"/></svg>
+          </button>
+          <div class="account-menu">
+            <button class="account-btn" id="accountBtn" aria-haspopup="menu" aria-expanded="false">
+              <span class="avatar" id="avatar">A</span>
+              <span class="account-name" id="accountName">Admin</span>
+            </button>
+            <div class="menu" id="accountMenu" role="menu" aria-hidden="true">
+              <div class="menu-head">
+                <div class="menu-name" id="menuName">Administrator</div>
+                <div class="menu-role" id="menuRole">Local admin</div>
+              </div>
+              <button class="menu-item" id="logoutBtn" role="menuitem">Log out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section id="loginView" class="login-wrap hidden">
+          <div class="login-card">
+            <div class="login-brand">
+              <div class="brand-mark" aria-hidden="true">PS</div>
+              <div>
+                <div class="brand-name">PhoneServer</div>
+                <div class="brand-sub">Admin Panel</div>
+              </div>
+            </div>
+            <h2>Sign in</h2>
+            <p class="muted">Use the device admin password to manage this PhoneServer. Credentials are verified by the server.</p>
+            <form id="loginForm" class="login-form">
+              <label class="field">
+                <span>Password</span>
+                <input id="passwordInput" type="password" autocomplete="current-password" required>
+              </label>
+              <div id="mfaFields" class="hidden">
+                <label class="field">
+                  <span>MFA code</span>
+                  <input id="mfaCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code or recovery code">
+                </label>
+                <p class="muted small" id="mfaHint">A second factor is required.</p>
+              </div>
+              <div id="loginError" class="form-error" role="status" aria-live="polite"></div>
+              <button type="submit" class="primary-btn" id="loginSubmitBtn">Sign in</button>
+            </form>
+            <p class="muted small footnote">Admin sessions use a server-side HttpOnly cookie and CSRF protection for changes.</p>
+          </div>
+        </section>
+
+        <section id="overviewView" class="hidden">
+          <div class="status-strip">
+            <div class="status-pill" id="serverPill"><span class="status-dot"></span><span id="serverPillText">Checking server...</span></div>
+            <div class="status-pill subtle" id="updatedPill">Updated: never</div>
+            <div class="status-pill subtle" id="networkPill">Network: unknown</div>
+          </div>
+
+          <div id="overviewError" class="banner error hidden" role="status"></div>
+
+          <div class="grid cards">
+            <article class="card">
+              <div class="card-label">Server status</div>
+              <div class="card-value" id="cardServer">-</div>
+              <div class="card-meta" id="cardServerMeta">-</div>
+            </article>
+            <article class="card">
+              <div class="card-label">Uptime</div>
+              <div class="card-value" id="cardUptime">-</div>
+              <div class="card-meta" id="cardUptimeMeta">-</div>
+            </article>
+            <article class="card">
+              <div class="card-label">Requests</div>
+              <div class="card-value" id="cardRequests">-</div>
+              <div class="card-meta" id="cardRequestsMeta">-</div>
+            </article>
+            <article class="card">
+              <div class="card-label">Errors / blocked</div>
+              <div class="card-value" id="cardErrors">-</div>
+              <div class="card-meta" id="cardErrorsMeta">-</div>
+            </article>
+            <article class="card">
+              <div class="card-label">CPU / RAM</div>
+              <div class="card-value" id="cardResources">-</div>
+              <div class="card-meta" id="cardResourcesMeta">-</div>
+            </article>
+            <article class="card">
+              <div class="card-label">Storage</div>
+              <div class="card-value" id="cardStorage">-</div>
+              <div class="card-meta" id="cardStorageMeta">-</div>
+            </article>
+          </div>
+
+          <div class="grid two-col">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>System health</h2>
+                  <p class="muted">Live values from the running server and device.</p>
+                </div>
+              </div>
+              <div class="kv-list" id="healthList"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Alerts</h2>
+                  <p class="muted">Real conditions that need attention.</p>
+                </div>
+              </div>
+              <div id="alertsList" class="stack"></div>
+            </article>
+          </div>
+
+          <div class="grid two-col">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Recent activity</h2>
+                  <p class="muted">Recent server and security events.</p>
+                </div>
+              </div>
+              <div id="activityList" class="activity-list"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Quick actions</h2>
+                  <p class="muted">Implemented admin actions. Destructive actions require confirmation.</p>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="action-btn" id="actionRefresh">Refresh overview</button>
+                <button class="action-btn" id="actionStart">Start server</button>
+                <button class="action-btn danger" id="actionStop">Stop server</button>
+                <button class="action-btn danger" id="actionRestart">Restart server</button>
+              </div>
+              <div id="actionStatus" class="muted small action-status" role="status" aria-live="polite"></div>
+              <div class="divider"></div>
+              <div class="kv-list" id="securityList"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="palette-overlay hidden" id="paletteOverlay" aria-hidden="true">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="palette-input-wrap">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 3.3 3.3"/></svg>
+        <input id="paletteInput" type="text" placeholder="Type a command..." autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div id="paletteList" class="palette-list"></div>
+      <div class="palette-foot">
+        <span>Up/Down to navigate</span>
+        <span>Enter to run</span>
+        <span>Esc to close</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="confirm-overlay hidden" id="confirmOverlay" aria-hidden="true">
+    <div class="confirm" role="dialog" aria-modal="true" aria-label="Confirm action">
+      <div class="confirm-title" id="confirmTitle">Confirm action</div>
+      <div class="confirm-body" id="confirmBody"></div>
+      <div class="confirm-actions">
+        <button class="action-btn" id="confirmCancel">Cancel</button>
+        <button class="action-btn danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

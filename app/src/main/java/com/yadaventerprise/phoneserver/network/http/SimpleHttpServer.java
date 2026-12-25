@@ -727,6 +727,24 @@ public class SimpleHttpServer {
             return;
         }
 
+        if (path.equals("/admin") || path.equals("/admin/")) {
+            serveAdminAsset(out, "index.html");
+            return;
+        }
+        if (path.startsWith("/admin/")) {
+            String rel = path.substring("/admin/".length());
+            if (rel.isEmpty()) rel = "index.html";
+            if (!serveAdminAsset(out, rel)) {
+                // SPA fallback for in-app routes; keep static asset 404s for missing files with extensions.
+                if (rel.contains(".")) {
+                    writeResponse(out, 404, "text/plain", "404 Not Found".getBytes(StandardCharsets.UTF_8));
+                } else {
+                    serveAdminAsset(out, "index.html");
+                }
+            }
+            return;
+        }
+
         if (path.equals("/") || path.equals("/index.html")) {
             com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingConfig siteConfig =
                     com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore.get(appContext).getConfig();
@@ -882,6 +900,24 @@ public class SimpleHttpServer {
      * their index.html resolve correctly. Public, same as "/" itself.
      * Returns false (caller should 404) if no matching file exists.
      */
+    private boolean serveAdminAsset(OutputStream out, String name) throws IOException {
+        try {
+            name = URLDecoder.decode(name == null ? "" : name, "UTF-8");
+        } catch (Exception ignored) {
+        }
+        if (name == null || name.isEmpty()) name = "index.html";
+        if (name.contains("..") || name.startsWith("/") || name.contains("\\")) return false;
+        byte[] bytes = readBundledWebsiteAsset("admin/" + name);
+        if (bytes == null) return false;
+        String mime = guessMime(name);
+        if ("index.html".equals(name) || mime.startsWith("text/html")) {
+            sendResponse(out, appContext, 200, mime, bytes, "Cache-Control: no-store");
+        } else {
+            sendResponse(out, appContext, 200, mime, bytes);
+        }
+        return true;
+    }
+
     private boolean serveWebsiteAsset(OutputStream out, String path) throws IOException {
         String name;
         try {
