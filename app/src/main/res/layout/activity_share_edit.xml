@@ -277,6 +277,37 @@
                         android:textIsSelectable="true" />
 
                     <TextView
+                        android:id="@+id/public_url"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text=""
+                        android:textColor="@color/home_accent"
+                        android:textSize="13sp"
+                        android:paddingBottom="8dp"
+                        android:textIsSelectable="true"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/create_public_link_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:text="Create Public Link (ngrok)"
+                        android:textAllCaps="false"
+                        android:background="@drawable/bg_button_outline"
+                        android:textColor="@color/home_text_primary" />
+
+                    <Button
+                        android:id="@+id/open_public_link_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:text="Open Public Link"
+                        android:textAllCaps="false"
+                        android:background="@drawable/bg_button_outline"
+                        android:textColor="@color/home_text_primary"
+                        android:layout_marginTop="8dp"
+                        android:visibility="gone" />
+
+                    <TextView
                         android:id="@+id/share_warning"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

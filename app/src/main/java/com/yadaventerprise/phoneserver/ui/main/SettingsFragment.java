@@ -121,6 +121,8 @@ public class SettingsFragment extends Fragment {
                 startActivity(new Intent(getContext(), SecurityCenterActivity.class)));
         view.findViewById(R.id.row_advanced_networking).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), AdvancedNetworkingActivity.class)));
+        view.findViewById(R.id.row_ngrok_public_access).setOnClickListener(v ->
+                startActivity(new Intent(getContext(), com.yadaventerprise.phoneserver.ui.network.NgrokActivity.class)));
         view.findViewById(R.id.row_watchdog).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), WatchdogDashboardActivity.class)));
 

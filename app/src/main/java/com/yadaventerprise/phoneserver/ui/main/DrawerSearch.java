@@ -45,6 +45,7 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_resources) return "resource monitor cpu ram memory storage battery temperature network traffic charts history usage";
         if (itemId == R.id.nav_drawer_developer) return "developer platform extensions code";
         if (itemId == R.id.nav_drawer_advanced_networking) return "advanced networking overview remote access addresses listeners";
+        if (itemId == R.id.nav_drawer_network_ngrok) return "network ngrok public tunnel https link website sharing create public url";
         if (itemId == R.id.nav_drawer_remote) return "remote management control devices";
         if (itemId == R.id.nav_drawer_files) return "files file manager storage browse";
         if (itemId == R.id.nav_drawer_sharing) return "file sharing links share";

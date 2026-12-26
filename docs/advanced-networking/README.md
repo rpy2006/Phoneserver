@@ -11,6 +11,7 @@
 - [Stage 5: Dynamic DNS and Reverse Proxy](stage5-ddns-reverse-proxy.md)
 - [Stage 6: Tunnel Manager (Tailscale and WireGuard)](stage6-tailscale-wireguard.md)
 - [Stage 7: Final status, API contract and tests](stage7-final-status.md)
+- [ngrok Public Access](ngrok-tunnel.md)
 - [API reference](api-reference.md)
 
 This section tracks the incremental Advanced Networking module. It is an
@@ -26,6 +27,7 @@ network dependency is introduced.
 | Dynamic DNS | Implemented | DuckDNS/No-IP/custom HTTPS providers, Keystore-encrypted credentials, public-IP change detection, real status/errors and scheduled/manual updates. |
 | Reverse Proxy | Implemented | Host-based, fixed loopback/private upstreams, HTTPS validation, no open proxy/SSRF, bounded forwarding and optional access-password gate. |
 | Tunnel Manager | Implemented (external clients only) | Tailscale/WireGuard client detection, local address state, MagicDNS lookup and encrypted WireGuard config hand-off. No VPN engine, permission bypass or background-limit bypass. |
+| ngrok Public Access | Implemented (optional) | Bundled SHA-256-pinned official arm64 agent, Keystore-encrypted authtoken, single loopback-forwarded HTTPS tunnel, public-host admin block, auto-reconnect, and Create Public Link for websites and file shares. |
 | Network Diagnostics | Implemented | Bounded DNS, ping, port, HTTP and connectivity checks with real timings/errors; admin-only API and in-app runner. |
 | Connection Monitor | Implemented | Live PhoneServer-only connection records, measured request bytes and bounded aggregate history. |
 | Bandwidth Control | Implemented | Process-local PhoneServer-only throttling with measured rates; not system-wide. |

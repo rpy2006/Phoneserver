@@ -689,6 +689,15 @@ public class SimpleHttpServer {
             return;
         }
 
+        // Public tunnel guard: the admin dashboard/API is never exposed over an
+        // ngrok hostname, independently of the agent's Traffic Policy.
+        if (NgrokHostGuard.shouldBlock(req)) {
+            writeResponse(out, 403, "application/json",
+                    "{\"error\":\"admin interface is not available over a public tunnel\"}"
+                            .getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
         // Host-based reverse proxy. Off by default, and only for explicitly
         // configured hosts with a fixed loopback/private upstream. Unmatched
         // hosts continue to use the normal local routes below.

@@ -141,6 +141,47 @@
                     android:text="No sites yet."
                     android:textColor="@color/home_text_secondary"
                     android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/button_create_public_link"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Create Public Link" />
+
+                <TextView
+                    android:id="@+id/website_public_link"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/home_text_primary"
+                    android:textSize="12sp"
+                    android:textIsSelectable="true"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/website_public_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="6dp"
+                    android:visibility="gone">
+
+                    <Button
+                        android:id="@+id/button_copy_public_link"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Copy Public URL" />
+
+                    <Button
+                        android:id="@+id/button_open_public_link"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="Open Public URL" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout

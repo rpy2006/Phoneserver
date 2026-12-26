@@ -47,6 +47,15 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
 
+    packagingOptions {
+        // Keep the pinned, SHA-256-verified official ngrok agent byte-identical.
+        doNotStrip '**/libngrok_agent.so'
+        // Extract native libraries so the bundled agent can be chmod'd and executed.
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.returnDefaultValues = true

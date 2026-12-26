@@ -1,6 +1,12 @@
 package com.yadaventerprise.phoneserver.ui.modules;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
@@ -15,6 +21,7 @@ import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingConfig
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingPolicy;
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingService;
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore;
+import com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -37,7 +44,9 @@ public class WebsiteHostingActivity extends AppCompatActivity {
     private Switch enabledSwitch;
     private Spinner defaultSiteSpinner, visibilitySpinner, assetSiteSpinner;
     private EditText slugInput, nameInput, assetPathInput, assetContentInput;
-    private TextView sitesText, filesText, logText;
+    private TextView sitesText, filesText, logText, publicLinkText;
+    private View publicActions;
+    private String currentPublicUrl = "";
     private List<HostedSite> selectedSites = new ArrayList<>();
     private List<HostedSite> assetSites = new ArrayList<>();
 
@@ -58,6 +67,11 @@ public class WebsiteHostingActivity extends AppCompatActivity {
         sitesText = findViewById(R.id.website_sites_text);
         filesText = findViewById(R.id.website_files_text);
         logText = findViewById(R.id.website_log_text);
+        publicLinkText = findViewById(R.id.website_public_link);
+        publicActions = findViewById(R.id.website_public_actions);
+        findViewById(R.id.button_create_public_link).setOnClickListener(v -> confirmCreatePublicLink());
+        findViewById(R.id.button_copy_public_link).setOnClickListener(v -> copyPublicLink());
+        findViewById(R.id.button_open_public_link).setOnClickListener(v -> openPublicLink());
 
         visibilitySpinner.setAdapter(new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, VISIBILITIES));
@@ -234,6 +248,88 @@ public class WebsiteHostingActivity extends AppCompatActivity {
             sb.append('\n');
         }
         logText.setText(sb.toString().trim());
+    }
+
+    private void confirmCreatePublicLink() {
+        int pos = defaultSiteSpinner.getSelectedItemPosition();
+        if (pos < 0 || pos >= selectedSites.size()) {
+            toast("Create a hosted website first");
+            return;
+        }
+        HostedSite site = selectedSites.get(pos);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Create Public Link?")
+                .setMessage("Publish " + site.urlPath() + " through a public ngrok HTTPS URL. "
+                        + "The site's visibility setting (" + site.visibility + ") remains enforced. "
+                        + "Your admin dashboard is not exposed publicly.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Create Public Link", (d, w) -> createPublicLink(site.urlPath()))
+                .show();
+    }
+
+    private void createPublicLink(String route) {
+        final NgrokTunnelManager manager = NgrokTunnelManager.get(this);
+        new Thread(() -> {
+            try {
+                if (!manager.hasToken()) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Configure your ngrok authtoken in Network > Tunnel Manager > ngrok Public Access first",
+                            Toast.LENGTH_LONG).show());
+                    return;
+                }
+                if (!manager.statusJson().optBoolean("connected")) {
+                    manager.setPublicExposureConfirmed(true);
+                    manager.start("local-admin", "");
+                    long deadline = System.currentTimeMillis() + 28_000L;
+                    while (System.currentTimeMillis() < deadline
+                            && !manager.statusJson().optBoolean("connected")) {
+                        Thread.sleep(700L);
+                    }
+                }
+                String url = manager.publicLink(route);
+                runOnUiThread(() -> {
+                    if (url.isEmpty()) {
+                        String err = manager.statusJson().optString("lastError", "");
+                        toast(err.isEmpty() ? "Could not create public link; check ngrok tunnel status" : err);
+                    } else {
+                        currentPublicUrl = url;
+                        renderPublicLink();
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Public website link", url));
+                        toast("Public link created and copied");
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("Could not create public link"));
+            }
+        }, "PhoneServer-PublicWebsiteLink").start();
+    }
+
+    private void renderPublicLink() {
+        if (currentPublicUrl.isEmpty()) {
+            publicLinkText.setVisibility(View.GONE);
+            publicActions.setVisibility(View.GONE);
+        } else {
+            publicLinkText.setText("Public URL (ngrok): " + currentPublicUrl);
+            publicLinkText.setVisibility(View.VISIBLE);
+            publicActions.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void copyPublicLink() {
+        if (currentPublicUrl.isEmpty()) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Public website link", currentPublicUrl));
+        toast("Public URL copied");
+    }
+
+    private void openPublicLink() {
+        if (currentPublicUrl.isEmpty()) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(currentPublicUrl)));
+        } catch (Exception e) {
+            toast("No browser available");
+        }
     }
 
     private void toast(String message) {

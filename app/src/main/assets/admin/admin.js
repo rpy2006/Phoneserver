@@ -388,7 +388,7 @@
         const fields = (a.inputs || []).map(inp =>
           '<label class="field"><span>' + esc(inp.label || inp.name) + '</span>' +
           '<input type="' + esc(inp.type || 'text') + '" data-action-input="' + id + '" data-name="' + esc(inp.name) + '"' +
-          (inp.required ? ' required' : '') + ' placeholder="' + esc(inp.placeholder || '') + '"></label>'
+          (inp.required ? ' required' : '') + ' autocomplete="off" placeholder="' + esc(inp.placeholder || '') + '"></label>'
         ).join('');
         return '<div class="action-row">' + fields +
           '<button class="action-btn ' + (a.destructive ? 'danger' : '') + '" data-section-action="' + id + '">' + esc(a.label || a.id) + '</button></div>';
@@ -412,6 +412,7 @@
     const blocks = Array.isArray(data.blocks) ? data.blocks : [];
     els.sectionBlocks.innerHTML = blocks.map(blockHtml).join('');
     els.sectionBlocks.querySelectorAll('[data-action-input]').forEach(el => {
+      if (el.getAttribute('type') === 'password') return;
       const key = el.getAttribute('data-action-input') + '|' + el.getAttribute('data-name');
       if (typed[key] !== undefined) el.value = typed[key];
     });

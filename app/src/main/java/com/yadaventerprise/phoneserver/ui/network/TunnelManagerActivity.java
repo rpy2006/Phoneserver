@@ -13,6 +13,7 @@ public class TunnelManagerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_tunnel_manager);
         findViewById(R.id.back_button).setOnClickListener(v -> finish());
+        findViewById(R.id.row_ngrok).setOnClickListener(v -> open(NgrokActivity.class));
         findViewById(R.id.row_tailscale).setOnClickListener(v -> open(TailscaleActivity.class));
         findViewById(R.id.row_wireguard).setOnClickListener(v -> open(WireGuardActivity.class));
     }

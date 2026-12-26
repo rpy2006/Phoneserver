@@ -67,6 +67,10 @@
             android:icon="@drawable/ic_globe"
             android:title="Advanced Networking" />
         <item
+            android:id="@+id/nav_drawer_network_ngrok"
+            android:icon="@drawable/ic_link"
+            android:title="Network &amp; ngrok" />
+        <item
             android:id="@+id/nav_drawer_remote"
             android:icon="@drawable/ic_device_admin"
             android:title="Remote Management" />

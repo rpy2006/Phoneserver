@@ -209,6 +209,8 @@ public class ServerService extends Service {
             }
         } else if (started) {
             ServerForegroundNotification.update(this, ServerForegroundNotification.Status.RUNNING, "");
+            com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
+                    .get(this).onServerStateChanged(true);
             NetworkMonitor.onServerRunning(this);
             reportRecoveryIfNeeded();
             warnIfStorageLow();
@@ -309,6 +311,8 @@ public class ServerService extends Service {
     private synchronized void stopServerInternal(boolean userInitiated, long gracefulWaitMs) {
         boolean wasRunning = isServerRunning();
         AdNetworkManager.stop(this);
+        com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
+                .get(this).onServerStateChanged(false);
         if (server != null) server.stopGracefully(gracefulWaitMs);
         if (secureServer != null) {
             secureServer.stopGracefully(gracefulWaitMs);
@@ -385,6 +389,7 @@ public class ServerService extends Service {
             state.status = ForegroundServiceState.STATUS_STOPPED;
             stateStore.save(state);
         }
+        com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager.get(this).shutdown();
         if (refreshThread != null) {
             refreshThread.quitSafely();
         }

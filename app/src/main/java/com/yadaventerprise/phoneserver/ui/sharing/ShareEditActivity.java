@@ -24,6 +24,7 @@ import com.yadaventerprise.phoneserver.data.sharing.ShareSettings;
 import com.yadaventerprise.phoneserver.data.sharing.ShareSettingsStore;
 import com.yadaventerprise.phoneserver.data.sharing.ShareStore;
 import com.yadaventerprise.phoneserver.data.sharing.ShareUrlBuilder;
+import com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.security.PathGuard;
@@ -42,6 +43,7 @@ public class ShareEditActivity extends AppCompatActivity {
     private static final String STATE_CREATING = "share_edit_creating";
     private static final String STATE_URL = "share_edit_url";
     private static final String STATE_WARNING = "share_edit_warning";
+    private static final String STATE_PUBLIC_URL = "share_edit_public_url";
     private static final String STATE_PATH = "share_edit_path";
 
     private static final String[] TYPE_LABELS = {"File", "Folder"};
@@ -65,6 +67,7 @@ public class ShareEditActivity extends AppCompatActivity {
     private TextView pathValue;
     private TextView statusText;
     private TextView shareUrl;
+    private TextView publicUrlText;
     private TextView shareWarning;
     private TextView tokenNote;
     private TextView screenTitle;
@@ -74,6 +77,9 @@ public class ShareEditActivity extends AppCompatActivity {
     private View deleteButton;
     private View copyButton;
     private View qrButton;
+    private View openPublicButton;
+    private String currentPublicUrl = "";
+    private String sharePath = "";
 
     private ActivityResultLauncher<Intent> pathPicker;
     private String id;
@@ -97,7 +103,11 @@ public class ShareEditActivity extends AppCompatActivity {
         pathValue = findViewById(R.id.path_value);
         statusText = findViewById(R.id.status_text);
         shareUrl = findViewById(R.id.share_url);
+        publicUrlText = findViewById(R.id.public_url);
         shareWarning = findViewById(R.id.share_warning);
+        findViewById(R.id.create_public_link_button).setOnClickListener(v -> confirmCreatePublicLink());
+        openPublicButton = findViewById(R.id.open_public_link_button);
+        openPublicButton.setOnClickListener(v -> openPublicLink());
         tokenNote = findViewById(R.id.token_note);
         screenTitle = findViewById(R.id.screen_title);
         shareSection = findViewById(R.id.share_section);
@@ -154,6 +164,7 @@ public class ShareEditActivity extends AppCompatActivity {
             }
             currentUrl = savedInstanceState.getString(STATE_URL, "");
             currentWarning = savedInstanceState.getString(STATE_WARNING, "");
+            currentPublicUrl = savedInstanceState.getString(STATE_PUBLIC_URL, "");
         }
         if (id != null && !id.isEmpty()) {
             creating = false;
@@ -185,6 +196,7 @@ public class ShareEditActivity extends AppCompatActivity {
         outState.putBoolean(STATE_CREATING, creating);
         outState.putString(STATE_URL, currentUrl);
         outState.putString(STATE_WARNING, currentWarning);
+        outState.putString(STATE_PUBLIC_URL, currentPublicUrl);
         outState.putString(STATE_PATH, selectedPath);
     }
 
@@ -434,8 +446,13 @@ public class ShareEditActivity extends AppCompatActivity {
     private void showIssuedLink(String url, String warning, ShareLink link) {
         currentUrl = url;
         currentWarning = warning == null ? "" : warning;
+        sharePath = extractSharePath(url);
+        currentPublicUrl = "";
         shareSection.setVisibility(View.VISIBLE);
         shareUrl.setText(currentUrl);
+        String existing = NgrokTunnelManager.get(this).publicUrlFor(sharePath);
+        if (!existing.isEmpty()) currentPublicUrl = existing;
+        renderPublicUrl();
         tokenNote.setText("This URL is shown only now. Copy or scan it before leaving this screen. "
                 + "Only a hash of the secret is stored, so it cannot be recovered later.");
         copyButton.setEnabled(true);
@@ -456,6 +473,87 @@ public class ShareEditActivity extends AppCompatActivity {
         if (clipboard == null) return;
         clipboard.setPrimaryClip(ClipData.newPlainText("Share link", currentUrl));
         Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show();
+    }
+
+    private static String extractSharePath(String url) {
+        if (url == null || url.isEmpty()) return "";
+        int idx = url.indexOf("/s/");
+        return idx >= 0 ? url.substring(idx + 1) : "";
+    }
+
+    private void renderPublicUrl() {
+        if (currentPublicUrl.isEmpty()) {
+            publicUrlText.setVisibility(View.GONE);
+            openPublicButton.setVisibility(View.GONE);
+        } else {
+            publicUrlText.setText("Public URL (ngrok): " + currentPublicUrl);
+            publicUrlText.setVisibility(View.VISIBLE);
+            openPublicButton.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void confirmCreatePublicLink() {
+        if (sharePath.isEmpty()) {
+            Toast.makeText(this, "Create or view an issued share link first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Create Public Link?")
+                .setMessage("This shares the file/folder through a public ngrok HTTPS URL. "
+                        + "The existing share token, expiry, password and permissions remain enforced. "
+                        + "Your admin dashboard is not exposed publicly.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Create Public Link", (d, w) -> createPublicLink())
+                .show();
+    }
+
+    private void createPublicLink() {
+        final NgrokTunnelManager manager = NgrokTunnelManager.get(this);
+        new Thread(() -> {
+            try {
+                if (!manager.hasToken()) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Configure your ngrok authtoken in Network > Tunnel Manager > ngrok Public Access first",
+                            Toast.LENGTH_LONG).show());
+                    return;
+                }
+                if (!manager.statusJson().optBoolean("connected")) {
+                    manager.setPublicExposureConfirmed(true);
+                    manager.start("local-admin", "");
+                    long deadline = System.currentTimeMillis() + 28_000L;
+                    while (System.currentTimeMillis() < deadline
+                            && !manager.statusJson().optBoolean("connected")) {
+                        Thread.sleep(700L);
+                    }
+                }
+                String url = manager.publicLink(sharePath);
+                runOnUiThread(() -> {
+                    if (url.isEmpty()) {
+                        String err = manager.statusJson().optString("lastError", "");
+                        Toast.makeText(this, err.isEmpty()
+                                ? "Could not create public link; check ngrok tunnel status"
+                                : err, Toast.LENGTH_LONG).show();
+                    } else {
+                        currentPublicUrl = url;
+                        renderPublicUrl();
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Public share link", url));
+                        Toast.makeText(this, "Public link created and copied", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "Could not create public link", Toast.LENGTH_SHORT).show());
+            }
+        }, "PhoneServer-PublicShareLink").start();
+    }
+
+    private void openPublicLink() {
+        if (currentPublicUrl.isEmpty()) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(currentPublicUrl)));
+        } catch (Exception e) {
+            Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showQr() {
