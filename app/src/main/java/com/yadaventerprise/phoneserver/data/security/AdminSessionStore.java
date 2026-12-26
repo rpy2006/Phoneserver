@@ -110,6 +110,35 @@ public final class AdminSessionStore {
         }
     }
 
+    /** Snapshot of stored sessions; callers must project out tokenHash and csrfToken. */
+    public List<AdminSession> list() {
+        synchronized (lock) {
+            ensureLoaded();
+            List<AdminSession> out = new ArrayList<>();
+            for (AdminSession s : sessions) out.add(s.copy());
+            return out;
+        }
+    }
+
+    /** Revokes every active session except the one matching currentToken. */
+    public int revokeOthers(String currentToken) {
+        String currentHash = (currentToken == null || currentToken.isEmpty())
+                ? null : TokenUtil.hash(currentToken);
+        synchronized (lock) {
+            ensureLoaded();
+            int count = 0;
+            for (AdminSession s : sessions) {
+                if (s.revoked) continue;
+                if (currentHash != null && s.tokenHash != null
+                        && TokenUtil.constantTimeEquals(s.tokenHash, currentHash)) continue;
+                s.revoked = true;
+                count++;
+            }
+            if (count > 0) save();
+            return count;
+        }
+    }
+
     public int revokeAll() {
         synchronized (lock) {
             ensureLoaded();

@@ -910,11 +910,8 @@ public class SimpleHttpServer {
         byte[] bytes = readBundledWebsiteAsset("admin/" + name);
         if (bytes == null) return false;
         String mime = guessMime(name);
-        if ("index.html".equals(name) || mime.startsWith("text/html")) {
-            sendResponse(out, appContext, 200, mime, bytes, "Cache-Control: no-store");
-        } else {
-            sendResponse(out, appContext, 200, mime, bytes);
-        }
+        // Admin UI assets are versioned with the app; never serve stale JS/CSS from browser cache.
+        sendResponse(out, appContext, 200, mime, bytes, "Cache-Control: no-store");
         return true;
     }
 

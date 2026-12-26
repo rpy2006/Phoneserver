@@ -9,29 +9,94 @@
 </head>
 <body>
   <div class="app" id="app">
-    <aside class="sidebar" id="sidebar">
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">PS</div>
-        <div>
+        <div class="brand-text">
           <div class="brand-name">PhoneServer</div>
-          <div class="brand-sub">Admin Panel</div>
+          <div class="brand-sub">Admin Panel 2.0</div>
         </div>
-      </div>
-      <nav class="nav" aria-label="Primary">
-        <button class="nav-item active" data-view="overview" data-label="Overview">
-          <span class="nav-dot"></span><span>Overview</span>
+        <button class="icon-btn collapse-btn" id="collapseSidebarBtn" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
         </button>
-        <button class="nav-item" data-view="infrastructure" data-label="Infrastructure"><span class="nav-dot"></span><span>Infrastructure</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="storage" data-label="Storage"><span class="nav-dot"></span><span>Storage</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="network" data-label="Network"><span class="nav-dot"></span><span>Network</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="security" data-label="Security"><span class="nav-dot"></span><span>Security</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="developer" data-label="Developer"><span class="nav-dot"></span><span>Developer</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="automation" data-label="Automation"><span class="nav-dot"></span><span>Automation</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="ai" data-label="AI Center"><span class="nav-dot"></span><span>AI Center</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="backups" data-label="Backups"><span class="nav-dot"></span><span>Backups</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="applications" data-label="Applications"><span class="nav-dot"></span><span>Applications</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="analytics" data-label="Analytics"><span class="nav-dot"></span><span>Analytics</span><span class="nav-pill">Planned</span></button>
-        <button class="nav-item" data-view="activity" data-label="Activity"><span class="nav-dot"></span><span>Activity</span><span class="nav-pill">Planned</span></button>
+      </div>
+      <nav class="nav" id="sidebarNav" aria-label="Sections">
+        <div class="nav-group" data-group="MAIN">
+          <div class="nav-group-label">MAIN</div>
+          <button class="nav-item active" data-view="overview" data-group="MAIN" title="Overview">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span class="nav-label">Overview</span>
+          </button>
+        </div>
+
+        <div class="nav-group" data-group="MANAGEMENT">
+          <div class="nav-group-label">MANAGEMENT</div>
+          <button class="nav-item" data-view="infrastructure" data-group="MANAGEMENT" title="Infrastructure">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg>
+            <span class="nav-label">Infrastructure</span>
+          </button>
+          <button class="nav-item" data-view="storage" data-group="MANAGEMENT" title="Storage">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+            <span class="nav-label">Storage</span>
+          </button>
+          <button class="nav-item" data-view="network" data-group="MANAGEMENT" title="Network">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M19 5l-2.8 2.8M7.8 16.2 5 19"/></svg>
+            <span class="nav-label">Network</span>
+          </button>
+          <button class="nav-item" data-view="security" data-group="MANAGEMENT" title="Security">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.8 3.1 8.1 7.5 9.5 4.4-1.4 7.5-4.7 7.5-9.5V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="nav-label">Security</span>
+          </button>
+        </div>
+
+        <div class="nav-group" data-group="DEVELOPMENT">
+          <div class="nav-group-label">DEVELOPMENT</div>
+          <button class="nav-item" data-view="developer" data-group="DEVELOPMENT" title="Developer">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>
+            <span class="nav-label">Developer</span>
+          </button>
+          <button class="nav-item" data-view="automation" data-group="DEVELOPMENT" title="Automation">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7Z"/></svg>
+            <span class="nav-label">Automation</span>
+          </button>
+          <button class="nav-item" data-view="ai" data-group="DEVELOPMENT" title="AI Center">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h.01M15 9h.01M9 15h6M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            <span class="nav-label">AI Center</span>
+          </button>
+        </div>
+
+        <div class="nav-group" data-group="SYSTEM">
+          <div class="nav-group-label">SYSTEM</div>
+          <button class="nav-item" data-view="backups" data-group="SYSTEM" title="Backups">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a8 8 0 1 1 1.8 8M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>
+            <span class="nav-label">Backups</span>
+          </button>
+          <button class="nav-item" data-view="applications" data-group="SYSTEM" title="Applications">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8M13 17h8"/></svg>
+            <span class="nav-label">Applications</span>
+          </button>
+          <button class="nav-item" data-view="analytics" data-group="SYSTEM" title="Analytics">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6M20 16v-9"/></svg>
+            <span class="nav-label">Analytics</span>
+          </button>
+          <button class="nav-item" data-view="activity" data-group="SYSTEM" title="Activity">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            <span class="nav-label">Activity</span>
+          </button>
+        </div>
+
+        <div class="nav-group" data-group="SETTINGS">
+          <div class="nav-group-label">SETTINGS</div>
+          <button class="nav-item" data-view="general" data-group="SETTINGS" title="General Settings">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg-elev)"/><circle cx="15" cy="12" r="2" fill="var(--bg-elev)"/><circle cx="10" cy="17" r="2" fill="var(--bg-elev)"/></svg>
+            <span class="nav-label">General Settings</span>
+          </button>
+          <button class="nav-item" data-view="permissions" data-group="SETTINGS" title="Account and Permissions">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 11v6M14 14h6"/></svg>
+            <span class="nav-label">Account and Permissions</span>
+          </button>
+        </div>
       </nav>
       <div class="sidebar-foot">
         <div class="sidebar-meta">
@@ -47,8 +112,11 @@
           <button class="icon-btn mobile-only" id="menuBtn" aria-label="Open menu" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
-          <div>
-            <div class="page-eyebrow">Command Center</div>
+          <div class="page-heading">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+              <span>PhoneServer</span><span class="crumb-sep">/</span><span>Admin</span><span class="crumb-sep">/</span><span id="breadcrumbCurrent">Overview</span>
+            </nav>
+            <div class="page-eyebrow" id="pageGroup">MAIN</div>
             <h1 class="page-title" id="pageTitle">Overview</h1>
           </div>
         </div>
@@ -64,6 +132,19 @@
           <button class="icon-btn" id="refreshBtn" aria-label="Refresh" title="Refresh">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.34-5.66L20 12Z"/></svg>
           </button>
+          <div class="notif-menu">
+            <button class="icon-btn" id="notifBtn" aria-label="Notifications" aria-haspopup="menu" aria-expanded="false" title="Notifications">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              <span class="notif-badge hidden" id="notifBadge">0</span>
+            </button>
+            <div class="menu notif-panel" id="notifPanel" role="menu" aria-hidden="true">
+              <div class="menu-head">
+                <div class="menu-name">Notifications</div>
+                <div class="menu-role" id="notifSubtitle">Live server alerts</div>
+              </div>
+              <div id="notifList" class="notif-list"></div>
+            </div>
+          </div>
           <div class="account-menu">
             <button class="account-btn" id="accountBtn" aria-haspopup="menu" aria-expanded="false">
               <span class="avatar" id="avatar">A</span>
@@ -74,12 +155,29 @@
                 <div class="menu-name" id="menuName">Administrator</div>
                 <div class="menu-role" id="menuRole">Local admin</div>
               </div>
+              <button class="menu-item" id="accountPermissionsBtn" role="menuitem">Account and permissions</button>
               <button class="menu-item" id="logoutBtn" role="menuitem">Log out</button>
             </div>
           </div>
         </div>
       </header>
 
+      <nav class="mobile-nav" id="mobileNav" aria-label="Sections">
+        <button class="mobile-nav-item active" data-view="overview">Overview</button>
+        <button class="mobile-nav-item" data-view="infrastructure">Infrastructure</button>
+        <button class="mobile-nav-item" data-view="storage">Storage</button>
+        <button class="mobile-nav-item" data-view="network">Network</button>
+        <button class="mobile-nav-item" data-view="security">Security</button>
+        <button class="mobile-nav-item" data-view="developer">Developer</button>
+        <button class="mobile-nav-item" data-view="automation">Automation</button>
+        <button class="mobile-nav-item" data-view="ai">AI Center</button>
+        <button class="mobile-nav-item" data-view="backups">Backups</button>
+        <button class="mobile-nav-item" data-view="applications">Applications</button>
+        <button class="mobile-nav-item" data-view="analytics">Analytics</button>
+        <button class="mobile-nav-item" data-view="activity">Activity</button>
+        <button class="mobile-nav-item" data-view="general">General Settings</button>
+        <button class="mobile-nav-item" data-view="permissions">Permissions</button>
+      </nav>
       <main class="content">
         <section id="loginView" class="login-wrap hidden">
           <div class="login-card">
@@ -87,7 +185,7 @@
               <div class="brand-mark" aria-hidden="true">PS</div>
               <div>
                 <div class="brand-name">PhoneServer</div>
-                <div class="brand-sub">Admin Panel</div>
+                <div class="brand-sub">Admin Panel 2.0</div>
               </div>
             </div>
             <h2>Sign in</h2>
@@ -111,16 +209,15 @@
           </div>
         </section>
 
-        <section id="unavailableView" class="hidden">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2 id="unavailableTitle">Section not available yet</h2>
-                <p class="muted" id="unavailableBody">This admin section is planned but not implemented yet. Only real, server-backed controls will appear here.</p>
-              </div>
-            </div>
-            <div class="banner info">No mock data or placeholder controls are shown.</div>
+        <section id="sectionView" class="hidden">
+          <div class="status-strip">
+            <div class="status-pill subtle" id="sectionUpdated">Updated: never</div>
+            <div class="status-pill subtle" id="sectionSource">Source: PhoneServer</div>
           </div>
+          <div id="sectionError" class="banner error hidden" role="status"></div>
+          <div id="sectionActionError" class="banner error hidden" role="status"></div>
+          <div id="sectionCards" class="grid cards"></div>
+          <div id="sectionBlocks" class="section-blocks"></div>
         </section>
 
         <section id="overviewView" class="hidden">

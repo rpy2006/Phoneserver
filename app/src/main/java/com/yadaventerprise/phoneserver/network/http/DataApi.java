@@ -429,17 +429,7 @@ public final class DataApi {
     }
 
     private static boolean adminCsrfValid(SimpleHttpServer.Request req, com.yadaventerprise.phoneserver.data.security.AdminSession session) {
-        String header = req.headers.get(AdminApi.CSRF_HEADER);
-        if (header == null || session.csrfToken == null || session.csrfToken.isEmpty()) return false;
-        if (!com.yadaventerprise.phoneserver.security.TokenUtil.constantTimeEquals(session.csrfToken, header.trim())) return false;
-        String origin = req.headers.get("origin");
-        String host = req.headers.get("host");
-        if (origin != null && !origin.isEmpty() && host != null && !host.isEmpty()) {
-            String expectedHttp = "http://" + host;
-            String expectedHttps = "https://" + host;
-            if (!origin.equalsIgnoreCase(expectedHttp) && !origin.equalsIgnoreCase(expectedHttps)) return false;
-        }
-        return true;
+        return AdminApi.csrfValid(req, session);
     }
     private static boolean enforceTokenRateLimit(Context context, SimpleHttpServer.Request req,
                                                  OutputStream out, Auth auth) throws IOException {

@@ -30,6 +30,7 @@ This folder is the **canonical** documentation set; the root [README](../README.
 - [Advanced Android Features — Phase 3](android-features/phase3-power-thermal-storage.md) — manufacturer-aware battery-optimization guidance, configurable wake-lock policy, and power/thermal/storage diagnostics.
 - [Advanced Android Features — Phase 4](android-features/phase4-biometrics-qs-widgets.md) — opt-in biometric app lock with device-credential fallback, Quick Settings tile, and home-screen widgets.
 - [Home-Screen Widget: Live Monitoring](android-features/home-screen-widget.md) — 2×2/4×2/4×4 layouts, real RAM and network graphs, IP/dashboard controls, and hosted-website links.
+- [Admin Panel 2.0](admin-panel.md) — secure `/admin` dashboard, real-data sections, command palette, and redacted audit views.
 - [Server Watchdog](features/watchdog.md) — health monitoring, automatic recovery, dashboard and notifications.
 - [Process Manager](features/process-manager.md) — PhoneServer-owned services, workers, task controls and history.
 - [Resource Monitor](features/resource-monitor.md) — CPU/RAM/storage/battery/network metrics, charts and threshold alerts.
