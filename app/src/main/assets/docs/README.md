@@ -30,7 +30,6 @@ See [installation](docs/getting-started/installation.md), [configuration](docs/g
 - A System Management screen and `/api/v1/system/*` routes for live monitoring, automation, diagnostics, logs, maintenance, and server lifecycle control.
 - External SMTP/IMAP mail accounts with TLS/STARTTLS, Keystore-protected credentials, inbox/sent/drafts, attachments, and local search.
 - An optional ad network with its own port, encrypted JSON store, accounts, campaigns, placements, creatives, tracking, and payouts.
-- A small on-device chat surface backed by the bundled `llama_bridge` native library; only `arm64-v8a` is bundled today.
 - An AI Assistant that answers from real PhoneServer state and proposes backend-authorized actions; destructive actions require explicit confirmation and are audited.
 - An authenticated MCP server on `/api/v1/mcp` exposing read-only PhoneServer tools; destructive tools are opt-in and require a separate write permission plus a one-use confirmation challenge.
 - Built-in offline developer docs with searchable navigation, an API explorer, and an OpenAPI document.
@@ -53,7 +52,7 @@ PhoneServer/
 │       │   │   ├── ads/ ai/ data/ mail/ model/
 │       │   │   ├── network/ security/ service/ util/
 │       │   │   └── ui/           # one package per screen/feature area
-│       │   ├── jniLibs/arm64-v8a/ # bundled llama_bridge native library
+│       │   ├── jniLibs/arm64-v8a/ # bundled optional ngrok arm64 agent
 │       │   └── res/              # layouts, drawables, menus, values, xml config
 │       └── test/                 # Robolectric/unit tests and shared test support
 ├── docs/                         # canonical Markdown documentation
@@ -81,7 +80,7 @@ Use an Android SDK and a JDK supported by the Gradle wrapper. The test environme
 ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest assembleDebug --offline
 ```
 
-Latest verified result: `619` tests, `0` failures, `0` errors, `230` skipped on the aarch64 Linux build host. The skipped Robolectric/SQLite-backed tests require a supported x86_64/macOS/Windows host. The build emits a non-fatal warning that `libllama_bridge.so` cannot be stripped and is packaged as-is.
+Latest verified result: `619` tests, `0` failures, `0` errors, `230` skipped on the aarch64 Linux build host. The skipped Robolectric/SQLite-backed tests require a supported x86_64/macOS/Windows host. 
 
 See [testing](docs/development/testing.md).
 

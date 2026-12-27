@@ -1,6 +1,5 @@
 package com.yadaventerprise.phoneserver.data.ai;
 
-import com.yadaventerprise.phoneserver.ai.LlmEngine;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -17,11 +16,7 @@ public final class AiProviderClient {
     public static String complete(AiSettings settings, String system, String user) throws Exception {
         if (settings == null || !settings.enabled) throw new IllegalStateException("AI is disabled in settings");
         if (AiSettings.PROVIDER_LOCAL.equals(settings.provider) || settings.localInference) {
-            if (!LlmEngine.get().isNativeLibraryAvailable() || !LlmEngine.get().isModelLoaded()) {
-                throw new IllegalStateException("Local model is not loaded");
-            }
-            String prompt = "[SYSTEM]\n" + system + "\n[/SYSTEM]\n[USER]\n" + user + "\n[/USER]\n[ASSISTANT]\n";
-            return LlmEngine.get().generateBlocking(prompt);
+            throw new IllegalStateException("Local AI engine is not available in this build; configure an OpenAI-compatible provider");
         }
         if (!AiSettings.PROVIDER_OPENAI_COMPATIBLE.equals(settings.provider)) throw new IllegalStateException("No AI provider configured");
         if (settings.endpoint == null || settings.endpoint.trim().isEmpty()) throw new IllegalStateException("AI endpoint is required");

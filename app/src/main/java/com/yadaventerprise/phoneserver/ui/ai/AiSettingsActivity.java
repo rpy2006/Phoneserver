@@ -18,7 +18,6 @@ public class AiSettingsActivity extends AppCompatActivity {
         findViewById(R.id.back_button).setOnClickListener(v -> finish());
 
         SwitchCompat enabled = findViewById(R.id.ai_enabled);
-        SwitchCompat local = findViewById(R.id.ai_local);
         EditText provider = findViewById(R.id.ai_provider);
         EditText endpoint = findViewById(R.id.ai_endpoint);
         EditText model = findViewById(R.id.ai_model);
@@ -33,7 +32,6 @@ public class AiSettingsActivity extends AppCompatActivity {
         AiSettingsStore store = AiSettingsStore.get(this);
         AiSettings s = store.get();
         enabled.setChecked(s.enabled);
-        local.setChecked(s.localInference);
         provider.setText(s.provider);
         endpoint.setText(s.endpoint);
         model.setText(s.model);
@@ -47,7 +45,6 @@ public class AiSettingsActivity extends AppCompatActivity {
         findViewById(R.id.ai_save).setOnClickListener(v -> {
             AiSettings n = store.get();
             n.enabled = enabled.isChecked();
-            n.localInference = local.isChecked();
             n.provider = provider.getText().toString().trim();
             n.endpoint = endpoint.getText().toString().trim();
             n.model = model.getText().toString().trim();

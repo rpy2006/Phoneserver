@@ -9,8 +9,7 @@
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_home_card" android:orientation="vertical" android:padding="16dp">
                 <androidx.appcompat.widget.SwitchCompat android:id="@+id/ai_enabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Enable AI Assistant"/>
-                <androidx.appcompat.widget.SwitchCompat android:id="@+id/ai_local" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Prefer local inference when available"/>
-                <EditText android:id="@+id/ai_provider" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Provider: disabled/openai_compatible/local"/>
+                <EditText android:id="@+id/ai_provider" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Provider: disabled/openai_compatible"/>
                 <EditText android:id="@+id/ai_endpoint" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="OpenAI-compatible endpoint URL"/>
                 <EditText android:id="@+id/ai_model" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Model name"/>
                 <EditText android:id="@+id/ai_key" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="API key (leave blank to keep existing)" android:inputType="textPassword"/>

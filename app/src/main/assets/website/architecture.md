@@ -47,7 +47,7 @@ PhoneServer/
     └── src/
         ├── main/
         │   ├── AndroidManifest.xml
-        │   ├── jniLibs/arm64-v8a/libllama_bridge.so
+        │   ├── jniLibs/arm64-v8a/libngrok_agent.so
         │   ├── assets/adnet/    # dashboard.html/css/js + public sdk.js
         │   ├── java/com/yadaventerprise/phoneserver/
         │   │   ├── ui/          # presentation (incl. ui.security/ui.sharing)
@@ -57,8 +57,7 @@ PhoneServer/
         │   │   ├── data/        # persistence (incl. security/webhooks/tasks)
         │   │   ├── security/    # path/SQL/rate/token guards
         │   │   ├── model/       # shared DTOs
-        │   │   ├── util/        # helpers
-        │   │   └── ai/          # local LLM bridge
+        │   │   └── util/        # helpers
         │   └── res/             # Android resources (fixed by the platform)
         └── test/java/com/yadaventerprise/phoneserver/
             ├── data/            # storage, database, token, policy, backup tests
@@ -84,7 +83,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `network.remote` | Client for talking to another PhoneServer instance. | `RemoteApiClient` |
 | `service` | Foreground service, boot/watchdog receivers, `AlarmManager` scheduling and system notifications. | `ServerService`, `ServerWatchdog`, `ScheduledTaskScheduler`, `SystemNotifier` |
 | `ads` | Vertical feature slice for the optional ad network (HTTP, delivery, fraud, reports, DB, screen). | `AdHttpServer`, `AdDelivery`, `AdNetworkActivity` |
-| `data.storage` | Storage layout, shared preferences-backed settings, file/project/model stores, backups. | `ContentStore`, `ProjectStore`, `BackupManager` |
+| `data.storage` | Storage layout, shared preferences-backed settings, file/project stores, backups. | `ContentStore`, `ProjectStore`, `BackupManager` |
 | `data.database` | SQLite/JSON database access, schema helpers, cursors and records. | `DatabaseManager`, `SystemDatabase`, `Records` |
 | `data.servers` | Persistence for saved remote-server profiles and custom endpoints. | `ServerProfileStore`, `ApiEndpointStore` |
 | `data.stats` | Traffic and device statistics collection and snapshots. | `ServerStats`, `DeviceStats` |
@@ -97,13 +96,12 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `security` | Path containment, SQL safety, rate limiting and constant-time comparison. | `PathGuard`, `SqlGuard`, `RateLimiter`, `TokenUtil` |
 | `model` | Plain data objects shared across layers. | `ServerProfile`, `KeyValue`, `RemoteEntry` |
 | `util` | Small cross-cutting helpers. | `ByteUtils`, `MimeTypes`, `TimeFormat`, `NetworkUtils` |
-| `ai` | Local language-model inference bridge. | `LlmEngine` |
 
 ### Package inventory
 
 | Package | Classes |
 |---|---|
-| `ui.main` (5) | `MainActivity`, `MainPagerAdapter`, `HomeFragment`, `SettingsFragment`, `ChatFragment` |
+| `ui.main` (4) | `MainActivity`, `MainPagerAdapter`, `HomeFragment`, `SettingsFragment` |
 | `ui.dashboard` (3) | `DashboardFragment`, `SparklineView`, `TrafficChartView` |
 | `ui.files` (12) | `FilesActivity`, `FilesAdapter`, `ProjectFilesActivity`, `ProjectFilesAdapter`, `WebsiteFilesActivity`, `RemoteBrowseActivity`, `RemoteEntryAdapter`, `ImageViewerActivity`, `VideoPlayerActivity`, `MusicPlayerActivity`, `TextFileViewerActivity`, `PdfViewerActivity` |
 | `ui.projects` (6) | `ProjectsActivity`, `ProjectsAdapter`, `ProjectDetailActivity`, `ProjectBackupsActivity`, `ProjectBackupsAdapter`, `SqlWorkspaceActivity` |
@@ -119,7 +117,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `network.remote` (1) | `RemoteApiClient` |
 | `service` (9) | `ServerService`, `BootReceiver`, `BackupScheduler`, `BackupAlarmReceiver`, `ServerWatchdog`, `ServerWatchdogReceiver`, `ScheduledTaskScheduler`, `ScheduledTaskReceiver`, `SystemNotifier` |
 | `ads` (17) | `AdApi`, `AdConversion`, `AdDb`, `AdDelivery`, `AdExperimentEngine`, `AdFraud`, `AdGeo`, `AdGeoReport`, `AdHttp`, `AdHttpServer`, `AdNetworkActivity`, `AdNetworkManager`, `AdPayouts`, `AdRateLimiter`, `AdReports`, `AdSecurity`, `AdSummaryMailer` |
-| `data.storage` (10) | `ContentStore`, `ContentStoreBridge`, `StorageLayout`, `FileStore`, `ProjectStore`, `ModelStore`, `BackupManager`, `BackupArchive`, `BackupSchedule`, `BackupScheduleStore` |
+| `data.storage` (9) | `ContentStore`, `ContentStoreBridge`, `StorageLayout`, `FileStore`, `ProjectStore`, `BackupManager`, `BackupArchive`, `BackupSchedule`, `BackupScheduleStore` |
 | `data.database` (7) | `DatabaseManager`, `SystemDatabase`, `SystemStore`, `JsonCursor`, `JsonMetaStore`, `JsonStorage`, `Records` |
 | `data.servers` (2) | `ServerProfileStore`, `ApiEndpointStore` |
 | `data.stats` (3) | `ServerStats`, `StatsSnapshot`, `DeviceStats` |
@@ -132,7 +130,6 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `security` (4) | `PathGuard`, `SqlGuard`, `RateLimiter`, `TokenUtil` |
 | `model` (4) | `ApiEndpointConfig`, `KeyValue`, `RemoteEntry`, `ServerProfile` |
 | `util` (6) | `ByteUtils`, `FileTypeUtils`, `IconSwitcher`, `MimeTypes`, `NetworkUtils`, `TimeFormat` |
-| `ai` (1) | `LlmEngine` |
 
 Each package has a `package-info.java` describing its role.
 
@@ -143,8 +140,6 @@ ui ──────────────► network ──────► d
  │                   │              │              │
  │                   ▼              ▼              ▼
  └──────────────► service         model ◄────── util
-                                   ▲
-                                   └── ai
 ```
 
 Rules:
@@ -284,7 +279,7 @@ anything.
 | root `RemoteApiClient` | `network.remote` |
 | root `ServerService`, `BootReceiver` | `service` |
 | root `Ad*` | `ads` |
-| root `ContentStore`, `ModelStore`, `ProjectStore` | `data.storage` |
+| root `ContentStore`, `ProjectStore` | `data.storage` |
 | `data.Backup*`, `data.FileStore`, `data.StorageLayout`, `data.ContentStoreBridge` | `data.storage` |
 | `data.DatabaseManager`, `data.System*`, `data.Json*`, `data.Records` | `data.database` |
 | root `ServerProfileStore`, `ApiEndpointStore` | `data.servers` |
@@ -293,7 +288,6 @@ anything.
 | `data.PathGuard`, `data.SqlGuard`, `data.RateLimiter`, `data.TokenUtil` | `security` |
 | root `ServerProfile`, `ApiEndpointConfig`, `KeyValue`, `RemoteEntry` | `model` |
 | root `ByteUtils`, `FileTypeUtils`, `MimeTypes`, `NetworkUtils`, `IconSwitcher` | `util` |
-| root `LlmEngine` | `ai` |
 
 ## 8. Changes made during the reorganisation
 
@@ -301,8 +295,6 @@ Behaviour-preserving fixes required by the new package boundaries:
 
 - Extracted `ProjectsActivity.formatTime(long)` into `util.TimeFormat` so
   `ui.api` no longer reaches into `ui.projects`.
-- Made `ModelStore.LoadResult.ok()` / `failure(String)` public so `ui.main`
-  can build results.
 - Updated `AndroidManifest.xml` component names and the two custom-view tags in
   `fragment_dashboard.xml` / `item_dashboard_server.xml`.
 - Removed verified-unused files:

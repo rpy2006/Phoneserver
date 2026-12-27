@@ -55,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String STATE_SELECTED_PAGE = "state_selected_page";
     private static final String PAGE_TAG_PREFIX = "main_page_";
 
-    private final Fragment[] pages = new Fragment[5];
+    private final Fragment[] pages = new Fragment[4];
     private FrameLayout contentFrame;
     private BottomNavigationView bottomNav;
     private DrawerLayout drawerLayout;
@@ -65,10 +65,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView drawerSearchStatus;
     private Menu drawerMenu;
     private MenuItem firstVisibleDrawerItem;
-    private ChatFragment chatFragment;
     private int currentPage = MainPagerAdapter.PAGE_HOME;
     private boolean suppressNavCallback = false;
-    private boolean initialPageSelection = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,9 +88,7 @@ public class MainActivity extends AppCompatActivity {
 
         StartupTrace.write(this, "MainActivity.onCreate:restoreStart");
         for (int page = MainPagerAdapter.PAGE_HOME; page <= MainPagerAdapter.PAGE_SETTINGS; page++) {
-            Fragment existing = getSupportFragmentManager().findFragmentByTag(pageTag(page));
-            if (existing instanceof ChatFragment) chatFragment = (ChatFragment) existing;
-            pages[page] = existing;
+            pages[page] = getSupportFragmentManager().findFragmentByTag(pageTag(page));
         }
         StartupTrace.write(this, "MainActivity.onCreate:restoreDone");
 
@@ -118,7 +114,6 @@ public class MainActivity extends AppCompatActivity {
             restoredPage = MainPagerAdapter.PAGE_HOME;
         }
         showPage(restoredPage);
-        initialPageSelection = false;
         reconcileDesiredServerState();
         StartupTrace.write(this, "MainActivity.onCreate:done");
     }
@@ -241,7 +236,6 @@ public class MainActivity extends AppCompatActivity {
             Fragment fragment = MainPagerAdapter.createFragment(page);
             StartupTrace.write(this, "MainActivity.showPage:createDone:" + page);
             pages[page] = fragment;
-            if (fragment instanceof ChatFragment) chatFragment = (ChatFragment) fragment;
         }
         currentPage = page;
 
@@ -269,10 +263,6 @@ public class MainActivity extends AppCompatActivity {
         }
         transaction.commit();
         StartupTrace.write(this, "MainActivity.showPage:transactionCommitted:" + page);
-
-        if (page == MainPagerAdapter.PAGE_CHAT && !initialPageSelection && chatFragment != null) {
-            chatFragment.activate();
-        }
         StartupTrace.write(this, "MainActivity.showPage:done:" + page);
     }
 
@@ -334,8 +324,6 @@ public class MainActivity extends AppCompatActivity {
                 return R.id.nav_dashboard;
             case MainPagerAdapter.PAGE_QR:
                 return R.id.nav_qr;
-            case MainPagerAdapter.PAGE_CHAT:
-                return R.id.nav_chat;
             case MainPagerAdapter.PAGE_SETTINGS:
                 return R.id.nav_settings;
             case MainPagerAdapter.PAGE_HOME:
@@ -348,7 +336,6 @@ public class MainActivity extends AppCompatActivity {
         if (navId == R.id.nav_home) return MainPagerAdapter.PAGE_HOME;
         if (navId == R.id.nav_dashboard) return MainPagerAdapter.PAGE_DASHBOARD;
         if (navId == R.id.nav_qr) return MainPagerAdapter.PAGE_QR;
-        if (navId == R.id.nav_chat) return MainPagerAdapter.PAGE_CHAT;
         if (navId == R.id.nav_settings) return MainPagerAdapter.PAGE_SETTINGS;
         return -1;
     }
@@ -359,8 +346,6 @@ public class MainActivity extends AppCompatActivity {
                 return R.id.nav_drawer_dashboard;
             case MainPagerAdapter.PAGE_QR:
                 return R.id.nav_drawer_qr;
-            case MainPagerAdapter.PAGE_CHAT:
-                return R.id.nav_drawer_chat;
             case MainPagerAdapter.PAGE_SETTINGS:
                 return R.id.nav_drawer_settings;
             case MainPagerAdapter.PAGE_HOME:
@@ -373,7 +358,6 @@ public class MainActivity extends AppCompatActivity {
         if (drawerNavId == R.id.nav_drawer_home) return MainPagerAdapter.PAGE_HOME;
         if (drawerNavId == R.id.nav_drawer_dashboard) return MainPagerAdapter.PAGE_DASHBOARD;
         if (drawerNavId == R.id.nav_drawer_qr) return MainPagerAdapter.PAGE_QR;
-        if (drawerNavId == R.id.nav_drawer_chat) return MainPagerAdapter.PAGE_CHAT;
         if (drawerNavId == R.id.nav_drawer_settings) return MainPagerAdapter.PAGE_SETTINGS;
         return -1;
     }

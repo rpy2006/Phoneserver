@@ -112,9 +112,9 @@
               <td>App-private data root on the device</td>
             </tr>
             <tr>
-              <td>Chat messages and imported <code>.gguf</code> models</td>
-              <td>On-device AI chat — inference runs locally</td>
-              <td>App-private storage; nothing is sent to a model provider</td>
+              <td>AI Assistant questions, answers and action audit records</td>
+              <td>Answers from stored PhoneServer state; external AI provider is opt-in with consent</td>
+              <td>App-private storage; external providers receive only explicitly allowed, redacted facts after consent</td>
             </tr>
             <tr>
               <td>Backup archives you export</td>
@@ -215,8 +215,8 @@
       <p>
         PhoneServer contains no third-party SDKs for analytics, ads or marketing. The optional ad
         server is bundled first-party code; it does not call an exchange or ad network. Open-source
-        libraries bundled for functionality only (AndroidX, Material Components, ZXing,
-        <code>llama.cpp</code>) are listed with their licences in the
+        libraries bundled for functionality only (AndroidX, Material Components, ZXing)
+        are listed with their licences in the
         <a href="legal.html">legal notice</a>. They do not collect or transmit personal data on our
         behalf.
       </p>

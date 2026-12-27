@@ -15,10 +15,6 @@
             android:icon="@drawable/ic_qr"
             android:title="QR Access" />
         <item
-            android:id="@+id/nav_drawer_chat"
-            android:icon="@drawable/ic_chat"
-            android:title="AI Chat" />
-        <item
             android:id="@+id/nav_drawer_ai"
             android:icon="@drawable/ic_chat"
             android:title="AI Assistant" />

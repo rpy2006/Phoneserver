@@ -11,13 +11,13 @@ UI (AiAssistantActivity)  ──┐
 HTTP /api/v1/ai/* (AiApi) ──┼──> AiAssistantService
                             │       ├── AiActionCatalog (allow-list + permission + confirmation)
                             │       ├── local facts from real stores/diagnostics
-                            │       ├── AiProviderClient (optional local llama.cpp or external OpenAI-compatible)
+                            │       ├── AiProviderClient (optional external OpenAI-compatible)
                             │       └── AiActionAuditStore (append-only redacted audit)
                             └────> ZeroTrustPipeline + DataApi auth first (HTTP only)
 ```
 
-- Local inference uses the existing `LlmEngine` / bundled `libllama_bridge.so`
-  and a GGUF model managed by `ModelStore` (`arm64-v8a` only today).
+- There is no on-device LLM engine in this build; configuring the local provider
+  returns an explicit unavailability error instead of loading a native model.
 - External inference is opt-in, HTTPS-only except loopback, and requires both
   global consent and per-request consent.
 - All facts are redacted with `AiRedactor`; the system prompt tells the model to
@@ -106,8 +106,8 @@ See [Data API](../api/data-api.md) and the [endpoint authorization matrix](../se
 - On the aarch64 Linux build host, Robolectric-backed tests are skipped by
   `DataTestSupport.assumeRobolectricRuntimeSupported()`; skipped tests are not
   executed assertions and must be run on a supported host.
-- Manual on-device verification (real GGUF inference, UI chips, notification
-  behavior, and real remote API denials) is **NOT VERIFIED** in this environment.
+- Manual on-device verification (UI chips, notification behavior, and real
+  remote API denials) is **NOT VERIFIED** in this environment.
 
 ## Limitations
 
@@ -119,4 +119,5 @@ See [Data API](../api/data-api.md) and the [endpoint authorization matrix](../se
 - Temporary cleanup is limited to the app's `cache/view_cache` directory.
 - Analytics are descriptive summaries of stored records, not predictions.
 - External providers receive only explicitly allowed, redacted facts after
-  consent; local inference keeps data on the device.
+  consent. Deterministic local answers work with AI disabled; there is no
+  local model inference engine bundled.

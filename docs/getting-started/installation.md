@@ -41,8 +41,8 @@ recyclerview 1.2.1, core 1.9.0, viewpager2 1.1.0), Material 1.9.0, and ZXing
 dependencies are JUnit 4.13.2, `org.json:json:20231013`, and Robolectric 4.14.1.
 SQLite is the device's built-in SQLite; no external database server is required.
 
-The build bundles only the `arm64-v8a` native library
-(`app/src/main/jniLibs/arm64-v8a/libllama_bridge.so`, `abiFilters "arm64-v8a"`).
+The build targets only the `arm64-v8a` ABI (`abiFilters "arm64-v8a"`). The only
+bundled native library is the optional, SHA-256-pinned `libngrok_agent.so`.
 Debug builds use the checked-in `app/debug.keystore`; release builds have
 `minifyEnabled false`. Build variants: `debug` and `release`.
 

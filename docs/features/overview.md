@@ -87,11 +87,11 @@ The ad network is an optional, separate server on `8090`. It is off by default. 
 
 See [Ad Network Manager](ad-network.md).
 
-## On-device AI and AI Assistant
+## AI Assistant
 
-`ChatFragment` and `LlmEngine` provide a small on-device chat surface backed by the bundled `llama_bridge` native library and a GGUF model managed by `ModelStore`. If the native library is unavailable, the UI reports that chat/LLM features are disabled. The build currently bundles only the `arm64-v8a` native library.
+There is no on-device LLM engine or chat fragment in this build; local-provider requests return a clear unavailability message.
 
-The **AI Assistant** builds on this integration to answer questions from real
+The **AI Assistant** answers questions from real
 PhoneServer state (storage, large/duplicate files, restart history, API
 failures, retained logs, suspicious logins, backups, offline services and error
 signals). It can propose backend-owned actions, but authorization and execution

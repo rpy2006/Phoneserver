@@ -34,7 +34,6 @@ final class DrawerSearch {
         if (itemId == R.id.nav_drawer_home) return "start overview main";
         if (itemId == R.id.nav_drawer_dashboard) return "overview stats status";
         if (itemId == R.id.nav_drawer_qr) return "qr access scanner scan camera";
-        if (itemId == R.id.nav_drawer_chat) return "ai chat conversation assistant";
         if (itemId == R.id.nav_drawer_ai) return "ai assistant bot";
         if (itemId == R.id.nav_drawer_settings) return "server settings preferences config";
         if (itemId == R.id.nav_drawer_security) return "security center protection shield";
