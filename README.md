@@ -35,7 +35,7 @@ See [installation](docs/getting-started/installation.md), [configuration](docs/g
 - An authenticated MCP server on `/api/v1/mcp` exposing read-only PhoneServer tools; destructive tools are opt-in and require a separate write permission plus a one-use confirmation challenge.
 - Built-in offline developer docs with searchable navigation, an API explorer, and an OpenAPI document.
 
-Feature details live in [feature overview](docs/features/overview.md), [AI Assistant](docs/features/ai-assistant.md), [mail](docs/features/mail.md), [remote access](docs/features/remote-access.md), and [ad network](docs/features/ad-network.md).
+Feature details live in [feature overview](docs/features/overview.md), [AI Assistant](docs/features/ai-assistant.md), [mail](docs/features/mail.md), [remote access](docs/features/remote-access.md), [GitHub repository hosting](docs/features/github-hosting.md), and [ad network](docs/features/ad-network.md).
 
 ## Repository layout
 
@@ -89,6 +89,7 @@ See [testing](docs/development/testing.md).
 
 - [HTTP API](docs/api/http-api.md) — legacy/file/website/system routes, auth, WebDAV, sharing, and tokens.
 - [Data and storage API](docs/api/data-api.md) — `/api/v1` resource API, including mail.
+- [Hosting API](docs/api/hosting-api.md) — authenticated GitHub deployment endpoints under `/api/v1/hosting`.
 - [OpenAPI JSON](docs/api/openapi.json) — machine-readable `/api/v1` reference.
 
 ## Architecture

@@ -144,6 +144,9 @@ public final class AdminApi {
             case "security":
                 handleSecurityAction(context, req, out, method, action);
                 return;
+            case "tailscale":
+                handleTailscaleAction(context, req, out, method, action);
+                return;
             case "ngrok":
                 handleNgrokAction(context, req, out, method, action);
                 return;
@@ -333,6 +336,8 @@ public final class AdminApi {
         commands.put(cmd("maintenance-verify-backups", "Verify backups", "Storage", "backups", false, true));
         commands.put(cmd("maintenance-clean", "Clean temporary files", "Storage", "storage", true, true));
         commands.put(cmd("network-diagnostics", "Run network diagnostics", "Network", "network", false, true));
+        commands.put(cmd("tailscale-test", "Test Tailscale server link", "Network", "network", false, true));
+        commands.put(cmd("tailscale-create-link", "Create Tailscale public link", "Network", "network", false, true));
         commands.put(cmd("ngrok-start", "Create ngrok public tunnel", "Network", "network",
                 true, true));
         commands.put(cmd("ngrok-stop", "Stop ngrok public tunnel", "Network", "network",
@@ -934,9 +939,35 @@ public final class AdminApi {
         } catch (Exception ignored) {
         }
 
+        JSONObject ts = com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                .statusJson(context);
+        JSONObject tsResolved = com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                .resolve(context, true);
+        String tailscaleBase = tsResolved.optString("baseUrl", "");
+        boolean tsReachable = tsResolved.optBoolean("reachable", false);
+        card(cards, "Tailscale", tsReachable ? "Connected" : "Not connected",
+                tsReachable ? "Server verified at " + tailscaleBase : "Install and connect Tailscale");
+        kvBlock(blocks, "Tailscale remote access", "Tailscale app owns the VPN; PhoneServer uses its 100.x address",
+                "Tailscale app", ts.optString("clientDescription", "not installed"),
+                "Tailnet address(es)", ts.optJSONArray("addresses") == null
+                        || ts.optJSONArray("addresses").length() == 0 ? "None" : ts.optJSONArray("addresses").toString(),
+                "Configured MagicDNS host", ts.optString("configuredHost", "").isEmpty()
+                        ? "None" : ts.optString("configuredHost"),
+                "Server URL (tailnet)", tailscaleBase,
+                "Reachability", tsReachable ? "PhoneServer answered on " + tailscaleBase + "/api/v1/health"
+                        : tsResolved.optString("error", "Not verified"),
+                "Direct LAN URL", ts.optString("localUrl", ""),
+                "Local server", ts.optBoolean("serverRunning") ? "Running" : "Stopped");
+        textBlock(blocks, "Tailscale usage", "How to connect from another device",
+                "Install and log in to Tailscale on this phone and on the other device using the same tailnet. "
+                        + "PhoneServer listens on all interfaces at port " + ServerService.PORT
+                        + ", so no tunnel process or ngrok token is needed. Use the verified tailnet URL above "
+                        + "or create a Tailscale link for a hosted site or file share. Keep Tailscale connected "
+                        + "and allow local network access for PhoneServer.");
+
         JSONObject ngrok = com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
                 .get(context).statusJson();
-        card(cards, "ngrok tunnel", ngrok.optString("status", "Disconnected"),
+        card(cards, "ngrok tunnel (optional)", ngrok.optString("status", "Disconnected"),
                 ngrok.optBoolean("connected") ? "Public HTTPS active" : "Local access unaffected");
         kvBlock(blocks, "ngrok public tunnel", "Official agent forwarding to the existing HTTP listener",
                 "Tunnel status", ngrok.optString("status", "Disconnected"),
@@ -967,34 +998,45 @@ public final class AdminApi {
                     com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore.get(context).sites()) {
                 String route = site.urlPath();
                 String local = "http://" + lanHost + ":" + ServerService.PORT + route;
-                String pub = ngrok.optBoolean("connected")
-                        ? com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
-                                .get(context).publicUrlFor(route) : "";
+                String pub = com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                        .link(tailscaleBase, route);
                 publicRows.put(new JSONObject()
                         .put("type", "Website")
                         .put("name", safeText(site.name, 60))
                         .put("route", safeText(route, 100))
                         .put("localUrl", safeText(local, 200))
-                        .put("publicUrl", pub.isEmpty() ? "Create public link after connecting" : safeText(pub, 300)));
+                        .put("tailnetUrl", pub.isEmpty() ? "Connect Tailscale first" : safeText(pub, 300)));
             }
             publicRows.put(new JSONObject()
                     .put("type", "File share")
                     .put("name", "Token-protected /s/<secret>")
                     .put("route", "/s/<token>")
                     .put("localUrl", "http://" + lanHost + ":" + ServerService.PORT + "/s/<token>")
-                    .put("publicUrl", ngrok.optBoolean("connected")
-                            ? safeText(ngrok.optString("publicUrl", "") + "/s/<token>", 300)
-                            : "Create public link after connecting"));
+                    .put("tailnetUrl", com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                            .link(tailscaleBase, "/s/<token>").isEmpty()
+                            ? "Connect Tailscale first"
+                            : safeText(com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                                    .link(tailscaleBase, "/s/<token>"), 300)));
         } catch (Exception ignored) {
         }
-        tableBlock(blocks, "Public link routes", "One shared HTTPS tunnel serves website and file-share routes; tokens and visibility are enforced",
-                new String[] {"type", "name", "route", "localUrl", "publicUrl"}, publicRows);
+        tableBlock(blocks, "Tailscale link routes", "Website visibility and file share tokens, expiry and permissions are enforced on tailnet links",
+                new String[] {"type", "name", "route", "localUrl", "tailnetUrl"}, publicRows);
         kvBlock(blocks, "Last created public link", "Generated by Create Public Link",
                 "Public link", ngrok.optString("lastPublicLink", "").isEmpty()
                         ? "None" : safeText(ngrok.optString("lastPublicLink"), 300));
 
         JSONArray actions = new JSONArray();
-        actions.put(actionWithInputs("ngrok-public-link", "Create Public Link", "POST",
+        actions.put(actionWithInputs("tailscale-create-link", "Create Tailscale Link", "POST",
+                DataApi.BASE + "/admin/tailscale/create-link",
+                new JSONArray().put(input("path", "Website path or share route", "text", "landing or s/TOKEN", true)),
+                false, null, null));
+        actions.put(action("tailscale-test", "Test Tailscale connection", "POST",
+                DataApi.BASE + "/admin/tailscale/test", new JSONObject(), false, null, null));
+        actions.put(actionWithInputs("tailscale-set-host", "Set Tailscale host or MagicDNS name", "POST",
+                DataApi.BASE + "/admin/tailscale/set-host",
+                new JSONArray().put(input("host", "100.x.y.z or phone.tailnet.ts.net", "text", "", true)),
+                false, null, null));
+        actions.put(actionWithInputs("ngrok-public-link", "Create ngrok Public Link (optional)", "POST",
                 DataApi.BASE + "/admin/ngrok/public-link",
                 new JSONArray().put(input("path", "Website path or share route", "text", "landing or s/TOKEN", true)),
                 false, null, null));
@@ -1400,6 +1442,57 @@ public final class AdminApi {
             }
             default:
                 throw DataException.notFound("admin security action");
+        }
+    }
+
+    private static void handleTailscaleAction(Context context, SimpleHttpServer.Request req,
+                                              OutputStream out, String method, String action) throws Exception {
+        if ("status".equals(action)) {
+            DataApi.requireMethod(method, "GET");
+            DataApi.sendJson(context, req, out, 200,
+                    com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder.statusJson(context));
+            return;
+        }
+        DataApi.requireMethod(method, "POST");
+        JSONObject body = req.body != null && req.body.length > 0 ? DataApi.readJson(req) : new JSONObject();
+        switch (action) {
+            case "test": {
+                JSONObject result = com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                        .resolve(context, true);
+                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "tailscale.test",
+                        req.remoteIp, result.optBoolean("reachable") ? "reachable" : "not reachable",
+                        result.optBoolean("reachable"));
+                DataApi.sendJson(context, req, out, 200, result);
+                return;
+            }
+            case "set-host": {
+                String host = com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                        .normalizeHost(body.optString("host", ""));
+                if (host.isEmpty()) throw new DataException("invalid Tailscale host", 400);
+                com.yadaventerprise.phoneserver.data.network.tunnel.TunnelSettingsStore.get(context)
+                        .setTailscaleHost(host);
+                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "tailscale.set_host",
+                        req.remoteIp, "host " + safeText(host, 100), true);
+                DataApi.sendJson(context, req, out, 200,
+                        com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder.statusJson(context));
+                return;
+            }
+            case "create-link": {
+                String path = body.optString("path", "").trim();
+                JSONObject result = com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder
+                        .createLink(context, path);
+                if (!result.optBoolean("ok")) {
+                    throw new DataException(result.optString("error", "could not create Tailscale link"), 409);
+                }
+                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "tailscale.create_link",
+                        req.remoteIp, "path " + safeText(path, 120), true);
+                DataApi.sendJson(context, req, out, 200,
+                        DataApi.ok().put("url", result.optString("url", ""))
+                                .put("baseUrl", result.optString("baseUrl", "")));
+                return;
+            }
+            default:
+                throw DataException.notFound("admin tailscale action");
         }
     }
 

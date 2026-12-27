@@ -14,6 +14,7 @@ public final class TunnelSettingsStore {
 
     private final File file;
     private String magicDnsSuffix = MagicDns.DEFAULT_SUFFIX;
+    private String tailscaleHost = "";
     private boolean loaded;
 
     private TunnelSettingsStore(File file) {
@@ -47,12 +48,26 @@ public final class TunnelSettingsStore {
         persist();
     }
 
+    public synchronized String getTailscaleHost() {
+        ensureLoaded();
+        return tailscaleHost;
+    }
+
+    /** Stores a validated Tailscale IPv4 or MagicDNS hostname used to build remote links. */
+    public synchronized void setTailscaleHost(String value) {
+        ensureLoaded();
+        tailscaleHost = TailscaleLinkBuilder.normalizeHost(value);
+        persist();
+    }
+
     private void ensureLoaded() {
         if (loaded) return;
         loaded = true;
         try {
+            JSONObject stored = JsonStorage.readJson(file);
             magicDnsSuffix = MagicDns.normalizeSuffix(
-                    JsonStorage.readJson(file).optString("magicDnsSuffix", MagicDns.DEFAULT_SUFFIX));
+                    stored.optString("magicDnsSuffix", MagicDns.DEFAULT_SUFFIX));
+            tailscaleHost = TailscaleLinkBuilder.normalizeHost(stored.optString("tailscaleHost", ""));
         } catch (Exception e) {
             Log.w(TAG, "could not read tunnel settings", e);
             magicDnsSuffix = MagicDns.DEFAULT_SUFFIX;
@@ -64,6 +79,7 @@ public final class TunnelSettingsStore {
             JSONObject root = new JSONObject();
             root.put("version", 1);
             root.put("magicDnsSuffix", magicDnsSuffix);
+            root.put("tailscaleHost", tailscaleHost);
             JsonStorage.writeJsonAtomic(file, root, true);
             SecurityPaths.restrict(file);
         } catch (Exception e) {

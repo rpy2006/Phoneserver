@@ -21,7 +21,8 @@ import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingConfig
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingPolicy;
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingService;
 import com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore;
-import com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager;
+import com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder;
+import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -258,51 +259,36 @@ public class WebsiteHostingActivity extends AppCompatActivity {
         }
         HostedSite site = selectedSites.get(pos);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Create Public Link?")
-                .setMessage("Publish " + site.urlPath() + " through a public ngrok HTTPS URL. "
-                        + "The site's visibility setting (" + site.visibility + ") remains enforced. "
-                        + "Your admin dashboard is not exposed publicly.")
+                .setTitle("Create Tailscale Link?")
+                .setMessage("Publish " + site.urlPath() + " over your Tailscale tailnet at http://<Tailscale-IP>:"
+                        + com.yadaventerprise.phoneserver.service.ServerService.PORT + site.urlPath() + ". "
+                        + "Connect Tailscale on both devices first. The site's visibility setting ("
+                        + site.visibility + ") remains enforced, and admin paths are not included.")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Create Public Link", (d, w) -> createPublicLink(site.urlPath()))
+                .setPositiveButton("Create Link", (d, w) -> createPublicLink(site.urlPath()))
                 .show();
     }
 
     private void createPublicLink(String route) {
-        final NgrokTunnelManager manager = NgrokTunnelManager.get(this);
         new Thread(() -> {
             try {
-                if (!manager.hasToken()) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Configure your ngrok authtoken in Network > Tunnel Manager > ngrok Public Access first",
-                            Toast.LENGTH_LONG).show());
-                    return;
-                }
-                if (!manager.statusJson().optBoolean("connected")) {
-                    manager.setPublicExposureConfirmed(true);
-                    manager.start("local-admin", "");
-                    long deadline = System.currentTimeMillis() + 28_000L;
-                    while (System.currentTimeMillis() < deadline
-                            && !manager.statusJson().optBoolean("connected")) {
-                        Thread.sleep(700L);
-                    }
-                }
-                String url = manager.publicLink(route);
+                final JSONObject result = TailscaleLinkBuilder.createLink(getApplicationContext(), route);
+                final String url = result.optString("url", "");
                 runOnUiThread(() -> {
                     if (url.isEmpty()) {
-                        String err = manager.statusJson().optString("lastError", "");
-                        toast(err.isEmpty() ? "Could not create public link; check ngrok tunnel status" : err);
+                        toast(result.optString("error", "Could not create Tailscale link"));
                     } else {
                         currentPublicUrl = url;
                         renderPublicLink();
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Public website link", url));
-                        toast("Public link created and copied");
+                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Tailscale website link", url));
+                        toast("Tailscale link created and copied");
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> toast("Could not create public link"));
+                runOnUiThread(() -> toast("Could not create Tailscale link"));
             }
-        }, "PhoneServer-PublicWebsiteLink").start();
+        }, "PhoneServer-TailscaleWebsiteLink").start();
     }
 
     private void renderPublicLink() {
@@ -310,7 +296,7 @@ public class WebsiteHostingActivity extends AppCompatActivity {
             publicLinkText.setVisibility(View.GONE);
             publicActions.setVisibility(View.GONE);
         } else {
-            publicLinkText.setText("Public URL (ngrok): " + currentPublicUrl);
+            publicLinkText.setText("Tailscale URL: " + currentPublicUrl);
             publicLinkText.setVisibility(View.VISIBLE);
             publicActions.setVisibility(View.VISIBLE);
         }

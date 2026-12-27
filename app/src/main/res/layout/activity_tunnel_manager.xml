@@ -79,7 +79,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="ngrok Public Access"
+                            android:text="ngrok Public Access (optional)"
                             android:textColor="@color/home_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -87,7 +87,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Create a public HTTPS link for websites and file shares"
+                            android:text="Optional public HTTPS tunnel requiring an ngrok authtoken"
                             android:textColor="@color/home_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -135,7 +135,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tailscale"
+                            android:text="Tailscale (recommended)"
                             android:textColor="@color/home_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -143,7 +143,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Detect installed client, local address and MagicDNS"
+                            android:text="Verified tailnet links for the server, websites and file shares"
                             android:textColor="@color/home_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>

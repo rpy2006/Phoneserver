@@ -24,7 +24,8 @@ import com.yadaventerprise.phoneserver.data.sharing.ShareSettings;
 import com.yadaventerprise.phoneserver.data.sharing.ShareSettingsStore;
 import com.yadaventerprise.phoneserver.data.sharing.ShareStore;
 import com.yadaventerprise.phoneserver.data.sharing.ShareUrlBuilder;
-import com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager;
+import com.yadaventerprise.phoneserver.data.network.tunnel.TailscaleLinkBuilder;
+import com.yadaventerprise.phoneserver.data.network.tunnel.TunnelSettingsStore;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.data.webhooks.WebhookDispatcher;
 import com.yadaventerprise.phoneserver.security.PathGuard;
@@ -450,7 +451,9 @@ public class ShareEditActivity extends AppCompatActivity {
         currentPublicUrl = "";
         shareSection.setVisibility(View.VISIBLE);
         shareUrl.setText(currentUrl);
-        String existing = NgrokTunnelManager.get(this).publicUrlFor(sharePath);
+        String existing = TailscaleLinkBuilder.link(
+                TailscaleLinkBuilder.baseUrl(TunnelSettingsStore.get(getApplicationContext()).getTailscaleHost()),
+                sharePath);
         if (!existing.isEmpty()) currentPublicUrl = existing;
         renderPublicUrl();
         tokenNote.setText("This URL is shown only now. Copy or scan it before leaving this screen. "
@@ -486,7 +489,7 @@ public class ShareEditActivity extends AppCompatActivity {
             publicUrlText.setVisibility(View.GONE);
             openPublicButton.setVisibility(View.GONE);
         } else {
-            publicUrlText.setText("Public URL (ngrok): " + currentPublicUrl);
+            publicUrlText.setText("Tailscale URL: " + currentPublicUrl);
             publicUrlText.setVisibility(View.VISIBLE);
             openPublicButton.setVisibility(View.VISIBLE);
         }
@@ -498,53 +501,37 @@ public class ShareEditActivity extends AppCompatActivity {
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Create Public Link?")
-                .setMessage("This shares the file/folder through a public ngrok HTTPS URL. "
-                        + "The existing share token, expiry, password and permissions remain enforced. "
-                        + "Your admin dashboard is not exposed publicly.")
+                .setTitle("Create Tailscale Link?")
+                .setMessage("This shares the file/folder over your Tailscale tailnet at http://<Tailscale-IP>:"
+                        + com.yadaventerprise.phoneserver.service.ServerService.PORT + "/" + sharePath + ". "
+                        + "Connect Tailscale on both devices first. The existing share token, expiry, "
+                        + "password and permissions remain enforced.")
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Create Public Link", (d, w) -> createPublicLink())
+                .setPositiveButton("Create Link", (d, w) -> createPublicLink())
                 .show();
     }
 
     private void createPublicLink() {
-        final NgrokTunnelManager manager = NgrokTunnelManager.get(this);
         new Thread(() -> {
             try {
-                if (!manager.hasToken()) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Configure your ngrok authtoken in Network > Tunnel Manager > ngrok Public Access first",
-                            Toast.LENGTH_LONG).show());
-                    return;
-                }
-                if (!manager.statusJson().optBoolean("connected")) {
-                    manager.setPublicExposureConfirmed(true);
-                    manager.start("local-admin", "");
-                    long deadline = System.currentTimeMillis() + 28_000L;
-                    while (System.currentTimeMillis() < deadline
-                            && !manager.statusJson().optBoolean("connected")) {
-                        Thread.sleep(700L);
-                    }
-                }
-                String url = manager.publicLink(sharePath);
+                final JSONObject result = TailscaleLinkBuilder.createLink(getApplicationContext(), sharePath);
+                final String url = result.optString("url", "");
                 runOnUiThread(() -> {
                     if (url.isEmpty()) {
-                        String err = manager.statusJson().optString("lastError", "");
-                        Toast.makeText(this, err.isEmpty()
-                                ? "Could not create public link; check ngrok tunnel status"
-                                : err, Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, result.optString("error", "Could not create Tailscale link"),
+                                Toast.LENGTH_LONG).show();
                     } else {
                         currentPublicUrl = url;
                         renderPublicUrl();
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Public share link", url));
-                        Toast.makeText(this, "Public link created and copied", Toast.LENGTH_SHORT).show();
+                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Tailscale share link", url));
+                        Toast.makeText(this, "Tailscale link created and copied", Toast.LENGTH_SHORT).show();
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Could not create public link", Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, "Could not create Tailscale link", Toast.LENGTH_SHORT).show());
             }
-        }, "PhoneServer-PublicShareLink").start();
+        }, "PhoneServer-TailscaleShareLink").start();
     }
 
     private void openPublicLink() {

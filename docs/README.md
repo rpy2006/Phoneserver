@@ -31,6 +31,7 @@ This folder is the **canonical** documentation set; the root [README](../README.
 - [Advanced Android Features — Phase 4](android-features/phase4-biometrics-qs-widgets.md) — opt-in biometric app lock with device-credential fallback, Quick Settings tile, and home-screen widgets.
 - [Home-Screen Widget: Live Monitoring](android-features/home-screen-widget.md) — 2×2/4×2/4×4 layouts, real RAM and network graphs, IP/dashboard controls, and hosted-website links.
 - [Admin Panel 2.0](admin-panel.md) — secure `/admin` dashboard, real-data sections, command palette, and redacted audit views.
+- [GitHub Repository Hosting](features/github-hosting.md) — import, detect, build and serve GitHub repositories; runtime compatibility, lifecycle and security model.
 - [Server Watchdog](features/watchdog.md) — health monitoring, automatic recovery, dashboard and notifications.
 - [Process Manager](features/process-manager.md) — PhoneServer-owned services, workers, task controls and history.
 - [Resource Monitor](features/resource-monitor.md) — CPU/RAM/storage/battery/network metrics, charts and threshold alerts.
@@ -39,7 +40,8 @@ This folder is the **canonical** documentation set; the root [README](../README.
 - [Phase 8 backup/import/export](features/phase8-backup-import-export.md) — encrypted backup packages, validation, restore, config import/export, recovery, rollback.
 - [Remote access and management](features/remote-access.md) — enable switch, HTTPS, QR pairing, roles, device monitoring, audit and file controls.
 - [Advanced Networking](advanced-networking/README.md) — incremental network overview, remote access, diagnostics, proxy/tunnels and access controls.
-- [ngrok Public Access](advanced-networking/ngrok-tunnel.md) — public HTTPS links for hosted websites and file shares from another device.
+- [Tailscale Remote Access](advanced-networking/tailscale-links.md) — recommended tailnet links for the server, hosted websites and file shares from another device.
+- [ngrok Public Access](advanced-networking/ngrok-tunnel.md) — optional public HTTPS links for hosted websites and file shares.
 - [Advanced Security Center](security-center/README.md) — Phases 1-9 implementation reports and endpoint authorization history.
 - [Advanced File Management](file-management/advanced-file-management.md) — recycle bin, previews, versioning, deduplication, sync and verification checklist ([manual verification](file-management/manual-verification-checklist.md)).
 - [Backup and Disaster Recovery 2.0](backup-recovery/phase1-hardening-report.md) — Phase 1 atomicity/concurrency/scheduling hardening and [verification](backup-recovery/PHASE1_VERIFICATION.md).
@@ -49,6 +51,7 @@ This folder is the **canonical** documentation set; the root [README](../README.
 
 - [HTTP API](api/http-api.md) — file, website, stats, auth, WebDAV, sharing, tokens, and system routes.
 - [Data and storage API](api/data-api.md) — `/api/v1` JSON API for projects, databases, files, backups, tokens, mail, and `/system/*` management.
+- [Hosting API](api/hosting-api.md) — authenticated `/api/v1/hosting` endpoints, permissions and redacted deployment objects.
 - [Remote access API](api/remote-api.md) — `/api/v1/remote` login, pairing, RBAC, devices, files, audit and settings endpoints.
 - [MCP server](api/mcp-server.md) — authenticated Model Context Protocol endpoint, read-only tools, confirmation-gated write tools and developer activity log.
 - [OpenAPI document](api/openapi.json) — machine-readable description of the `/api/v1` surface, including remote management and system management.

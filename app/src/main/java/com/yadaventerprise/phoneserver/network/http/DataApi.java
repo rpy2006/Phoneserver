@@ -258,6 +258,10 @@ public final class DataApi {
             MailApi.handle(context, req, out, auth, parts);
             return concurrentTokenId;
         }
+        if (head.equals("hosting")) {
+            HostingApi.handle(context, req, out, auth, parts);
+            return concurrentTokenId;
+        }
         throw DataException.notFound("endpoint");
     }
 

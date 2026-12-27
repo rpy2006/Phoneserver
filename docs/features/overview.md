@@ -47,6 +47,7 @@ The Modules hub (`/api/v1/modules/*`, authenticated) provides additive features 
 
 - Photo Backup, Download Manager, Notification Hub, Status Page
 - Automation Hub, Website Hosting, Media Server
+- GitHub Repository Hosting with detection, encrypted GitHub credentials, lifecycle recovery, and static publishing through `/sites/{slug}/` — see [GitHub Repository Hosting](github-hosting.md).
 - Notes Server, Password Vault, Clipboard Sync
 - QR Manager, Database Browser
 

@@ -291,7 +291,7 @@
                         android:id="@+id/create_public_link_button"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:text="Create Public Link (ngrok)"
+                        android:text="Create Public Link (Tailscale)"
                         android:textAllCaps="false"
                         android:background="@drawable/bg_button_outline"
                         android:textColor="@color/home_text_primary" />

@@ -400,8 +400,11 @@ public class MainActivity extends AppCompatActivity {
         if (drawerNavId == R.id.nav_drawer_advanced_networking) {
             return new Intent(this, AdvancedNetworkingActivity.class);
         }
-        if (drawerNavId == R.id.nav_drawer_network_ngrok) {
-            return new Intent(this, com.yadaventerprise.phoneserver.ui.network.NgrokActivity.class);
+        if (drawerNavId == R.id.nav_drawer_network_tailscale) {
+            return new Intent(this, com.yadaventerprise.phoneserver.ui.network.TailscaleActivity.class);
+        }
+        if (drawerNavId == R.id.nav_drawer_github_hosting) {
+            return new Intent(this, com.yadaventerprise.phoneserver.ui.hosting.HostingDashboardActivity.class);
         }
         if (drawerNavId == R.id.nav_drawer_remote) {
             return new Intent(this, RemoteManagementActivity.class);

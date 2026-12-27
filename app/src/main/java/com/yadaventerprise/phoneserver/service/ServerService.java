@@ -158,6 +158,9 @@ public class ServerService extends Service {
             tm.recoverInterrupted();
             tm.resumeInterrupted();
         } catch (Exception ignored) {}
+        try {
+            com.yadaventerprise.phoneserver.data.hosting.DeploymentRecoveryManager.get(this).recover();
+        } catch (Exception ignored) {}
         if (server == null) server = new SimpleHttpServer(this, PORT);
         boolean started = false;
         String error = "";
@@ -310,6 +313,10 @@ public class ServerService extends Service {
 
     private synchronized void stopServerInternal(boolean userInitiated, long gracefulWaitMs) {
         boolean wasRunning = isServerRunning();
+        try {
+            com.yadaventerprise.phoneserver.data.hosting.DeploymentRecoveryManager.get(this)
+                    .manager().processes().stopAll();
+        } catch (Exception ignored) {}
         AdNetworkManager.stop(this);
         com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
                 .get(this).onServerStateChanged(false);
