@@ -147,9 +147,6 @@ public final class AdminApi {
             case "tailscale":
                 handleTailscaleAction(context, req, out, method, action);
                 return;
-            case "ngrok":
-                handleNgrokAction(context, req, out, method, action);
-                return;
             default:
                 throw DataException.notFound("admin endpoint");
         }
@@ -338,14 +335,6 @@ public final class AdminApi {
         commands.put(cmd("network-diagnostics", "Run network diagnostics", "Network", "network", false, true));
         commands.put(cmd("tailscale-test", "Test Tailscale server link", "Network", "network", false, true));
         commands.put(cmd("tailscale-create-link", "Create Tailscale public link", "Network", "network", false, true));
-        commands.put(cmd("ngrok-start", "Create ngrok public tunnel", "Network", "network",
-                true, true));
-        commands.put(cmd("ngrok-stop", "Stop ngrok public tunnel", "Network", "network",
-                false, true));
-        commands.put(cmd("ngrok-reconnect", "Reconnect ngrok tunnel", "Network", "network",
-                false, true));
-        commands.put(cmd("ngrok-test", "Test ngrok connection", "Network", "network",
-                false, true));
         commands.put(cmd("security-scan", "Run security scan", "Security", "security", false, true));
         commands.put(cmd("security-revoke-sessions", "Revoke other admin sessions", "Security",
                 "activity", true, adminSessionsJson(context).length() > 1));
@@ -961,39 +950,14 @@ public final class AdminApi {
         textBlock(blocks, "Tailscale usage", "How to connect from another device",
                 "Install and log in to Tailscale on this phone and on the other device using the same tailnet. "
                         + "PhoneServer listens on all interfaces at port " + ServerService.PORT
-                        + ", so no tunnel process or ngrok token is needed. Use the verified tailnet URL above "
+                        + ", so no third-party tunnel process or token is needed. Use the verified tailnet URL above "
                         + "or create a Tailscale link for a hosted site or file share. Keep Tailscale connected "
                         + "and allow local network access for PhoneServer.");
 
-        JSONObject ngrok = com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
-                .get(context).statusJson();
-        card(cards, "ngrok tunnel (optional)", ngrok.optString("status", "Disconnected"),
-                ngrok.optBoolean("connected") ? "Public HTTPS active" : "Local access unaffected");
-        kvBlock(blocks, "ngrok public tunnel", "Official agent forwarding to the existing HTTP listener",
-                "Tunnel status", ngrok.optString("status", "Disconnected"),
-                "Public ngrok URL", ngrok.optString("publicUrl", "").isEmpty()
-                        ? (ngrok.optString("lastPublicUrl", "").isEmpty() ? "None" : ngrok.optString("lastPublicUrl") + " (offline)")
-                        : ngrok.optString("publicUrl"),
-                "Local upstream", ngrok.optString("upstream", ""),
-                "Direct LAN URL", ngrok.optString("localUrl", ""),
-                "Connection duration", fmtDurationShort(Math.max(0, ngrok.optLong("durationSeconds", 0) * 1000L)),
-                "Last connection attempt", ngrok.optString("lastAttemptText", "-"),
-                "Last error", safeText(ngrok.optString("lastError", ""), 160),
-                "Authtoken stored", ngrok.optBoolean("hasToken") ? "Yes (Keystore-encrypted)" : "No",
-                "Auto-reconnect", ngrok.optBoolean("autoReconnect") ? "Enabled" : "Disabled",
-                "Agent", ngrok.optBoolean("agentInstalled") ? "Official arm64 v" + ngrok.optString("agentVersion") : "Not available",
-                "Inspection API", "127.0.0.1:4040 (loopback only)");
-        textBlock(blocks, "Public exposure warning", "Public tunnel safety",
-                "An active ngrok tunnel exposes PhoneServer to the public internet. Admin dashboard "
-                        + "and admin API paths are blocked over public hostnames, and website visibility "
-                        + "plus file share tokens, expiry and permissions remain enforced. Only create a "
-                        + "tunnel when you intend to share this device publicly.");
-
         JSONArray publicRows = new JSONArray();
         try {
-            String lanHost = com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager
-                    .safeHost(overview.opt("localAddress") == JSONObject.NULL
-                            ? "" : String.valueOf(overview.opt("localAddress")));
+            String lanHost = com.yadaventerprise.phoneserver.util.NetworkUtils.getLocalIpAddress();
+            if (lanHost == null || lanHost.isEmpty()) lanHost = "localhost";
             for (com.yadaventerprise.phoneserver.data.modules.website.HostedSite site :
                     com.yadaventerprise.phoneserver.data.modules.website.WebsiteHostingStore.get(context).sites()) {
                 String route = site.urlPath();
@@ -1021,9 +985,6 @@ public final class AdminApi {
         }
         tableBlock(blocks, "Tailscale link routes", "Website visibility and file share tokens, expiry and permissions are enforced on tailnet links",
                 new String[] {"type", "name", "route", "localUrl", "tailnetUrl"}, publicRows);
-        kvBlock(blocks, "Last created public link", "Generated by Create Public Link",
-                "Public link", ngrok.optString("lastPublicLink", "").isEmpty()
-                        ? "None" : safeText(ngrok.optString("lastPublicLink"), 300));
 
         JSONArray actions = new JSONArray();
         actions.put(actionWithInputs("tailscale-create-link", "Create Tailscale Link", "POST",
@@ -1036,36 +997,6 @@ public final class AdminApi {
                 DataApi.BASE + "/admin/tailscale/set-host",
                 new JSONArray().put(input("host", "100.x.y.z or phone.tailnet.ts.net", "text", "", true)),
                 false, null, null));
-        actions.put(actionWithInputs("ngrok-public-link", "Create ngrok Public Link (optional)", "POST",
-                DataApi.BASE + "/admin/ngrok/public-link",
-                new JSONArray().put(input("path", "Website path or share route", "text", "landing or s/TOKEN", true)),
-                false, null, null));
-        actions.put(actionWithInputs("ngrok-configure-token", "Configure ngrok authtoken", "POST",
-                DataApi.BASE + "/admin/ngrok/configure-token",
-                new JSONArray()
-                        .put(input("token", "ngrok authtoken", "password", "Paste your token from ngrok dashboard", true))
-                        .put(input("confirmPublicExposure", "Confirm public exposure (true/false)", "text", "true", false))
-                        .put(input("autoReconnect", "Auto-reconnect (true/false)", "text", "true", false)),
-                false, null, null));
-        actions.put(action("ngrok-confirm-exposure", "Acknowledge public exposure", "POST",
-                DataApi.BASE + "/admin/ngrok/confirm-exposure", new JSONObject(),
-                false, "Expose PhoneServer publicly?", "An active tunnel makes hosted websites and shared links reachable from any device on the internet."));
-        actions.put(action("ngrok-set-auto-reconnect", "Toggle auto-reconnect", "POST",
-                DataApi.BASE + "/admin/ngrok/set-auto-reconnect",
-                new JSONObject().put("enabled", !ngrok.optBoolean("autoReconnect")),
-                false, null, null));
-        actions.put(action("ngrok-start", "Create public tunnel", "POST",
-                DataApi.BASE + "/admin/ngrok/start", new JSONObject(),
-                true, "Create public ngrok tunnel?", "This exposes the PhoneServer HTTP listener to the public internet."));
-        actions.put(action("ngrok-reconnect", "Reconnect tunnel", "POST",
-                DataApi.BASE + "/admin/ngrok/reconnect", new JSONObject(), false, null, null));
-        actions.put(action("ngrok-test", "Test connection", "POST",
-                DataApi.BASE + "/admin/ngrok/test", new JSONObject(), false, null, null));
-        actions.put(action("ngrok-stop", "Stop tunnel", "POST",
-                DataApi.BASE + "/admin/ngrok/stop", new JSONObject(), false, null, null));
-        actions.put(action("ngrok-remove-token", "Remove authtoken", "POST",
-                DataApi.BASE + "/admin/ngrok/remove-token", new JSONObject(),
-                true, "Remove ngrok authtoken?", "This also stops the active public tunnel."));
         actionsBlock(blocks, actions);
     }
 
@@ -1493,96 +1424,6 @@ public final class AdminApi {
             }
             default:
                 throw DataException.notFound("admin tailscale action");
-        }
-    }
-
-    private static void handleNgrokAction(Context context, SimpleHttpServer.Request req,
-                                          OutputStream out, String method, String action) throws Exception {
-        com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager manager =
-                com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager.get(context);
-        if ("status".equals(action)) {
-            DataApi.requireMethod(method, "GET");
-            DataApi.sendJson(context, req, out, 200, manager.statusJson());
-            return;
-        }
-        DataApi.requireMethod(method, "POST");
-        JSONObject body = req.body != null && req.body.length > 0 ? DataApi.readJson(req) : new JSONObject();
-        switch (action) {
-            case "configure-token": {
-                String token = body.optString("token", "").trim();
-                if (!com.yadaventerprise.phoneserver.data.network.ngrok.NgrokTunnelManager.isValidToken(token)) {
-                    RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "ngrok.configure_token",
-                            req.remoteIp, "invalid ngrok authtoken rejected", false);
-                    throw new DataException("invalid ngrok authtoken", 400);
-                }
-                manager.setToken(token);
-                if (!manager.hasToken()) {
-                    throw new DataException("could not store ngrok authtoken securely", 500);
-                }
-                if (body.optBoolean("confirmPublicExposure", false)) manager.setPublicExposureConfirmed(true);
-                if (body.has("autoReconnect")) manager.setAutoReconnect(body.optBoolean("autoReconnect", true));
-                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "ngrok.configure_token",
-                        req.remoteIp, "ngrok authtoken stored encrypted", true);
-                DataApi.sendJson(context, req, out, 200, manager.statusJson());
-                return;
-            }
-            case "remove-token": {
-                manager.clearToken("admin", req.remoteIp);
-                DataApi.sendJson(context, req, out, 200, DataApi.ok());
-                return;
-            }
-            case "confirm-exposure": {
-                manager.setPublicExposureConfirmed(true);
-                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "ngrok.confirm_exposure",
-                        req.remoteIp, "public exposure acknowledged", true);
-                DataApi.sendJson(context, req, out, 200, manager.statusJson());
-                return;
-            }
-            case "set-auto-reconnect": {
-                boolean enabled = body.optBoolean("enabled", true);
-                manager.setAutoReconnect(enabled);
-                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "ngrok.auto_reconnect",
-                        req.remoteIp, "auto-reconnect " + (enabled ? "enabled" : "disabled"), true);
-                DataApi.sendJson(context, req, out, 200, manager.statusJson());
-                return;
-            }
-            case "start": {
-                manager.start("admin", req.remoteIp);
-                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "ngrok.start_requested",
-                        req.remoteIp, "public tunnel start requested", true);
-                DataApi.sendJson(context, req, out, 200, manager.statusJson());
-                return;
-            }
-            case "stop": {
-                manager.stop("admin", req.remoteIp);
-                DataApi.sendJson(context, req, out, 200, manager.statusJson());
-                return;
-            }
-            case "reconnect": {
-                manager.reconnect("admin", req.remoteIp);
-                RemoteAuditStore.get(context).append(ADMIN_ACTION, "admin", "ngrok.reconnect_requested",
-                        req.remoteIp, "public tunnel reconnect requested", true);
-                DataApi.sendJson(context, req, out, 200, manager.statusJson());
-                return;
-            }
-            case "test": {
-                DataApi.sendJson(context, req, out, 200, manager.testConnection());
-                return;
-            }
-            case "public-link": {
-                String path = body.optString("path", "").trim();
-                String normalized = path.startsWith("/") ? path : "/" + path;
-                if (path.length() > 300 || path.contains("..") || path.contains("\\")
-                        || normalized.startsWith("/admin") || normalized.startsWith("/api/v1/admin")) {
-                    throw new DataException("invalid public link path", 400);
-                }
-                String url = manager.publicLink(path);
-                if (url.isEmpty()) throw new DataException("ngrok tunnel is not connected", 409);
-                DataApi.sendJson(context, req, out, 200, DataApi.ok().put("publicUrl", url));
-                return;
-            }
-            default:
-                throw DataException.notFound("admin ngrok action");
         }
     }
 

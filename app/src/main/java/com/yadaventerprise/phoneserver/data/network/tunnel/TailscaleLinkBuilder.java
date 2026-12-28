@@ -43,9 +43,7 @@ public final class TailscaleLinkBuilder {
         }
         if (TailscaleStatus.isTailscaleAddress(value)) return value;
         if (!value.matches(HOSTNAME_RE)) return "";
-        if (value.equals("localhost") || value.endsWith(".ngrok.app") || value.endsWith(".ngrok-free.dev")) {
-            return "";
-        }
+        if (value.equals("localhost")) return "";
         if (NetworkUtils.isIpLiteral(value)) return "";
         return value;
     }

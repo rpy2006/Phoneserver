@@ -47,7 +47,6 @@ PhoneServer/
     └── src/
         ├── main/
         │   ├── AndroidManifest.xml
-        │   ├── jniLibs/arm64-v8a/libngrok_agent.so
         │   ├── assets/adnet/    # dashboard.html/css/js + public sdk.js
         │   ├── java/com/yadaventerprise/phoneserver/
         │   │   ├── ui/          # presentation (incl. ui.security/ui.sharing)

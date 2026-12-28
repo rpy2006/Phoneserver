@@ -28,7 +28,6 @@ public class TailscaleLinkTest {
         assertEquals("", TailscaleLinkBuilder.normalizeHost("http://100.88.12.34"));
         assertEquals("", TailscaleLinkBuilder.normalizeHost("192.168.1.5"));
         assertEquals("", TailscaleLinkBuilder.normalizeHost("localhost"));
-        assertEquals("", TailscaleLinkBuilder.normalizeHost("abc.ngrok-free.dev"));
         assertEquals("", TailscaleLinkBuilder.normalizeHost("example.com/../admin"));
     }
 
@@ -39,7 +38,7 @@ public class TailscaleLinkTest {
         assertEquals("/s/<token>", TailscaleLinkBuilder.normalizePath("/s/<token>"));
         assertNull(TailscaleLinkBuilder.normalizePath("/admin"));
         assertNull(TailscaleLinkBuilder.normalizePath("admin/settings"));
-        assertNull(TailscaleLinkBuilder.normalizePath("/api/v1/admin/ngrok/start"));
+        assertNull(TailscaleLinkBuilder.normalizePath("/api/v1/admin/tailscale/set-host"));
         assertNull(TailscaleLinkBuilder.normalizePath("/sites/../secret"));
         assertNull(TailscaleLinkBuilder.normalizePath("/s/TOKEN?raw=1"));
     }

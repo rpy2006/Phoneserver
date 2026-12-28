@@ -44,9 +44,7 @@ Admin paths (`/admin`, `/api/v1/admin/*`) are rejected by the link builder. Webs
 file share tokens, expiry, passwords and permissions remain enforced by the existing HTTP server.
 All link creations and host changes are recorded in the admin audit log.
 
-## Local access and optional ngrok
+## Local access
 
 Local LAN access (`http://<local-ip>:8080`) continues to work with Tailscale off or offline.
-The optional ngrok Public Access screen remains available under **Tunnel Manager** for public
-internet access without tailnet membership, but requires a valid authtoken and outbound TCP/443
-to ngrok.
+PhoneServer does not bundle or run a third-party public-tunnel agent.

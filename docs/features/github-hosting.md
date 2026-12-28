@@ -85,7 +85,7 @@ Generic `System.getenv("PATH")` scanning is deliberately disabled so a desktop b
 - Static publishing copies only allow-listed web asset extensions from `WebsiteHostingPolicy`, skips hidden files (`.env`, `.git`), and enforces file count/size caps. Private and password-protected visibility are preserved in `WebsiteHostingStore`.
 - Non-static deployments require `approved = true`, reject shell metacharacters in commands, resolve `${PORT}` to the allocated internal loopback port, and require a verified arm64 runtime. No npm/pip/composer/cargo/maven script runs automatically.
 - Process execution is bounded by timeout, output cap, process cap, and loopback binding. Health checks probe `127.0.0.1:<internalPort>`.
-- Reverse-proxy rules are disabled by default and created only via the explicit `/api/v1/hosting/deployments/{id}/proxy` opt-in. `/admin` is never exposed through public tunnels by default, and local LAN access remains independent of Tailscale or ngrok.
+- Reverse-proxy rules are disabled by default and created only via the explicit `/api/v1/hosting/deployments/{id}/proxy` opt-in. `/admin` is never exposed through public tunnels by default, and local LAN access remains independent of Tailscale.
 - API responses use `DeploymentConfig.toPublicJson()`: environment **keys** are listed, values and credentials never are. `SecretRedactor` scrubs known env values and token patterns from events and logs.
 
 ## API and tests

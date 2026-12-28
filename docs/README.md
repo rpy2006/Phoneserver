@@ -41,7 +41,6 @@ This folder is the **canonical** documentation set; the root [README](../README.
 - [Remote access and management](features/remote-access.md) — enable switch, HTTPS, QR pairing, roles, device monitoring, audit and file controls.
 - [Advanced Networking](advanced-networking/README.md) — incremental network overview, remote access, diagnostics, proxy/tunnels and access controls.
 - [Tailscale Remote Access](advanced-networking/tailscale-links.md) — recommended tailnet links for the server, hosted websites and file shares from another device.
-- [ngrok Public Access](advanced-networking/ngrok-tunnel.md) — optional public HTTPS links for hosted websites and file shares.
 - [Advanced Security Center](security-center/README.md) — Phases 1-9 implementation reports and endpoint authorization history.
 - [Advanced File Management](file-management/advanced-file-management.md) — recycle bin, previews, versioning, deduplication, sync and verification checklist ([manual verification](file-management/manual-verification-checklist.md)).
 - [Backup and Disaster Recovery 2.0](backup-recovery/phase1-hardening-report.md) — Phase 1 atomicity/concurrency/scheduling hardening and [verification](backup-recovery/PHASE1_VERIFICATION.md).

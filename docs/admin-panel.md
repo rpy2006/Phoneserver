@@ -47,7 +47,7 @@ Every section is backed by real PhoneServer data and/or existing controls. No mo
 | Overview | `ServerService`, `ServerRestartManager`, `ServerStats`, `ResourceMonitor`, `NetworkOverviewApi`, `NetworkApi`, `SecuritySettingsStore`, `MfaGate`, `IpBlockStore`, `TokenStore`, `SecurityEventStore`, `ProjectStore`, `TrashStore`, `ScheduledTaskStore`, `WebhookStore` | Start/stop/restart server, refresh |
 | Infrastructure | `ServerService`, `ServerRestartManager`, `SystemDiagnostics`, `DiagnosticsCenter`, `CrashDiagnosticStore`, `HttpsConfigStore` | Start/stop/restart server, verify backups, clean temporary files |
 | Storage | `ProjectStore`, `FileStore`/`TrashStore`, `ContentStore`, `ResourceMonitor`, `BackupManager` | Verify backups, clean temporary files |
-| Network | `NetworkOverviewApi`, `NetworkApi`, `ConnectionMonitor`, `ConnectionHistoryStore`, `DdnsStore`, `ProxyRuleStore`, `TailscaleLinkBuilder`, `NgrokTunnelManager` | Run network diagnostics; test Tailscale reachability, set Tailscale host and create tailnet links; optional ngrok tunnel controls |
+| Network | `NetworkOverviewApi`, `NetworkApi`, `ConnectionMonitor`, `ConnectionHistoryStore`, `DdnsStore`, `ProxyRuleStore`, `TailscaleLinkBuilder` | Run network diagnostics; test Tailscale reachability, set Tailscale host and create tailnet links |
 | Security | `SecurityScanner`, `SecurityReportStore`, `IpBlockStore`, `SecurityEventStore`, `SecuritySettingsStore`, `MfaGate`, `RemoteAuditStore` | Run security scan, block IP/CIDR, remove IP rule |
 | Developer | `TokenStore`, `TokenPolicyStore`, `ApiUsageStore`, `WebhookStore`, `ExtensionStore` | Read-only safe projections (no secrets) |
 | Automation | `ScheduledTaskStore`, `TaskHistoryStore`, `WebhookStore`, `WebhookHistoryStore`, `AutomationSettingsStore` | Read-only real execution history |
@@ -61,7 +61,7 @@ Every section is backed by real PhoneServer data and/or existing controls. No mo
 
 ## Redaction and data safety
 
-- Secrets (admin password, MFA secrets, API tokens/keys, webhook secrets and header values, DDNS credentials, ngrok authtoken, AI API key, remote user password hashes, admin session token hashes and CSRF tokens) are never included in admin responses.
+- Secrets (admin password, MFA secrets, API tokens/keys, webhook secrets and header values, DDNS credentials, AI API key, remote user password hashes, admin session token hashes and CSRF tokens) are never included in admin responses.
 - IP addresses are masked in the overview, section key/value blocks, tables, connection records and audit views; free-text diagnostics and request paths are sanitized through `DiagnosticRedactor` / `SystemLogSanitizer` / `AiRedactor` before rendering. `tableBlock` and `kvRows` apply sanitization to every cell as a defense-in-depth measure.
 - Delegated controls call the existing `/api/v1/*` handlers, so existing authorization, validation, rate limiting, and audit behavior remains in force.
 

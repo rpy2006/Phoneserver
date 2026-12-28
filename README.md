@@ -52,7 +52,6 @@ PhoneServer/
 │       │   │   ├── ads/ ai/ data/ mail/ model/
 │       │   │   ├── network/ security/ service/ util/
 │       │   │   └── ui/           # one package per screen/feature area
-│       │   ├── jniLibs/arm64-v8a/ # bundled optional ngrok arm64 agent
 │       │   └── res/              # layouts, drawables, menus, values, xml config
 │       └── test/                 # Robolectric/unit tests and shared test support
 ├── docs/                         # canonical Markdown documentation
