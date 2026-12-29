@@ -18,5 +18,6 @@
     <item name="colorAccent">@color/home_accent</item>
     <item name="colorOnPrimary">@color/home_surface</item>
     <item name="colorSurface">@color/home_surface</item>
+    <item name="colorControlNormal">@color/icon_mint</item>
   </style>
 </resources>

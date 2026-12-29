@@ -1,27 +1,33 @@
 package com.yadaventerprise.phoneserver.ui.main;
 
+import android.animation.ArgbEvaluator;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
+import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.navigation.NavigationView;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.ads.AdNetworkActivity;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
@@ -56,15 +62,25 @@ public class MainActivity extends AppCompatActivity {
     private static final String PAGE_TAG_PREFIX = "main_page_";
 
     private final Fragment[] pages = new Fragment[4];
+    private final ArgbEvaluator colorEvaluator = new ArgbEvaluator();
     private FrameLayout contentFrame;
     private BottomNavigationView bottomNav;
     private DrawerLayout drawerLayout;
-    private NavigationView navDrawer;
+    private DrawerMenuView drawerMenuView;
     private EditText drawerSearchInput;
     private ImageButton drawerSearchClear;
     private TextView drawerSearchStatus;
-    private Menu drawerMenu;
-    private MenuItem firstVisibleDrawerItem;
+    private TextView drawerSearchEmpty;
+    private androidx.core.widget.NestedScrollView drawerScroll;
+    private View menuButton;
+    private Drawable menuIcon;
+    private Drawable closeIcon;
+    private LayerDrawable menuButtonIcon;
+    private int firstVisibleDrawerItemId = -1;
+    private int savedDrawerScrollY = 0;
+    private boolean searchActive = false;
+    // Force the first syncSystemBars(0f) call to apply the theme's light-bar flags.
+    private boolean drawerSystemBarsDark = true;
     private int currentPage = MainPagerAdapter.PAGE_HOME;
     private boolean suppressNavCallback = false;
 
@@ -78,12 +94,19 @@ public class MainActivity extends AppCompatActivity {
         contentFrame = findViewById(R.id.view_pager);
         bottomNav = findViewById(R.id.bottom_nav);
         drawerLayout = findViewById(R.id.drawer_layout);
-        navDrawer = findViewById(R.id.nav_drawer);
-        View drawerHeader = navDrawer.getHeaderView(0);
-        drawerSearchInput = drawerHeader.findViewById(R.id.drawer_search_input);
-        drawerSearchClear = drawerHeader.findViewById(R.id.drawer_search_clear);
-        drawerSearchStatus = drawerHeader.findViewById(R.id.drawer_search_status);
-        drawerMenu = navDrawer.getMenu();
+        drawerLayout.setScrimColor(ContextCompat.getColor(this, R.color.drawer_scrim));
+
+        View drawerRoot = findViewById(R.id.nav_drawer);
+        drawerSearchInput = drawerRoot.findViewById(R.id.drawer_search_input);
+        drawerSearchClear = drawerRoot.findViewById(R.id.drawer_search_clear);
+        drawerSearchStatus = drawerRoot.findViewById(R.id.drawer_search_status);
+        drawerSearchEmpty = drawerRoot.findViewById(R.id.drawer_search_empty);
+        drawerScroll = drawerRoot.findViewById(R.id.nav_drawer_scroll);
+        LinearLayout drawerContent = drawerRoot.findViewById(R.id.nav_drawer_content);
+        drawerMenuView = new DrawerMenuView(this, drawerContent);
+        drawerMenuView.setSelectionListener(this::handleDrawerSelection);
+        drawerRoot.findViewById(R.id.drawer_close_button).setOnClickListener(v -> closeDrawer());
+        initMenuButtonIcon();
         StartupTrace.write(this, "MainActivity.onCreate:views");
 
         StartupTrace.write(this, "MainActivity.onCreate:restoreStart");
@@ -102,8 +125,7 @@ public class MainActivity extends AppCompatActivity {
         StartupTrace.write(this, "MainActivity.onCreate:bottomListenerSet");
 
         StartupTrace.write(this, "MainActivity.onCreate:drawerListenerStart");
-        navDrawer.setNavigationItemSelectedListener(this::handleDrawerSelection);
-        bindDrawerSearch();
+        bindDrawer();
         StartupTrace.write(this, "MainActivity.onCreate:drawerListenerSet");
         StartupTrace.write(this, "MainActivity.onCreate:listeners");
 
@@ -114,6 +136,7 @@ public class MainActivity extends AppCompatActivity {
             restoredPage = MainPagerAdapter.PAGE_HOME;
         }
         showPage(restoredPage);
+        syncSystemBars(0f);
         reconcileDesiredServerState();
         StartupTrace.write(this, "MainActivity.onCreate:done");
     }
@@ -130,9 +153,18 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void bindDrawerSearch() {
-        if (drawerSearchInput == null) return;
+    private void initMenuButtonIcon() {
+        menuIcon = AppCompatResources.getDrawable(this, R.drawable.ic_menu);
+        closeIcon = AppCompatResources.getDrawable(this, R.drawable.ic_close);
+        if (menuIcon != null) menuIcon = menuIcon.mutate();
+        if (closeIcon != null) closeIcon = closeIcon.mutate();
+        if (menuIcon == null || closeIcon == null) return;
+        menuIcon.setAlpha(255);
+        closeIcon.setAlpha(0);
+        menuButtonIcon = new LayerDrawable(new Drawable[]{menuIcon, closeIcon});
+    }
 
+    private void bindDrawer() {
         drawerSearchInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -151,7 +183,7 @@ public class MainActivity extends AppCompatActivity {
             if (actionId != EditorInfo.IME_ACTION_SEARCH && actionId != EditorInfo.IME_ACTION_DONE) {
                 return false;
             }
-            if (firstVisibleDrawerItem != null) handleDrawerSelection(firstVisibleDrawerItem);
+            if (firstVisibleDrawerItemId >= 0) handleDrawerSelection(firstVisibleDrawerItemId);
             return true;
         });
         drawerSearchClear.setOnClickListener(view -> {
@@ -160,7 +192,22 @@ public class MainActivity extends AppCompatActivity {
         });
         drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             @Override
+            public void onDrawerSlide(View drawerView, float slideOffset) {
+                syncMenuButton(slideOffset);
+                syncSystemBars(slideOffset);
+            }
+
+            @Override
+            public void onDrawerOpened(View drawerView) {
+                syncMenuButton(1f);
+                syncSystemBars(1f);
+                hideKeyboard(drawerSearchInput);
+            }
+
+            @Override
             public void onDrawerClosed(View drawerView) {
+                syncMenuButton(0f);
+                syncSystemBars(0f);
                 hideKeyboard(drawerSearchInput);
                 clearDrawerSearch();
             }
@@ -169,29 +216,29 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyDrawerSearch() {
-        if (drawerMenu == null || drawerSearchInput == null) return;
+        if (drawerMenuView == null || drawerSearchInput == null) return;
 
         String query = drawerSearchInput.getText().toString();
         boolean searching = !DrawerSearch.normalize(query).isEmpty();
-        int visible = 0;
-        firstVisibleDrawerItem = null;
+        if (searching && !searchActive) savedDrawerScrollY = drawerScroll.getScrollY();
+        searchActive = searching;
 
-        for (int index = 0; index < drawerMenu.size(); index++) {
-            MenuItem item = drawerMenu.getItem(index);
-            boolean match = DrawerSearch.matches(
-                    query, item.getTitle(), DrawerSearch.aliasesFor(item.getItemId()));
-            item.setVisible(match);
-            if (match) {
-                visible++;
-                if (firstVisibleDrawerItem == null) firstVisibleDrawerItem = item;
-            }
-        }
+        DrawerMenuView.FilterResult result = drawerMenuView.filter(query);
+        firstVisibleDrawerItemId = result.firstVisibleId;
 
         drawerSearchClear.setVisibility(searching ? View.VISIBLE : View.GONE);
         drawerSearchStatus.setVisibility(searching ? View.VISIBLE : View.GONE);
-        drawerSearchStatus.setText(visible == 0
+        drawerSearchStatus.setText(result.visibleCount == 0
                 ? "No menu matches"
-                : visible + " result" + (visible == 1 ? "" : "s"));
+                : result.visibleCount + " result" + (result.visibleCount == 1 ? "" : "s"));
+        drawerSearchEmpty.setVisibility(searching && result.visibleCount == 0
+                ? View.VISIBLE : View.GONE);
+
+        if (!searching && savedDrawerScrollY > 0) {
+            final int restoreY = savedDrawerScrollY;
+            savedDrawerScrollY = 0;
+            drawerScroll.post(() -> drawerScroll.scrollTo(0, restoreY));
+        }
     }
 
     private void clearDrawerSearch() {
@@ -200,22 +247,17 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private boolean handleDrawerSelection(MenuItem item) {
-        if (item == null) return true;
-
-        int id = item.getItemId();
-        int page = drawerNavIdToPage(id);
+    private void handleDrawerSelection(int itemId) {
+        int page = drawerNavIdToPage(itemId);
         if (page >= 0) {
             showPage(page);
-            item.setChecked(true);
         } else {
-            Intent intent = drawerNavIdToIntent(id);
+            Intent intent = drawerNavIdToIntent(itemId);
             if (intent != null) startActivity(intent);
         }
         hideKeyboard(drawerSearchInput);
         clearDrawerSearch();
-        drawerLayout.closeDrawer(GravityCompat.START);
-        return true;
+        closeDrawer();
     }
 
     private void hideKeyboard(View view) {
@@ -242,8 +284,8 @@ public class MainActivity extends AppCompatActivity {
         StartupTrace.write(this, "MainActivity.showPage:navStart:" + page);
         suppressNavCallback = true;
         bottomNav.setSelectedItemId(pageToNavId(page));
-        navDrawer.setCheckedItem(pageToDrawerNavId(page));
         suppressNavCallback = false;
+        drawerMenuView.setActiveItem(pageToDrawerNavId(page));
         StartupTrace.write(this, "MainActivity.showPage:navDone:" + page);
 
         StartupTrace.write(this, "MainActivity.showPage:transactionStart:" + page);
@@ -262,8 +304,67 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         transaction.commit();
+        bindMenuButton();
+        contentFrame.post(this::bindMenuButton);
         StartupTrace.write(this, "MainActivity.showPage:transactionCommitted:" + page);
         StartupTrace.write(this, "MainActivity.showPage:done:" + page);
+    }
+
+    /** Binds the visible fragment's hamburger to the single drawer instance. */
+    private void bindMenuButton() {
+        Fragment active = pages[currentPage];
+        View activeView = active == null ? null : active.getView();
+        if (activeView == null) return;
+        View button = activeView.findViewById(R.id.menu_button);
+        if (!(button instanceof ImageButton)) return;
+        if (button != menuButton) {
+            menuButton = button;
+            menuButton.setOnClickListener(v -> toggleDrawer());
+            if (menuButtonIcon != null) ((ImageButton) menuButton).setImageDrawable(menuButtonIcon);
+        }
+        syncMenuButton(drawerLayout.isDrawerOpen(GravityCompat.START) ? 1f : 0f);
+    }
+
+    /** Smoothly crossfades the 24dp hamburger/close icon while the drawer slides. */
+    private void syncMenuButton(float slideOffset) {
+        if (menuButton == null || menuButtonIcon == null) return;
+        float offset = Math.max(0f, Math.min(1f, slideOffset));
+        menuIcon.setAlpha((int) (255 * Math.max(0f, 1f - 2f * offset)));
+        closeIcon.setAlpha((int) (255 * Math.max(0f, 2f * offset - 1f)));
+        menuButton.setRotation(offset * 90f);
+        menuButton.setContentDescription(
+                getString(offset >= 0.5f ? R.string.nav_drawer_close : R.string.nav_drawer_open));
+    }
+
+    /** Matches the dark drawer to the status/navigation bars while it is open. */
+    private void syncSystemBars(float slideOffset) {
+        float offset = Math.max(0f, Math.min(1f, slideOffset));
+        int drawerBg = ContextCompat.getColor(this, R.color.drawer_bg);
+        int statusColor = (int) colorEvaluator.evaluate(offset,
+                ContextCompat.getColor(this, R.color.home_bg), drawerBg);
+        int navColor = (int) colorEvaluator.evaluate(offset,
+                ContextCompat.getColor(this, R.color.home_surface), drawerBg);
+        Window window = getWindow();
+        window.setStatusBarColor(statusColor);
+        window.setNavigationBarColor(navColor);
+
+        boolean dark = offset > 0.5f;
+        if (dark != drawerSystemBarsDark) {
+            drawerSystemBarsDark = dark;
+            int flags = 0;
+            if (!dark && isLightHomeTheme()) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+            }
+            window.getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
+    private boolean isLightHomeTheme() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                != Configuration.UI_MODE_NIGHT_YES;
     }
 
     @Override
@@ -298,7 +399,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onBackPressed() {
         if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            drawerLayout.closeDrawer(GravityCompat.START);
+            closeDrawer();
             return;
         }
         super.onBackPressed();
@@ -312,6 +413,18 @@ public class MainActivity extends AppCompatActivity {
         if (drawerLayout != null) {
             drawerLayout.openDrawer(GravityCompat.START);
         }
+    }
+
+    public void closeDrawer() {
+        if (drawerLayout != null) {
+            drawerLayout.closeDrawer(GravityCompat.START);
+        }
+    }
+
+    public void toggleDrawer() {
+        if (drawerLayout == null) return;
+        if (drawerLayout.isDrawerOpen(GravityCompat.START)) closeDrawer();
+        else openDrawer();
     }
 
     private String pageTag(int page) {

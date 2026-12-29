@@ -84,7 +84,7 @@ public class HomeFragment extends Fragment {
         localToggleButton.setOnClickListener(v -> onToggleClicked());
         localManageButton.setOnClickListener(v -> startActivity(new Intent(getContext(), FilesActivity.class)));
 
-        view.findViewById(R.id.menu_button).setOnClickListener(v -> openDrawer());
+        view.findViewById(R.id.menu_button).setOnClickListener(v -> toggleDrawer());
         view.findViewById(R.id.overflow_button).setOnClickListener(this::showOverflowMenu);
         view.findViewById(R.id.search_button).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), FilesActivity.class)));
@@ -131,9 +131,9 @@ public class HomeFragment extends Fragment {
         super.onDestroyView();
     }
 
-    private void openDrawer() {
+    private void toggleDrawer() {
         if (getActivity() instanceof MainActivity) {
-            ((MainActivity) getActivity()).openDrawer();
+            ((MainActivity) getActivity()).toggleDrawer();
         }
     }
 

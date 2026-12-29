@@ -4,7 +4,9 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/home_bg">
+    android:fitsSystemWindows="true"
+    android:background="@color/home_bg"
+    app:elevation="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -21,25 +23,66 @@
             android:id="@+id/bottom_nav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/home_surface"
-            app:itemIconTint="@color/home_accent"
-            app:itemTextColor="@color/home_accent"
+            android:background="@color/app_bg"
+            app:itemActiveIndicatorStyle="@style/Widget.PhoneServer.BottomNavIndicator"
+            app:itemIconTint="@color/icon_mint"
+            app:itemTextColor="@color/bottom_nav_text_color"
             app:menu="@menu/bottom_nav_menu" />
 
     </LinearLayout>
 
-    <com.google.android.material.navigation.NavigationView
+    <LinearLayout
         android:id="@+id/nav_drawer"
-        android:layout_width="wrap_content"
+        android:layout_width="@dimen/nav_drawer_width"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:background="@color/home_surface"
-        app:headerLayout="@layout/nav_drawer_header"
-        app:itemIconTint="@color/nav_drawer_item_tint"
-        app:itemTextColor="@color/nav_drawer_item_tint"
-        app:itemHorizontalPadding="18dp"
-        app:itemIconPadding="18dp"
-        app:itemVerticalPadding="2dp"
-        app:menu="@menu/nav_drawer_menu" />
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:background="@color/drawer_bg"
+        android:clickable="true"
+        android:focusable="true">
+
+        <include layout="@layout/nav_drawer_header" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/nav_drawer_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/nav_drawer_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="16dp" />
+
+            </androidx.core.widget.NestedScrollView>
+
+            <TextView
+                android:id="@+id/drawer_search_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:layout_marginTop="28dp"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_horizontal"
+                android:lineSpacingExtra="4dp"
+                android:text="@string/nav_drawer_search_empty"
+                android:textColor="@color/drawer_group_text"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+    </LinearLayout>
 
 </androidx.drawerlayout.widget.DrawerLayout>

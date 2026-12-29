@@ -60,7 +60,7 @@ public class SettingsFragment extends Fragment {
         portValue.setText(String.valueOf(ServerService.PORT));
 
         view.findViewById(R.id.menu_button).setOnClickListener(v -> {
-            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openDrawer();
+            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).toggleDrawer();
         });
 
         authSubtitle = view.findViewById(R.id.auth_subtitle);

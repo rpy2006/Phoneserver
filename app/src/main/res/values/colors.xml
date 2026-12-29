@@ -1,24 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_dark">#0D0F14</color>
-    <color name="surface">#161923</color>
-    <color name="surface_2">#1E2230</color>
-    <color name="accent">#2979FF</color>
-    <color name="accent_dim">#1B4FA0</color>
-    <color name="text_primary">#F2F4F8</color>
-    <color name="text_secondary">#8A93A6</color>
+    <!-- Global icon system and dark forest-green design tokens. Fixed across
+         day/night so every UI icon keeps one colour and high contrast. -->
+    <color name="icon_mint">#79C99D</color>
+    <!-- Reduced-opacity mint for disabled icons, never a different hue. -->
+    <color name="icon_mint_disabled">#4E7A61</color>
+    <color name="icon_container">#1C3529</color>
+    <color name="app_bg">#111714</color>
+    <color name="app_card">#171E19</color>
+    <color name="app_text_primary">#F3F5F3</color>
+    <color name="app_text_secondary">#A5AEA7</color>
+    <color name="app_divider">#303A33</color>
+    <color name="nav_active_bg">#263D31</color>
+    <!-- Semantic status colours: operational / error / warning (not UI icons). -->
     <color name="online_green">#2ECC71</color>
     <color name="offline_red">#FF5252</color>
-    <color name="divider">#262B3A</color>
+    <color name="status_amber">#F2B544</color>
 
-    <!-- PhoneServer home theme: warm neutral surfaces with a forest accent.
-         Kept separate from the dark legacy colors used by older screens. -->
-    <color name="home_bg">#F7F6F2</color>
-    <color name="home_surface">#FCFCFA</color>
-    <color name="home_border">#E3E4DF</color>
-    <color name="home_accent">#2F6A45</color>
-    <color name="home_accent_light">#EAF1EC</color>
-    <color name="home_text_primary">#1C201D</color>
-    <color name="home_text_secondary">#666D67</color>
-    <color name="home_divider">#E7E8E4</color>
+    <!-- Legacy theme and home-screen tokens now alias the single dark forest
+         palette so every screen shares one background, card, text and accent
+         system without changing layout resource IDs. -->
+    <color name="bg_dark">@color/app_bg</color>
+    <color name="surface">@color/app_card</color>
+    <color name="surface_2">@color/nav_active_bg</color>
+    <color name="accent">@color/icon_mint</color>
+    <color name="accent_dim">@color/icon_container</color>
+    <color name="text_primary">@color/app_text_primary</color>
+    <color name="text_secondary">@color/app_text_secondary</color>
+    <color name="divider">@color/app_divider</color>
+
+    <color name="home_bg">@color/app_bg</color>
+    <color name="home_surface">@color/app_card</color>
+    <color name="home_border">@color/app_divider</color>
+    <color name="home_accent">@color/icon_mint</color>
+    <color name="home_accent_light">@color/icon_container</color>
+    <color name="home_text_primary">@color/app_text_primary</color>
+    <color name="home_text_secondary">@color/app_text_secondary</color>
+    <color name="home_divider">@color/app_divider</color>
+
+    <!-- Dark navigation drawer and main-screen toolbar palette, derived from the
+         global tokens so the drawer and toolbars share one visual language. -->
+    <color name="drawer_bg">@color/app_bg</color>
+    <color name="drawer_surface">@color/app_card</color>
+    <color name="drawer_divider">@color/app_divider</color>
+    <color name="drawer_accent">@color/icon_mint</color>
+    <color name="drawer_text_primary">@color/app_text_primary</color>
+    <color name="drawer_text_inactive">@color/app_text_secondary</color>
+    <color name="drawer_icon_inactive">@color/icon_mint</color>
+    <color name="drawer_group_text">@color/app_text_secondary</color>
+    <color name="drawer_search_hint">@color/app_text_secondary</color>
+    <color name="drawer_active">@color/nav_active_bg</color>
+    <color name="drawer_active_pressed">@color/icon_container</color>
+    <color name="drawer_pressed">@color/icon_container</color>
+    <color name="drawer_scrim">#99000000</color>
 </resources>

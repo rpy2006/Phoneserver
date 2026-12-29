@@ -14,11 +14,11 @@
         android:background="@drawable/bg_home_icon_circle">
 
         <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="@dimen/icon_size_standard"
+            android:layout_height="@dimen/icon_size_standard"
             android:layout_gravity="center"
             android:src="@drawable/ic_lock"
-            app:tint="@color/home_accent" />
+            app:tint="@color/icon_mint" android:tag="ui_icon" />
     </FrameLayout>
 
     <LinearLayout

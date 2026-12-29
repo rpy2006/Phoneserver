@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -10,24 +11,30 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:background="@color/drawer_bg"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="18dp"
+        android:paddingTop="10dp"
         android:paddingBottom="10dp">
 
-        <ImageView
+        <ImageButton
             android:id="@+id/menu_button"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_menu" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:layout_marginStart="-12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/nav_drawer_open"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_menu" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="12dp"
             android:text="Server Settings"
-            android:textColor="@color/home_text_primary"
-            android:textSize="22sp"
+            android:textColor="@color/drawer_text_primary"
+            android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -64,7 +71,7 @@
                 android:padding="16dp"
                 android:layout_marginBottom="10dp">
                 <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_home_icon_circle">
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_server_stack" />
+                    <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </FrameLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Server Name" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
@@ -81,7 +88,7 @@
                 android:padding="16dp"
                 android:layout_marginBottom="10dp">
                 <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_home_icon_circle">
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_globe" />
+                    <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_globe" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </FrameLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Host" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
@@ -98,7 +105,7 @@
                 android:padding="16dp"
                 android:layout_marginBottom="22dp">
                 <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_home_icon_circle">
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_port" />
+                    <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_port" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </FrameLayout>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Port" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
@@ -124,8 +131,8 @@
                 android:layout_marginBottom="22dp">
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_power" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_power" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Start server on boot" android:textColor="@color/home_text_primary" android:textSize="14sp" android:layout_marginStart="14dp" />
                     <Switch android:id="@+id/switch_start_on_boot" android:layout_width="wrap_content" android:layout_height="wrap_content" android:track="@drawable/switch_track" />
@@ -134,8 +141,8 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_share" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_share" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Allow remote access" android:textColor="@color/home_text_primary" android:textSize="14sp" android:layout_marginStart="14dp" />
                     <Switch android:id="@+id/switch_remote_access" android:layout_width="wrap_content" android:layout_height="wrap_content" android:track="@drawable/switch_track" />
@@ -144,8 +151,8 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_eye_off" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_eye_off" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Show hidden files" android:textColor="@color/home_text_primary" android:textSize="14sp" android:layout_marginStart="14dp" />
                     <Switch android:id="@+id/switch_hidden_files" android:layout_width="wrap_content" android:layout_height="wrap_content" android:track="@drawable/switch_track" />
@@ -170,27 +177,27 @@
                 android:layout_marginBottom="22dp">
 
                 <LinearLayout android:id="@+id/row_authentication" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_shield" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Authentication" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:id="@+id/auth_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No password set" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_edit_accounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_person" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_person" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Edit accounts" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="This device supports one shared account" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -212,8 +219,8 @@
                 android:layout_marginBottom="22dp">
 
                 <LinearLayout android:id="@+id/row_storage_permission" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_folder" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Storage Access" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
@@ -225,8 +232,8 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_wifi" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_wifi" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Network Access" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
@@ -238,8 +245,8 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_power" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_power" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Start on Boot" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
@@ -251,8 +258,8 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_notification_permission" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_bell" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_bell" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Notifications" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
@@ -264,8 +271,8 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_device_admin" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_device_admin" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_device_admin" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Device Admin" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
@@ -292,105 +299,105 @@
                 android:background="@drawable/bg_home_card">
 
                 <LinearLayout android:id="@+id/row_security_center" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_shield" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Security Center" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Scan configuration, logs, IP blocks and backups" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_advanced_networking" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_globe" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_globe" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Advanced Networking" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Network overview, remote access and addresses" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_tailscale_public_access" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_link" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_link" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Network &amp; Tailscale" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tailscale links, server URL and local network addresses" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_watchdog" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_shield" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Server Watchdog" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Monitor health, recovery and failure history" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_process_manager" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_server_stack" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Process Manager" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="View services, workers and task controls" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_resource_monitor" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_dashboard_grid" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_dashboard_grid" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Resource Monitor" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CPU, RAM, storage, battery and network charts" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_advanced_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_settings_gear" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_settings_gear" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Advanced Settings" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Clear cache and reset custom API endpoints" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_ad_network" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_globe" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_globe" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ad Network" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Run your own ads on your websites" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -412,164 +419,164 @@
                 android:background="@drawable/bg_home_card">
 
                 <LinearLayout android:id="@+id/row_server_service" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_server_stack" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Server Service" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Foreground status, controls and notification" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_startup_reboot" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_power" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_power" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Startup &amp; Reboot" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Boot startup preference and blocked-start diagnostics" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_battery_optimization" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_shield" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Battery Optimization" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Status and manufacturer-specific guidance" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_wake_lock_management" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_power" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_power" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wake-Lock Management" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Partial wake-lock policy and timeout" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_network_monitoring" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_wifi" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_wifi" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Network Monitoring" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Detect network changes and recovery status" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_reconnection_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_wifi" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_wifi" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Reconnection Settings" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bounded retry/backoff when network returns" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_transfer_notifications" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_bell" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_bell" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Transfer Notifications" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Alerts and actions for uploads/downloads" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_biometric_app_lock" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_lock" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_lock" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Biometric App Lock" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Optional local BiometricPrompt unlock" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_quick_settings_tile" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_settings_gear" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_settings_gear" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quick Settings Tile" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Live server status and Start/Stop in the shade" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_home_screen_widgets" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_dashboard_grid" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_dashboard_grid" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home-Screen Widgets" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home-screen status with Start/Stop/Open" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_battery_thermal" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_dashboard_grid" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_dashboard_grid" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Battery &amp; Thermal" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Battery, thermal, CPU and memory readings" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_storage_diagnostics" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_folder" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Storage Diagnostics" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Capacity, footprint and low-storage state" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                    <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                 <LinearLayout android:id="@+id/row_crash_reports" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp" android:alpha="0.55">
-                    <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_history" />
+                    <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_history" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Crash Reports" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />

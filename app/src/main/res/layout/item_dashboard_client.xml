@@ -8,8 +8,8 @@
     android:paddingBottom="10dp">
 
     <FrameLayout
-        android:layout_width="36dp"
-        android:layout_height="36dp"
+        android:layout_width="@dimen/icon_container_size"
+        android:layout_height="@dimen/icon_container_size"
         android:background="@drawable/bg_home_icon_circle">
         <TextView
             android:id="@+id/client_os_initial"

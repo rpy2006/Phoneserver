@@ -90,12 +90,14 @@ final class RemoteUi {
         FrameLayout iconBox = new FrameLayout(context);
         iconBox.setBackgroundResource(R.drawable.bg_home_icon_circle);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
-                dp(context, 36), dp(context, 36));
+                dp(context, 40), dp(context, 40));
         iconBox.setLayoutParams(iconParams);
         ImageView imageView = new ImageView(context);
         imageView.setImageResource(icon);
+        imageView.setTag(com.yadaventerprise.phoneserver.util.UiIcons.TAG_UI_ICON);
+        com.yadaventerprise.phoneserver.util.UiIcons.tint(imageView);
         FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(
-                dp(context, 18), dp(context, 18), Gravity.CENTER);
+                dp(context, 24), dp(context, 24), Gravity.CENTER);
         imageView.setLayoutParams(imageParams);
         iconBox.addView(imageView);
         head.addView(iconBox);

@@ -148,7 +148,7 @@ public class DashboardFragment extends Fragment {
         refs.productionBackup = view.findViewById(R.id.production_backup_value);
         refs.productionWarnings = view.findViewById(R.id.production_warnings_text);
 
-        view.findViewById(R.id.menu_button).setOnClickListener(v -> openDrawer());
+        view.findViewById(R.id.menu_button).setOnClickListener(v -> toggleDrawer());
         view.findViewById(R.id.manage_all_button).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), ServersListActivity.class)));
         view.findViewById(R.id.refresh_button).setOnClickListener(v -> pollAllServers());
@@ -157,9 +157,9 @@ public class DashboardFragment extends Fragment {
         buildServerCards();
     }
 
-    private void openDrawer() {
+    private void toggleDrawer() {
         if (getActivity() instanceof MainActivity) {
-            ((MainActivity) getActivity()).openDrawer();
+            ((MainActivity) getActivity()).toggleDrawer();
         }
     }
 

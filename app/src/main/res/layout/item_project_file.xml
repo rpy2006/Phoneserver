@@ -15,11 +15,11 @@
 
         <ImageView
             android:id="@+id/item_icon"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="@dimen/icon_size_standard"
+            android:layout_height="@dimen/icon_size_standard"
             android:layout_gravity="center"
             android:src="@drawable/ic_description"
-            app:tint="@color/home_accent" />
+            app:tint="@color/icon_mint" android:tag="ui_icon" />
     </FrameLayout>
 
     <LinearLayout
@@ -55,10 +55,10 @@
 
     <ImageView
         android:id="@+id/item_menu"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:padding="8dp"
+        android:layout_width="@dimen/touch_target_standard"
+        android:layout_height="@dimen/touch_target_standard"
+        android:padding="@dimen/icon_toolbar_padding"
         android:src="@drawable/ic_more_vert"
-        app:tint="@color/home_text_secondary" />
+        app:tint="@color/icon_mint" android:tag="ui_icon" />
 
 </LinearLayout>

@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark equivalents for the PhoneServer home theme. -->
-    <color name="home_bg">#141615</color>
-    <color name="home_surface">#1B1D1B</color>
-    <color name="home_border">#2C302D</color>
-    <color name="home_accent">#7FAF8B</color>
-    <color name="home_accent_light">#223028</color>
-    <color name="home_text_primary">#ECEDEA</color>
-    <color name="home_text_secondary">#A1A7A2</color>
-    <color name="home_divider">#2A2D2A</color>
+    <!-- Night mode uses the same dark forest-green palette as day mode; legacy
+         aliases stay identical so no screen shifts colour between themes. -->
+    <color name="bg_dark">@color/app_bg</color>
+    <color name="surface">@color/app_card</color>
+    <color name="surface_2">@color/nav_active_bg</color>
+    <color name="accent">@color/icon_mint</color>
+    <color name="accent_dim">@color/icon_container</color>
+    <color name="text_primary">@color/app_text_primary</color>
+    <color name="text_secondary">@color/app_text_secondary</color>
+    <color name="divider">@color/app_divider</color>
+
+    <color name="home_bg">@color/app_bg</color>
+    <color name="home_surface">@color/app_card</color>
+    <color name="home_border">@color/app_divider</color>
+    <color name="home_accent">@color/icon_mint</color>
+    <color name="home_accent_light">@color/icon_container</color>
+    <color name="home_text_primary">@color/app_text_primary</color>
+    <color name="home_text_secondary">@color/app_text_secondary</color>
+    <color name="home_divider">@color/app_divider</color>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -18,10 +19,10 @@
 
         <ImageView
             android:id="@+id/back_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_back_arrow" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:src="@drawable/ic_back_arrow" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <TextView
             android:id="@+id/screen_title"
@@ -65,9 +66,9 @@
                 android:paddingEnd="14dp"
                 android:layout_marginBottom="18dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_server_stack" />
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 <EditText
                     android:id="@+id/input_name"
                     android:layout_width="match_parent"
@@ -100,9 +101,9 @@
                 android:paddingEnd="14dp"
                 android:layout_marginBottom="18dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_globe" />
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:src="@drawable/ic_globe" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 <EditText
                     android:id="@+id/input_ip"
                     android:layout_width="match_parent"
@@ -136,9 +137,9 @@
                 android:paddingEnd="14dp"
                 android:layout_marginBottom="18dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_port" />
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:src="@drawable/ic_port" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 <EditText
                     android:id="@+id/input_port"
                     android:layout_width="match_parent"
@@ -230,9 +231,9 @@
                 android:paddingEnd="14dp"
                 android:layout_marginBottom="18dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_person" />
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:src="@drawable/ic_person" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 <EditText
                     android:id="@+id/input_username"
                     android:layout_width="match_parent"
@@ -265,9 +266,9 @@
                 android:paddingEnd="14dp"
                 android:layout_marginBottom="6dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_lock" />
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:src="@drawable/ic_lock" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 <EditText
                     android:id="@+id/input_password"
                     android:layout_width="0dp"
@@ -284,9 +285,9 @@
                     android:inputType="textPassword" />
                 <ImageView
                     android:id="@+id/toggle_password_visibility"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_eye_off" />
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:src="@drawable/ic_eye_off" app:tint="@color/icon_mint" android:tag="ui_icon" />
             </LinearLayout>
 
             <TextView
@@ -313,10 +314,10 @@
                 android:padding="14dp"
                 android:layout_marginBottom="24dp">
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
                     android:layout_gravity="top"
-                    android:src="@drawable/ic_description" />
+                    android:src="@drawable/ic_description" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 <EditText
                     android:id="@+id/input_description"
                     android:layout_width="match_parent"

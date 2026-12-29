@@ -3,4 +3,16 @@
     <string name="app_name">PhoneServer</string>
     <string name="select_extension">Select extension</string>
     <string name="server_status_widget_description">Live PhoneServer status, RAM and traffic graphs, addresses, hosted-site links and Start/Stop controls</string>
+
+    <string name="nav_drawer_open">Open navigation menu</string>
+    <string name="nav_drawer_close">Close navigation menu</string>
+    <string name="nav_drawer_group_main">MAIN</string>
+    <string name="nav_drawer_group_server">SERVER</string>
+    <string name="nav_drawer_group_management">MANAGEMENT</string>
+    <string name="nav_drawer_group_dev_network">DEVELOPMENT &amp; NETWORK</string>
+    <string name="nav_drawer_group_network_hosting">NETWORK &amp; HOSTING</string>
+    <string name="nav_drawer_group_files_services">FILES &amp; SERVICES</string>
+    <string name="nav_drawer_group_api_docs">API &amp; DOCS</string>
+    <string name="nav_drawer_group_account">ACCOUNT</string>
+    <string name="nav_drawer_search_empty">No menu matches your search.\nTry “security”, “files”, or “QR”.</string>
 </resources>

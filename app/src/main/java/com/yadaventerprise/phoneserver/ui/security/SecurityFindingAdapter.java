@@ -62,7 +62,7 @@ public class SecurityFindingAdapter extends RecyclerView.Adapter<SecurityFinding
                 res = R.color.offline_red;
                 break;
             case SecurityFinding.MEDIUM:
-                res = R.color.home_accent;
+                res = R.color.status_amber;
                 break;
             default:
                 res = R.color.home_text_secondary;

@@ -100,7 +100,7 @@ public class SecurityEventAdapter extends RecyclerView.Adapter<SecurityEventAdap
                 res = R.color.offline_red;
                 break;
             case SecurityEvent.SEVERITY_MEDIUM:
-                res = R.color.home_accent;
+                res = R.color.status_amber;
                 break;
             default:
                 res = R.color.home_text_secondary;

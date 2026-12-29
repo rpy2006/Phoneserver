@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -17,10 +18,10 @@
 
         <ImageView
             android:id="@+id/back_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_back_arrow" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:src="@drawable/ic_back_arrow" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <TextView
             android:layout_width="0dp"
@@ -159,15 +160,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_shield" />
+                            android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -194,9 +195,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -215,15 +216,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_link" />
+                            android:src="@drawable/ic_link" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -250,9 +251,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -271,15 +272,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_device_admin" />
+                            android:src="@drawable/ic_device_admin" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -306,9 +307,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -337,15 +338,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_dashboard_grid" />
+                            android:src="@drawable/ic_dashboard_grid" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -372,9 +373,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -393,15 +394,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_device_admin" />
+                            android:src="@drawable/ic_device_admin" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -428,9 +429,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
                 <View
                     android:layout_width="match_parent"
@@ -448,15 +449,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_shield" />
+                            android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -483,9 +484,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -504,15 +505,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_device_admin" />
+                            android:src="@drawable/ic_device_admin" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -539,9 +540,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -560,15 +561,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_folder" />
+                            android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -595,9 +596,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -616,15 +617,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_dashboard_grid" />
+                            android:src="@drawable/ic_dashboard_grid" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -651,9 +652,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -683,15 +684,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_link" />
+                            android:src="@drawable/ic_link" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -718,9 +719,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -739,15 +740,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_shield" />
+                            android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -774,9 +775,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
 
                 <View
@@ -795,15 +796,15 @@
                     android:padding="14dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_link" />
+                            android:src="@drawable/ic_link" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -830,9 +831,9 @@
                     </LinearLayout>
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </LinearLayout>
             </LinearLayout>
 

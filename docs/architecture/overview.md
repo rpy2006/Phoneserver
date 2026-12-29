@@ -102,7 +102,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 
 | Package | Classes |
 |---|---|
-| `ui.main` (4) | `MainActivity`, `MainPagerAdapter`, `HomeFragment`, `SettingsFragment` |
+| `ui.main` (5) | `MainActivity`, `MainPagerAdapter`, `DrawerMenuView`, `HomeFragment`, `SettingsFragment` |
 | `ui.dashboard` (3) | `DashboardFragment`, `SparklineView`, `TrafficChartView` |
 | `ui.files` (12) | `FilesActivity`, `FilesAdapter`, `ProjectFilesActivity`, `ProjectFilesAdapter`, `WebsiteFilesActivity`, `RemoteBrowseActivity`, `RemoteEntryAdapter`, `ImageViewerActivity`, `VideoPlayerActivity`, `MusicPlayerActivity`, `TextFileViewerActivity`, `PdfViewerActivity` |
 | `ui.projects` (6) | `ProjectsActivity`, `ProjectsAdapter`, `ProjectDetailActivity`, `ProjectBackupsActivity`, `ProjectBackupsAdapter`, `SqlWorkspaceActivity` |
@@ -130,7 +130,7 @@ class. Configuration files remain in `res/xml/` and are listed in section 6.
 | `data.system` (9) | `AutomationSettings`, `AutomationSettingsStore`, `SystemEvent`, `SystemEventStore`, `SystemLogSanitizer`, `SystemLogCollector`, `SystemDiagnostics`, `SystemMaintenance`, `MaintenanceReport` |
 | `security` (4) | `PathGuard`, `SqlGuard`, `RateLimiter`, `TokenUtil` |
 | `model` (4) | `ApiEndpointConfig`, `KeyValue`, `RemoteEntry`, `ServerProfile` |
-| `util` (6) | `ByteUtils`, `FileTypeUtils`, `IconSwitcher`, `MimeTypes`, `NetworkUtils`, `TimeFormat` |
+| `util` (12) | `ByteUtils`, `CsvTableFormatter`, `DocumentTextExtractor`, `FileTypeUtils`, `IconSwitcher`, `LineDiff`, `MarkdownRenderer`, `MimeTypes`, `NetworkUtils`, `StartupTrace`, `TimeFormat`, `UiIcons` |
 | `data.mcp` (12) | `McpActivityEntry`, `McpActivityStore`, `McpAuthContext`, `McpConfirmation`, `McpConfirmationStore`, `McpOriginGuard`, `McpProtocol`, `McpSettings`, `McpSettingsStore`, `McpTool`, `McpToolRegistry`, `McpToolResult` |
 | `data.ai` (8) | `AiActionAuditStore`, `AiActionCatalog`, `AiAssistantService`, `AiConversationStore`, `AiProviderClient`, `AiRedactor`, `AiSettings`, `AiSettingsStore` |
 

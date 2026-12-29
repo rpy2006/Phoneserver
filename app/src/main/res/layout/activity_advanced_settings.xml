@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -17,10 +18,10 @@
 
         <ImageView
             android:id="@+id/back_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="8dp"
-            android:src="@drawable/ic_back_arrow" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:src="@drawable/ic_back_arrow" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <TextView
             android:layout_width="0dp"
@@ -56,7 +57,7 @@
             android:padding="16dp"
             android:layout_marginBottom="10dp">
             <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_home_icon_circle">
-                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_folder" />
+                <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
             </FrameLayout>
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Clear Cache" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
@@ -73,7 +74,7 @@
             android:background="@drawable/bg_home_card"
             android:padding="16dp">
             <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_home_icon_circle">
-                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_close_small" />
+                <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_close_small" app:tint="@color/icon_mint" android:tag="ui_icon" />
             </FrameLayout>
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Reset Custom API Endpoints" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />

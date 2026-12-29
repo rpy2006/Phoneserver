@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <group android:checkableBehavior="single">
+    <group android:id="@+id/group_drawer_main" android:checkableBehavior="single">
         <item
             android:id="@+id/nav_drawer_home"
-            android:icon="@drawable/ic_home"
+            android:icon="@drawable/ic_nav_home"
             android:title="Home" />
         <item
             android:id="@+id/nav_drawer_dashboard"
@@ -12,48 +12,53 @@
             android:title="Dashboard" />
         <item
             android:id="@+id/nav_drawer_qr"
-            android:icon="@drawable/ic_qr"
+            android:icon="@drawable/ic_nav_qr"
             android:title="QR Access" />
         <item
             android:id="@+id/nav_drawer_ai"
             android:icon="@drawable/ic_chat"
             android:title="AI Assistant" />
+    </group>
+
+    <group android:id="@+id/group_drawer_server">
         <item
             android:id="@+id/nav_drawer_settings"
             android:icon="@drawable/ic_settings_gear"
             android:title="Server Settings" />
         <item
             android:id="@+id/nav_drawer_security"
-            android:icon="@drawable/ic_shield"
+            android:icon="@drawable/ic_nav_shield"
             android:title="Security Center" />
         <item
             android:id="@+id/nav_drawer_advanced_security"
             android:icon="@drawable/ic_lock"
             android:title="Advanced Security Center" />
-        <item
-            android:id="@+id/nav_drawer_modules"
-            android:icon="@drawable/ic_dashboard_grid"
-            android:title="Modules" />
     </group>
 
-    <group android:id="@+id/group_drawer_tools">
+    <group android:id="@+id/group_drawer_management">
+        <item
+            android:id="@+id/nav_drawer_modules"
+            android:icon="@drawable/ic_nav_modules"
+            android:title="Modules" />
         <item
             android:id="@+id/nav_drawer_system"
-            android:icon="@drawable/ic_server_stack"
+            android:icon="@drawable/ic_nav_server"
             android:title="System Management" />
         <item
             android:id="@+id/nav_drawer_watchdog"
-            android:icon="@drawable/ic_shield"
+            android:icon="@drawable/ic_nav_watchdog"
             android:title="Server Watchdog" />
-
         <item
             android:id="@+id/nav_drawer_processes"
-            android:icon="@drawable/ic_server_stack"
+            android:icon="@drawable/ic_nav_processes"
             android:title="Process Manager" />
         <item
             android:id="@+id/nav_drawer_resources"
-            android:icon="@drawable/ic_dashboard_grid"
+            android:icon="@drawable/ic_nav_resources"
             android:title="Resource Monitor" />
+    </group>
+
+    <group android:id="@+id/group_drawer_dev_network">
         <item
             android:id="@+id/nav_drawer_developer"
             android:icon="@drawable/ic_code_docs"
@@ -62,45 +67,43 @@
             android:id="@+id/nav_drawer_advanced_networking"
             android:icon="@drawable/ic_globe"
             android:title="Advanced Networking" />
+    </group>
+
+    <group android:id="@+id/group_drawer_network_hosting">
         <item
             android:id="@+id/nav_drawer_network_tailscale"
             android:icon="@drawable/ic_link"
             android:title="Network &amp; Tailscale" />
         <item
             android:id="@+id/nav_drawer_github_hosting"
-            android:icon="@drawable/ic_code_docs"
+            android:icon="@drawable/ic_nav_hosting"
             android:title="GitHub Hosting" />
         <item
             android:id="@+id/nav_drawer_remote"
-            android:icon="@drawable/ic_device_admin"
+            android:icon="@drawable/ic_nav_devices"
             android:title="Remote Management" />
         <item
+            android:id="@+id/nav_drawer_servers"
+            android:icon="@drawable/ic_nav_server"
+            android:title="Remote Servers" />
+    </group>
+
+    <group android:id="@+id/group_drawer_files_services">
+        <item
             android:id="@+id/nav_drawer_files"
-            android:icon="@drawable/ic_folder"
+            android:icon="@drawable/ic_nav_folder"
             android:title="Files" />
         <item
             android:id="@+id/nav_drawer_sharing"
-            android:icon="@drawable/ic_share"
+            android:icon="@drawable/ic_nav_share"
             android:title="File Sharing" />
         <item
-            android:id="@+id/nav_drawer_servers"
-            android:icon="@drawable/ic_server_stack"
-            android:title="Remote Servers" />
-        <item
             android:id="@+id/nav_drawer_projects"
-            android:icon="@drawable/ic_description"
+            android:icon="@drawable/ic_nav_database"
             android:title="Projects &amp; Database" />
         <item
-            android:id="@+id/nav_drawer_api"
-            android:icon="@drawable/ic_globe"
-            android:title="API Endpoints" />
-        <item
-            android:id="@+id/nav_drawer_api_docs"
-            android:icon="@drawable/ic_link"
-            android:title="API Docs" />
-        <item
             android:id="@+id/nav_drawer_website"
-            android:icon="@drawable/ic_edit"
+            android:icon="@drawable/ic_nav_edit"
             android:title="Website Editor" />
         <item
             android:id="@+id/nav_drawer_ads"
@@ -110,6 +113,17 @@
             android:id="@+id/nav_drawer_mail"
             android:icon="@drawable/ic_mail"
             android:title="Mail" />
+    </group>
+
+    <group android:id="@+id/group_drawer_api_docs">
+        <item
+            android:id="@+id/nav_drawer_api"
+            android:icon="@drawable/ic_nav_api"
+            android:title="API Endpoints" />
+        <item
+            android:id="@+id/nav_drawer_api_docs"
+            android:icon="@drawable/ic_nav_book"
+            android:title="API Docs" />
         <item
             android:id="@+id/nav_drawer_dev_docs"
             android:icon="@drawable/ic_code_docs"

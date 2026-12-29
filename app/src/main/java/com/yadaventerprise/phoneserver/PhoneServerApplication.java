@@ -1,8 +1,11 @@
 package com.yadaventerprise.phoneserver;
 
+import android.app.Activity;
 import android.app.Application;
+import android.os.Bundle;
 import com.yadaventerprise.phoneserver.data.system.CrashDiagnosticStore;
 import com.yadaventerprise.phoneserver.data.system.SystemEventStore;
+import com.yadaventerprise.phoneserver.util.UiIcons;
 import java.util.Locale;
 
 public final class PhoneServerApplication extends Application {
@@ -11,6 +14,19 @@ public final class PhoneServerApplication extends Application {
     public void onCreate() {
         super.onCreate();
         PhoneServerApplicationHolder.set(this);
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                UiIcons.applyToHierarchy(activity.getWindow().getDecorView());
+            }
+
+            @Override public void onActivityStarted(Activity activity) { }
+            @Override public void onActivityResumed(Activity activity) { }
+            @Override public void onActivityPaused(Activity activity) { }
+            @Override public void onActivityStopped(Activity activity) { }
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) { }
+            @Override public void onActivityDestroyed(Activity activity) { }
+        });
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new CrashHandler(previous));
         com.yadaventerprise.phoneserver.data.modules.downloads.DownloadManagerService.install(this);

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/home_bg">
@@ -21,10 +22,10 @@
 
             <ImageView
                 android:id="@+id/back_button"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="8dp"
-                android:src="@drawable/ic_back_arrow" />
+                android:layout_width="@dimen/touch_target_standard"
+                android:layout_height="@dimen/touch_target_standard"
+                android:padding="@dimen/icon_toolbar_padding"
+                android:src="@drawable/ic_back_arrow" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
             <TextView
                 android:layout_width="0dp"
@@ -147,118 +148,118 @@
                     android:layout_marginBottom="18dp">
 
                     <LinearLayout android:id="@+id/row_access_log" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_history" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_history" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Access Log" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/access_log_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Review recent HTTP requests" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_events" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_bell" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_bell" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Intrusion Events" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/events_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Failed logins, suspicious paths and rate limits" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_blocked_ips" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_lock" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_lock" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Blocked IPs" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/blocked_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Manage blocked addresses" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_tokens" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_shield" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="API Tokens" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/tokens_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Roles, scopes and rate limits" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_backups" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_history" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_history" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Scheduled Backups" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/backup_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Automatic backups and restore" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_https" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_lock" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_lock" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="HTTPS &amp; Domain" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/https_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TLS, certificates and friendly hostnames" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_webdav" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_folder" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WebDAV" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/webdav_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mount shared files from a computer" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_webhooks" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_link" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_link" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Webhooks" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/webhooks_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Deliver events with retries and history" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
 
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
 
                     <LinearLayout android:id="@+id/row_tasks" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-                        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_home_icon_circle">
-                            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_history" />
+                        <FrameLayout android:layout_width="@dimen/icon_container_size" android:layout_height="@dimen/icon_container_size" android:background="@drawable/bg_home_icon_circle">
+                            <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:layout_gravity="center" android:src="@drawable/ic_history" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         </FrameLayout>
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="14dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Scheduled Tasks" android:textColor="@color/home_text_primary" android:textSize="15sp" android:textStyle="bold" />
                             <TextView android:id="@+id/tasks_subtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Automation with retries and execution logs" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="1dp" />
                         </LinearLayout>
-                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" />
+                        <ImageView android:layout_width="@dimen/icon_size_chevron" android:layout_height="@dimen/icon_size_chevron" android:src="@drawable/ic_chevron_right" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </LinearLayout>
                 </LinearLayout>
 

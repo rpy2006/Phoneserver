@@ -11,6 +11,7 @@
         <item name="colorPrimary">@color/accent</item>
         <item name="colorPrimaryDark">@color/bg_dark</item>
         <item name="colorAccent">@color/accent</item>
+        <item name="colorControlNormal">@color/icon_mint</item>
     </style>
 
     <!-- Applied only to MainActivity (Home) in the manifest, so the rest of
@@ -29,5 +30,6 @@
         <item name="colorAccent">@color/home_accent</item>
         <item name="colorOnPrimary">@color/home_surface</item>
         <item name="colorSurface">@color/home_surface</item>
+        <item name="colorControlNormal">@color/icon_mint</item>
     </style>
 </resources>

@@ -23,7 +23,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_server_stack" />
+                android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
         </FrameLayout>
 
         <LinearLayout

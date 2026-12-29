@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Leaves a visible tap-to-close scrim on compact screens. -->
+    <dimen name="nav_drawer_width">272dp</dimen>
+
+    <!-- Global icon size hierarchy and spacing. -->
+    <dimen name="icon_size_standard">24dp</dimen>
+    <dimen name="icon_size_feature">28dp</dimen>
+    <dimen name="icon_size_chevron">20dp</dimen>
+    <dimen name="icon_size_small">18dp</dimen>
+    <dimen name="icon_container_size">40dp</dimen>
+    <dimen name="icon_toolbar_padding">12dp</dimen>
+    <dimen name="touch_target_standard">48dp</dimen>
+    <dimen name="icon_corner_radius">12dp</dimen>
+    <dimen name="card_corner_radius">16dp</dimen>
+</resources>

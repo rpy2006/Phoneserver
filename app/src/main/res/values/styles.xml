@@ -7,6 +7,7 @@
         <item name="android:windowBackground">@color/bg_dark</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="colorControlNormal">@color/icon_mint</item>
     </style>
 
     <style name="BottomNavTextActive">
@@ -25,21 +26,61 @@
         <item name="android:layout_marginBottom">16dp</item>
     </style>
 
+    <!-- Shared type scale: bold titles, semibold headings/labels, regular
+         secondary descriptions. No italic styling in navigation or UI copy. -->
+    <style name="TextAppearance.PhoneServer" parent="TextAppearance.AppCompat" />
+
+    <style name="TextAppearance.PhoneServer.ScreenTitle">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.PhoneServer.SectionHeading">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.PhoneServer.NavigationLabel">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.PhoneServer.BodyDescription">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.PhoneServer.MetricValue">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
     <style name="CardTitle">
         <item name="android:textColor">@color/home_text_primary</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <style name="CardSubtitle">
         <item name="android:textColor">@color/home_text_secondary</item>
         <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <!-- Active bottom-navigation pill uses the shared green-tinted surface. -->
+    <style name="Widget.PhoneServer.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/nav_active_bg</item>
     </style>
 
     <style name="PrimaryButton" parent="Widget.AppCompat.Button">
         <item name="android:background">@drawable/bg_button_primary</item>
-        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textColor">@color/app_bg</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>

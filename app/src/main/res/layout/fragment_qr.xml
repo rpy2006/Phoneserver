@@ -12,52 +12,60 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:background="@color/drawer_bg"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="18dp"
+        android:paddingTop="10dp"
         android:paddingBottom="10dp">
 
-        <ImageView
+        <ImageButton
             android:id="@+id/menu_button"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_menu" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:layout_marginStart="-12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/nav_drawer_open"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_menu" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginStart="16dp">
+            android:layout_marginStart="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="QR Access"
-                android:textColor="@color/home_text_primary"
-                android:textSize="22sp"
+                android:textColor="@color/drawer_text_primary"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Scan or share to connect"
-                android:textColor="@color/home_text_secondary"
+                android:textColor="@color/drawer_group_text"
                 android:textSize="12sp" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/history_button"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="@dimen/icon_size_standard"
+            android:layout_height="@dimen/icon_size_standard"
             android:layout_marginEnd="18dp"
-            android:src="@drawable/ic_history" />
+            android:src="@drawable/ic_history"
+            app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <ImageView
             android:id="@+id/overflow_button"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:src="@drawable/ic_more_vert" />
+            android:layout_width="@dimen/icon_size_standard"
+            android:layout_height="@dimen/icon_size_standard"
+            android:src="@drawable/ic_more_vert"
+            app:tint="@color/icon_mint" android:tag="ui_icon" />
     </LinearLayout>
 
     <!-- Tab switcher -->
@@ -154,10 +162,10 @@
                         android:layout_height="48dp"
                         android:background="@drawable/bg_home_icon_circle">
                         <ImageView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_server_stack" />
+                            android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -213,7 +221,7 @@
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         app:strokeColor="@color/home_accent"
                         app:icon="@drawable/ic_edit"
-                        app:iconTint="@color/home_accent"
+                        app:iconTint="@color/icon_mint"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textColor="@color/home_accent"
@@ -267,9 +275,9 @@
                         android:orientation="vertical"
                         android:gravity="center">
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_wifi" />
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
+                            android:src="@drawable/ic_wifi" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -294,9 +302,9 @@
                         android:orientation="vertical"
                         android:gravity="center">
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_link" />
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
+                            android:src="@drawable/ic_link" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -321,9 +329,9 @@
                         android:orientation="vertical"
                         android:gravity="center">
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:src="@drawable/ic_shield" />
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
+                            android:src="@drawable/ic_shield" app:tint="@color/icon_mint" android:tag="ui_icon" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -352,7 +360,7 @@
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         app:strokeColor="@color/home_accent"
                         app:icon="@drawable/ic_share"
-                        app:iconTint="@color/home_accent"
+                        app:iconTint="@color/icon_mint"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -363,7 +371,7 @@
                     <Button
                         android:id="@+id/save_qr_button"
                         app:icon="@drawable/ic_download"
-                        app:iconTint="@color/home_surface"
+                        app:iconTint="@color/icon_mint"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -390,10 +398,10 @@
                     android:layout_height="72dp"
                     android:background="@drawable/bg_home_icon_circle">
                     <ImageView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="@dimen/icon_size_feature"
+                        android:layout_height="@dimen/icon_size_feature"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_qr" />
+                        android:src="@drawable/ic_qr" app:tint="@color/icon_mint" android:tag="ui_icon" />
                 </FrameLayout>
 
                 <TextView
@@ -442,14 +450,14 @@
                     android:layout_marginBottom="4dp">
 
                     <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
                         android:background="@drawable/bg_home_icon_circle">
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
                             android:layout_gravity="center"
-                            android:src="@drawable/ic_history" />
+                            android:src="@drawable/ic_history" app:tint="@color/icon_mint" android:tag="ui_icon" />
                     </FrameLayout>
 
                     <TextView
