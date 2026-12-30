@@ -417,6 +417,11 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (currentPage == MainPagerAdapter.PAGE_HOME
+                && pages[currentPage] instanceof HomeFragment
+                && ((HomeFragment) pages[currentPage]).handleBackPressed()) {
+            return;
+        }
         if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
             closeDrawer();
             return;
@@ -424,13 +429,26 @@ public class MainActivity extends AppCompatActivity {
         super.onBackPressed();
     }
 
+    /** Opens a canonical navigation drawer destination from global search. */
+    public void openDrawerDestination(int itemId) {
+        handleDrawerSelection(itemId);
+    }
+
     public void goToPage(int page) {
         showPage(page);
     }
 
     public void openDrawer() {
+        dismissHomeSearch();
         if (drawerLayout != null) {
             drawerLayout.openDrawer(GravityCompat.START);
+        }
+    }
+
+    private void dismissHomeSearch() {
+        if (currentPage == MainPagerAdapter.PAGE_HOME
+                && pages[currentPage] instanceof HomeFragment) {
+            ((HomeFragment) pages[currentPage]).hideSearch();
         }
     }
 

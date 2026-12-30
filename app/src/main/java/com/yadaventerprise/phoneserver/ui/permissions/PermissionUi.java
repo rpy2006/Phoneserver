@@ -18,9 +18,7 @@ import com.yadaventerprise.phoneserver.data.permissions.PermissionEvaluator;
 import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
 import com.yadaventerprise.phoneserver.data.permissions.PermissionItem;
 import com.yadaventerprise.phoneserver.data.permissions.PermissionState;
-import com.yadaventerprise.phoneserver.data.permissions.PermissionStore;
 import com.yadaventerprise.phoneserver.util.UiIcons;
-import java.util.Locale;
 
 /** Shared view helpers for permission dialogs, setup steps and the manager. */
 public final class PermissionUi {
@@ -42,17 +40,6 @@ public final class PermissionUi {
         pill.setContentDescription("Status: " + state.label());
     }
 
-    public static String formatLastChecked(Context context, long millis) {
-        if (millis <= 0L) return "Last checked: not yet";
-        long minutes = Math.max(0L, (System.currentTimeMillis() - millis) / 60_000L);
-        String when;
-        if (minutes < 1L) when = "just now";
-        else if (minutes < 60L) when = minutes + " min ago";
-        else if (minutes < 1440L) when = (minutes / 60L) + " hr ago";
-        else when = (minutes / 1440L) + " days ago";
-        return String.format(Locale.US, "Last checked: %s", when);
-    }
-
     /** Compact row used by the first-launch popup and the setup summary. */
     public static View compactRow(Context context, PermissionChecker.Evaluation evaluation) {
         View row = LayoutInflater.from(context).inflate(R.layout.item_permission_setup_row, null);
@@ -63,34 +50,6 @@ public final class PermissionUi {
         ((TextView) row.findViewById(R.id.permission_row_description))
                 .setText(evaluation.item.purpose());
         applyStatusPill((TextView) row.findViewById(R.id.permission_row_status), evaluation.state);
-        return row;
-    }
-
-    /** Detailed row used by the Permission Manager section in Settings. */
-    public static View managerRow(Context context, PermissionChecker.Evaluation evaluation,
-            View.OnClickListener configureListener) {
-        View row = LayoutInflater.from(context).inflate(R.layout.item_permission_manager_row, null);
-        ImageView icon = row.findViewById(R.id.manager_row_icon);
-        icon.setImageResource(evaluation.item.iconRes());
-        UiIcons.tint(icon);
-        ((TextView) row.findViewById(R.id.manager_row_title)).setText(evaluation.item.title());
-        ((TextView) row.findViewById(R.id.manager_row_purpose))
-                .setText(PermissionEvaluator.explanation(evaluation.item, evaluation.state));
-        ((TextView) row.findViewById(R.id.manager_row_feature))
-                .setText("Feature: " + evaluation.item.feature());
-        ((TextView) row.findViewById(R.id.manager_row_last_checked))
-                .setText(formatLastChecked(context, PermissionStore.lastCheckedMillis(context)));
-        applyStatusPill((TextView) row.findViewById(R.id.manager_row_status), evaluation.state);
-
-        TextView action = row.findViewById(R.id.manager_row_action);
-        if (evaluation.item.isConfigurable()) {
-            action.setText(evaluation.state.requiresSettingsAction() ? "Settings" : "Configure");
-            action.setOnClickListener(configureListener);
-            action.setContentDescription(action.getText() + " " + evaluation.item.title());
-        } else {
-            action.setText("System");
-            action.setVisibility(View.INVISIBLE);
-        }
         return row;
     }
 

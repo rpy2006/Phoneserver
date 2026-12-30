@@ -46,6 +46,10 @@
             android:name="com.yadaventerprise.phoneserver.ui.permissions.PermissionSetupActivity"
             android:theme="@style/Theme.PhoneServer"
             android:exported="false" />
+        <activity
+            android:name="com.yadaventerprise.phoneserver.ui.permissions.PermissionRequiredActivity"
+            android:theme="@style/Theme.PhoneServer"
+            android:exported="false" />
 
         <activity
             android:name="com.yadaventerprise.phoneserver.ui.main.MainActivity"

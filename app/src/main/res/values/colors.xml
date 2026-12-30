@@ -39,6 +39,9 @@
     <color name="home_text_primary">@color/app_text_primary</color>
     <color name="home_text_secondary">@color/app_text_secondary</color>
     <color name="home_divider">@color/app_divider</color>
+    <!-- Integrated Home search bar surface and border. -->
+    <color name="search_bar_bg">#1C2921</color>
+    <color name="search_bar_border">#34463A</color>
 
     <!-- Dark navigation drawer and main-screen toolbar palette, derived from the
          global tokens so the drawer and toolbars share one visual language. -->

@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -23,11 +22,8 @@ import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.model.ServerProfile;
 import com.yadaventerprise.phoneserver.network.remote.RemoteApiClient;
 import com.yadaventerprise.phoneserver.service.ServerService;
-import com.yadaventerprise.phoneserver.ui.api.ApiEditorActivity;
 import com.yadaventerprise.phoneserver.ui.files.FilesActivity;
 import com.yadaventerprise.phoneserver.ui.files.RemoteBrowseActivity;
-import com.yadaventerprise.phoneserver.ui.files.WebsiteFilesActivity;
-import com.yadaventerprise.phoneserver.ui.projects.ProjectsActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
 import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
@@ -44,6 +40,7 @@ public class HomeFragment extends Fragment {
     private View localStatusDot;
     private Button localToggleButton, localManageButton;
     private android.widget.LinearLayout remoteServersContainer;
+    private GlobalSearchUi globalSearchUi;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refreshRunnable = new Runnable() {
@@ -82,9 +79,7 @@ public class HomeFragment extends Fragment {
         localManageButton.setOnClickListener(v -> startActivity(new Intent(getContext(), FilesActivity.class)));
 
         view.findViewById(R.id.menu_button).setOnClickListener(v -> toggleDrawer());
-        view.findViewById(R.id.overflow_button).setOnClickListener(this::showOverflowMenu);
-        view.findViewById(R.id.search_button).setOnClickListener(v ->
-                startActivity(new Intent(getContext(), FilesActivity.class)));
+        globalSearchUi = new GlobalSearchUi(view, requireActivity());
 
         view.findViewById(R.id.see_all_button).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), ServersListActivity.class)));
@@ -110,6 +105,17 @@ public class HomeFragment extends Fragment {
     public void onPause() {
         super.onPause();
         handler.removeCallbacks(refreshRunnable);
+        if (globalSearchUi != null) globalSearchUi.onPause();
+    }
+
+    /** True when the active Home search consumed the Back press. */
+    public boolean handleBackPressed() {
+        return globalSearchUi != null && globalSearchUi.handleBackPressed();
+    }
+
+    /** Closes the search panel when another Home action (such as the drawer) takes over. */
+    public void hideSearch() {
+        if (globalSearchUi != null) globalSearchUi.close();
     }
 
     @Override
@@ -125,6 +131,7 @@ public class HomeFragment extends Fragment {
         localToggleButton = null;
         localManageButton = null;
         remoteServersContainer = null;
+        globalSearchUi = null;
         super.onDestroyView();
     }
 
@@ -144,30 +151,6 @@ public class HomeFragment extends Fragment {
         if (getActivity() instanceof MainActivity) {
             ((MainActivity) getActivity()).goToPage(MainPagerAdapter.PAGE_QR);
         }
-    }
-
-    private void showOverflowMenu(View anchor) {
-        Context context = getContext();
-        if (context == null) return;
-        PopupMenu menu = new PopupMenu(context, anchor);
-        menu.getMenu().add("Edit Website");
-        menu.getMenu().add("API Endpoints");
-        menu.getMenu().add("Database & Storage");
-        menu.getMenu().add("Storage Access");
-        menu.setOnMenuItemClickListener(item -> {
-            String title = item.getTitle().toString();
-            if (title.equals("Edit Website")) {
-                startActivity(new Intent(context, WebsiteFilesActivity.class));
-            } else if (title.equals("API Endpoints")) {
-                startActivity(new Intent(context, ApiEditorActivity.class));
-            } else if (title.equals("Database & Storage")) {
-                startActivity(new Intent(context, ProjectsActivity.class));
-            } else if (title.equals("Storage Access")) {
-                PermissionUi.start(context, PermissionInventory.storageItem().id());
-            }
-            return true;
-        });
-        menu.show();
     }
 
     private void onToggleClicked() {

@@ -8,7 +8,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,7 +18,6 @@ import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.ads.AdNetworkActivity;
 import com.yadaventerprise.phoneserver.data.permissions.PermissionChecker;
 import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
-import com.yadaventerprise.phoneserver.data.permissions.PermissionStore;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.BiometricAppLockActivity;
@@ -33,6 +31,7 @@ import com.yadaventerprise.phoneserver.ui.servers.AccountSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AdvancedSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.system.WatchdogDashboardActivity;
 import com.yadaventerprise.phoneserver.ui.system.ProcessManagerActivity;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionRequiredActivity;
 import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 
 /** Server Settings: General info, live-toggle server controls, security, permission status, and advanced actions. */
@@ -40,8 +39,6 @@ public class SettingsFragment extends Fragment {
 
     private View rootView;
     private TextView authSubtitle;
-    private TextView permissionLastCheckedText;
-    private LinearLayout permissionManagerRows;
     private ImageView storageStatusIcon, bootStatusIcon, notificationStatusIcon;
     private Switch switchStartOnBoot, switchRemoteAccess, switchHiddenFiles;
 
@@ -65,8 +62,6 @@ public class SettingsFragment extends Fragment {
         });
 
         authSubtitle = view.findViewById(R.id.auth_subtitle);
-        permissionLastCheckedText = view.findViewById(R.id.permission_last_checked);
-        permissionManagerRows = view.findViewById(R.id.permission_manager_rows);
         storageStatusIcon = view.findViewById(R.id.storage_status_icon);
         bootStatusIcon = view.findViewById(R.id.boot_status_icon);
         notificationStatusIcon = view.findViewById(R.id.notification_status_icon);
@@ -106,13 +101,8 @@ public class SettingsFragment extends Fragment {
             }
         });
 
-        view.findViewById(R.id.button_check_permissions_again).setOnClickListener(v -> {
-            PermissionChecker.recheck(requireContext());
-            refreshPermissionStatuses();
-            Toast.makeText(getContext(), "Permission status refreshed", Toast.LENGTH_SHORT).show();
-        });
-        view.findViewById(R.id.button_open_permission_setup).setOnClickListener(v ->
-                PermissionUi.startWithOptions(requireContext(), null, true));
+        view.findViewById(R.id.row_permission_manager).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), PermissionRequiredActivity.class)));
 
         view.findViewById(R.id.row_device_admin).setOnClickListener(v ->
                 Toast.makeText(getContext(),
@@ -198,22 +188,6 @@ public class SettingsFragment extends Fragment {
         setStatusIcon(notificationStatusIcon, PermissionChecker.isGranted(context,
                 PermissionInventory.ID_NOTIFICATIONS));
 
-        if (permissionLastCheckedText != null) {
-            permissionLastCheckedText.setText(PermissionUi.formatLastChecked(
-                    context, PermissionStore.lastCheckedMillis(context)));
-        }
-        if (permissionManagerRows != null) {
-            permissionManagerRows.removeAllViews();
-            for (PermissionChecker.Evaluation evaluation : PermissionChecker.evaluateAll(context)) {
-                permissionManagerRows.addView(PermissionUi.managerRow(context, evaluation, v ->
-                        startConfigurableStep(evaluation.item)));
-            }
-        }
-    }
-
-    private void startConfigurableStep(com.yadaventerprise.phoneserver.data.permissions.PermissionItem item) {
-        if (!item.isConfigurable()) return;
-        PermissionUi.start(requireContext(), item.id());
     }
 
     private void setStatusIcon(ImageView icon, boolean granted) {

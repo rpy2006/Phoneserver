@@ -282,75 +282,53 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- ===== Permission Manager ===== -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Permission Manager"
-                android:textColor="@color/home_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="10dp" />
-
+            <!-- ===== Permission Manager (opens dedicated Permission Required subpage) ===== -->
             <LinearLayout
+                android:id="@+id/row_permission_manager"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_home_card"
                 android:layout_marginBottom="22dp">
 
-                <TextView
-                    android:id="@+id/permission_last_checked"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingTop="14dp"
-                    android:text="Last checked: not yet"
-                    android:textColor="@color/home_text_secondary"
-                    android:textSize="12sp" />
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="8dp">
+                    android:gravity="center_vertical"
+                    android:padding="16dp">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/icon_container_size"
+                        android:layout_height="@dimen/icon_container_size"
+                        android:background="@drawable/bg_home_icon_circle">
+                        <ImageView
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_shield"
+                            app:tint="@color/icon_mint"
+                            android:tag="ui_icon" />
+                    </FrameLayout>
 
                     <TextView
-                        android:id="@+id/button_check_permissions_again"
                         android:layout_width="0dp"
-                        android:layout_height="@dimen/touch_target_standard"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:gravity="center_vertical"
-                        android:paddingStart="8dp"
-                        android:text="Check Permissions Again"
-                        android:textColor="@color/icon_mint"
-                        android:textSize="13sp"
+                        android:layout_marginStart="14dp"
+                        android:text="Permission Manager"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/button_open_permission_setup"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/touch_target_standard"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:gravity="center_vertical"
-                        android:text="Review all"
-                        android:textColor="@color/icon_mint"
-                        android:textSize="13sp" />
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_chevron"
+                        android:layout_height="@dimen/icon_size_chevron"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/icon_mint"
+                        android:tag="ui_icon" />
 
                 </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
-
-                <LinearLayout
-                    android:id="@+id/permission_manager_rows"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
 
             </LinearLayout>
 

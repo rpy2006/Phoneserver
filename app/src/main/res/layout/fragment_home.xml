@@ -10,56 +10,131 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Top bar -->
+        <!-- Minimal Home toolbar: hamburger + integrated search bar -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:orientation="horizontal"
+            android:baselineAligned="false"
             android:gravity="center_vertical"
-            android:background="@color/drawer_bg"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
+            android:background="@color/app_bg"
+            android:paddingStart="8dp"
+            android:paddingEnd="16dp">
 
             <ImageButton
                 android:id="@+id/menu_button"
                 android:layout_width="@dimen/touch_target_standard"
                 android:layout_height="@dimen/touch_target_standard"
-                android:layout_marginStart="-12dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/nav_drawer_open"
                 android:padding="@dimen/icon_toolbar_padding"
                 android:scaleType="centerInside"
-                android:src="@drawable/ic_menu" app:tint="@color/icon_mint" android:tag="ui_icon" />
+                android:src="@drawable/ic_menu"
+                app:tint="@color/icon_mint"
+                android:tag="ui_icon" />
 
-            <TextView
+            <FrameLayout
+                android:id="@+id/home_search_bar"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:layout_marginStart="12dp"
-                android:text="PhoneServer"
-                android:textColor="@color/drawer_text_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_home_search_bar">
 
-            <ImageView
-                android:id="@+id/search_button"
-                android:layout_width="@dimen/icon_size_standard"
-                android:layout_height="@dimen/icon_size_standard"
-                android:layout_marginEnd="18dp"
-                android:src="@drawable/ic_search"
-                app:tint="@color/icon_mint" android:tag="ui_icon" />
+                <ImageView
+                    android:layout_width="@dimen/icon_size_standard"
+                    android:layout_height="@dimen/icon_size_standard"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="Search"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/icon_mint"
+                    android:tag="ui_icon" />
 
-            <ImageView
-                android:id="@+id/overflow_button"
-                android:layout_width="@dimen/icon_size_standard"
-                android:layout_height="@dimen/icon_size_standard"
-                android:src="@drawable/ic_more_vert"
-                app:tint="@color/icon_mint" android:tag="ui_icon" />
+                <EditText
+                    android:id="@+id/home_search_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="44dp"
+                    android:layout_marginEnd="48dp"
+                    android:background="@null"
+                    android:hint="Search PhoneServer..."
+                    android:imeOptions="actionSearch"
+                    android:inputType="textFilter"
+                    android:maxLines="1"
+                    android:textColor="@color/app_text_primary"
+                    android:textColorHint="@color/app_text_secondary"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/home_search_clear"
+                    android:layout_width="@dimen/touch_target_standard"
+                    android:layout_height="@dimen/touch_target_standard"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Clear search"
+                    android:padding="@dimen/icon_toolbar_padding"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_close_small"
+                    android:visibility="gone"
+                    app:tint="@color/icon_mint"
+                    android:tag="ui_icon" />
+
+            </FrameLayout>
         </LinearLayout>
 
+        <!-- Global search results panel -->
+        <FrameLayout
+            android:id="@+id/home_search_panel"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/app_bg"
+            android:visibility="gone">
+
+            <androidx.core.widget.NestedScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:paddingTop="44dp"
+                android:paddingBottom="16dp">
+
+                <LinearLayout
+                    android:id="@+id/home_search_results"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+            </androidx.core.widget.NestedScrollView>
+
+            <TextView
+                android:id="@+id/home_search_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="8dp"
+                android:background="@color/app_bg"
+                android:textColor="@color/app_text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/home_search_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="24dp"
+                android:background="@color/app_bg"
+                android:textColor="@color/app_text_secondary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
         <ScrollView
+            android:id="@+id/home_content"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"

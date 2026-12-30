@@ -39,15 +39,75 @@ public class PermissionUiResourceTest {
     }
 
     @Test
-    public void setupActivityAndManagerAreWiredIntoManifestAndSettings() throws Exception {
+    public void settingsOpensDedicatedPermissionRequiredSubpageWithoutDetails() throws Exception {
         String manifest = read("AndroidManifest.xml");
         String settings = read("res/layout/fragment_settings.xml");
+        String settingsJava = read("java/com/yadaventerprise/phoneserver/ui/main/SettingsFragment.java");
+
         assertTrue(manifest.contains("com.yadaventerprise.phoneserver.ui.permissions.PermissionSetupActivity"));
+        assertTrue(manifest.contains("com.yadaventerprise.phoneserver.ui.permissions.PermissionRequiredActivity"));
         assertTrue(manifest.contains("android:foregroundServiceType=\"dataSync\""));
         assertTrue(settings.contains("Permission Manager"));
-        assertTrue(settings.contains("Check Permissions Again"));
-        assertTrue(settings.contains("@+id/permission_manager_rows"));
-        assertTrue(settings.contains("@+id/permission_last_checked"));
+        assertTrue(settings.contains("@+id/row_permission_manager"));
+        assertTrue(settingsJava.contains("PermissionRequiredActivity.class"));
+        assertFalse(settings.contains("Check Permissions Again"));
+        assertFalse(settings.contains("@+id/permission_manager_rows"));
+        assertFalse(settings.contains("@+id/permission_last_checked"));
+        assertFalse(settings.contains("@+id/button_open_permission_setup"));
+    }
+
+    @Test
+    public void permissionRequiredPageUsesDarkThemeAndMinimalCleanList() throws Exception {
+        String page = read("res/layout/activity_permission_required.xml");
+        String row = read("res/layout/item_permission_toggle_row.xml");
+        String colors = read("res/values/colors.xml");
+
+        assertTrue(page.contains("@+id/back_button"));
+        assertTrue(page.contains("Permission Required"));
+        assertTrue(page.contains("@color/app_bg"));
+        assertTrue(page.contains("@drawable/bg_home_card"));
+        assertTrue(page.contains("@color/app_divider"));
+        assertTrue(page.contains("@+id/permission_rows"));
+
+        assertTrue(row.contains("@+id/permission_icon"));
+        assertTrue(row.contains("@+id/permission_name"));
+        assertTrue(row.contains("@+id/permission_switch"));
+        assertTrue(row.contains("@+id/permission_status"));
+        assertTrue(row.contains("android:layout_height=\"68dp\""));
+        assertTrue(row.contains("@color/app_text_primary"));
+        assertTrue(row.contains("@color/app_text_secondary"));
+        assertTrue(row.contains("@drawable/bg_home_icon_circle"));
+        assertTrue(row.contains("@drawable/switch_track"));
+        assertTrue(colors.contains("<color name=\"app_bg\">#111714</color>"));
+        assertTrue(colors.contains("<color name=\"app_card\">#171E19</color>"));
+        assertTrue(colors.contains("<color name=\"icon_container\">#1C3529</color>"));
+        assertTrue(colors.contains("<color name=\"icon_mint\">#79C99D</color>"));
+        assertTrue(colors.contains("<color name=\"app_text_primary\">#F3F5F3</color>"));
+        assertTrue(colors.contains("<color name=\"app_text_secondary\">#A5AEA7</color>"));
+        assertTrue(colors.contains("<color name=\"app_divider\">#303A33</color>"));
+
+        // No long descriptions, feature explanations, badges or timestamps.
+        assertFalse(row.contains("description"));
+        assertFalse(row.contains("feature"));
+        assertFalse(row.contains("Last checked"));
+        assertFalse(row.contains("status_pill"));
+    }
+
+    @Test
+    public void permissionSwitchesReflectLiveOsStateAndNeverFakeRevocation() throws Exception {
+        String source = read("java/com/yadaventerprise/phoneserver/ui/permissions/PermissionRequiredActivity.java");
+        assertTrue(source.contains("PermissionChecker.recheck(this)"));
+        assertTrue(source.contains("PermissionChecker.isGranted(this, item)"));
+        assertTrue(source.contains("PermissionSettingsIntents.forItem(this, item.id())"));
+        assertTrue(source.contains("PermissionChecker.showRationale(this, item)"));
+        assertTrue(source.contains("registerForActivityResult"));
+        assertTrue(source.contains("onResume()"));
+        assertTrue(source.contains("Android doesn't allow apps to revoke their own permissions"));
+        assertFalse(source.contains("requestPermissions("));
+        assertFalse(source.contains("ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"));
+        // Non-actionable entries get a non-interactive status label, never a switch.
+        assertTrue(source.contains("toggle.setVisibility(View.GONE)"));
+        assertTrue(source.contains("status.setVisibility(View.VISIBLE)"));
     }
 
     @Test
@@ -73,9 +133,10 @@ public class PermissionUiResourceTest {
     }
 
     @Test
-    public void onboardingRowsAndManagerRowsUseTaggedMinticons() throws Exception {
+    public void onboardingAndPermissionRowsUseTaggedMintIcons() throws Exception {
         for (String name : new String[]{"item_permission_setup_row.xml",
-                "item_permission_manager_row.xml", "activity_permission_setup.xml"}) {
+                "activity_permission_required.xml", "item_permission_toggle_row.xml",
+                "activity_permission_setup.xml"}) {
             String xml = read("res/layout/" + name);
             assertTrue(name, xml.contains("app:tint=\"@color/icon_mint\""));
             assertTrue(name, xml.contains("android:tag=\"ui_icon\""));
