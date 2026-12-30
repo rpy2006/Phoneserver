@@ -1,10 +1,7 @@
 package com.yadaventerprise.phoneserver.ui.main;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,10 +15,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import com.yadaventerprise.phoneserver.R;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
 import com.yadaventerprise.phoneserver.data.servers.ServerProfileStore;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.model.ServerProfile;
@@ -34,6 +30,7 @@ import com.yadaventerprise.phoneserver.ui.files.WebsiteFilesActivity;
 import com.yadaventerprise.phoneserver.ui.projects.ProjectsActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 import com.yadaventerprise.phoneserver.util.NetworkUtils;
 import com.yadaventerprise.phoneserver.util.StartupTrace;
 import java.io.File;
@@ -166,11 +163,7 @@ public class HomeFragment extends Fragment {
             } else if (title.equals("Database & Storage")) {
                 startActivity(new Intent(context, ProjectsActivity.class));
             } else if (title.equals("Storage Access")) {
-                if (ContentStore.hasFullStorageAccess(context)) {
-                    Toast.makeText(context, "Already granted", Toast.LENGTH_SHORT).show();
-                } else if (getActivity() != null) {
-                    ContentStore.requestFullStorageAccess(getActivity());
-                }
+                PermissionUi.start(context, PermissionInventory.storageItem().id());
             }
             return true;
         });
@@ -183,25 +176,16 @@ public class HomeFragment extends Fragment {
         if (ServerService.isServerRunning()) {
             com.yadaventerprise.phoneserver.service.ForegroundStartHelper.stopServer(context);
         } else {
-            requestNotificationPermissionIfNeeded();
             com.yadaventerprise.phoneserver.service.ForegroundStartHelper.StartResult result =
                     com.yadaventerprise.phoneserver.service.ForegroundStartHelper.startServer(context, true);
             if (!result.accepted) {
                 Toast.makeText(context, result.error, Toast.LENGTH_LONG).show();
+            } else if (getActivity() != null) {
+                PermissionUi.showFeatureWarning(getActivity(), PermissionInventory.ID_NOTIFICATIONS, null);
             }
         }
         handler.postDelayed(this::refreshLocalServerCard, 300);
         handler.postDelayed(this::refreshOverviewStats, 300);
-    }
-
-    private void requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && getActivity() != null) {
-            if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(getActivity(),
-                        new String[]{Manifest.permission.POST_NOTIFICATIONS}, 100);
-            }
-        }
     }
 
     private void refreshLocalServerCard() {

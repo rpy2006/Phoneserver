@@ -1,8 +1,5 @@
 package com.yadaventerprise.phoneserver.ui.modules;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
@@ -11,11 +8,12 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.database.Records;
 import com.yadaventerprise.phoneserver.data.modules.photo.PhotoBackupManager;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionChecker;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 import com.yadaventerprise.phoneserver.data.modules.photo.PhotoBackupStore;
 import com.yadaventerprise.phoneserver.data.storage.ProjectStore;
 import com.yadaventerprise.phoneserver.security.PathGuard;
@@ -26,7 +24,6 @@ import java.util.Locale;
 /** Configuration and manual run screen for Photo Backup. */
 public class PhotoBackupActivity extends AppCompatActivity {
 
-    private static final int REQUEST_MEDIA = 4101;
     private PhotoBackupStore store;
     private Switch enabledSwitch, videosSwitch, wifiSwitch;
     private Spinner projectSpinner;
@@ -135,7 +132,7 @@ public class PhotoBackupActivity extends AppCompatActivity {
         try {
             store.saveConfig(config);
             if (config.enabled && !PhotoBackupManager.hasMediaPermission(this, config.includeVideos)) {
-                requestMediaPermission(config.includeVideos);
+                PermissionUi.showFeatureWarning(this, PermissionInventory.ID_PHOTO_BACKUP, this::load);
             }
             Toast.makeText(this, "Photo Backup settings saved", Toast.LENGTH_SHORT).show();
             renderStatus(config, store.index().size());
@@ -152,7 +149,7 @@ public class PhotoBackupActivity extends AppCompatActivity {
             return;
         }
         if (!PhotoBackupManager.hasMediaPermission(this, config.includeVideos)) {
-            requestMediaPermission(config.includeVideos);
+            PermissionUi.showFeatureWarning(this, PermissionInventory.ID_PHOTO_BACKUP, null);
             return;
         }
         try {
@@ -177,29 +174,9 @@ public class PhotoBackupActivity extends AppCompatActivity {
         }).start();
     }
 
-    private void requestMediaPermission(boolean includeVideos) {
-        List<String> needed = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 33) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
-                    != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_MEDIA_IMAGES);
-            }
-            if (includeVideos && ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO)
-                    != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_MEDIA_VIDEO);
-            }
-        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-        }
-        if (!needed.isEmpty()) {
-            ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), REQUEST_MEDIA);
-        }
-    }
-
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_MEDIA) load();
+    protected void onResume() {
+        super.onResume();
+        PermissionChecker.recheck(this);
     }
 }

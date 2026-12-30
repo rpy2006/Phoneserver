@@ -12,6 +12,8 @@
     <color name="app_text_secondary">#A5AEA7</color>
     <color name="app_divider">#303A33</color>
     <color name="nav_active_bg">#263D31</color>
+    <!-- Dark charcoal surface for permission onboarding dialogs and setup. -->
+    <color name="permission_dialog_bg">#1B211D</color>
     <!-- Semantic status colours: operational / error / warning (not UI icons). -->
     <color name="online_green">#2ECC71</color>
     <color name="offline_red">#FF5252</color>

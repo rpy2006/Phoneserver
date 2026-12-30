@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/permission_dialog_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
+
+        <ImageButton
+            android:id="@+id/back_button"
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:src="@drawable/ic_back_arrow"
+            app:tint="@color/icon_mint"
+            android:tag="ui_icon" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Configure Permissions"
+                android:textColor="@color/app_text_primary"
+                android:textAppearance="@style/TextAppearance.PhoneServer.ScreenTitle"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/permission_setup_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/app_text_secondary"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/app_divider" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/permission_setup_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/permission_dialog_padding" />
+
+    </androidx.core.widget.NestedScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/app_divider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/permission_setup_secondary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/touch_target_standard"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:text="Skip"
+            android:textColor="@color/app_text_secondary"
+            android:textAppearance="@style/TextAppearance.PhoneServer.NavigationLabel" />
+
+        <TextView
+            android:id="@+id/permission_setup_primary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/touch_target_standard"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1.4"
+            android:background="@drawable/bg_permission_button_primary"
+            android:gravity="center"
+            android:text="Continue"
+            android:textColor="@color/app_bg"
+            android:textAppearance="@style/TextAppearance.PhoneServer.NavigationLabel"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+</LinearLayout>

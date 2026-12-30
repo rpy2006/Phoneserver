@@ -32,4 +32,15 @@
         <item name="colorSurface">@color/home_surface</item>
         <item name="colorControlNormal">@color/icon_mint</item>
     </style>
+
+    <!-- Rounded dark charcoal permission onboarding popup with mint accents. -->
+    <style name="Theme.PhoneServer.PermissionDialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:textColorPrimary">@color/app_text_primary</item>
+        <item name="android:textColorSecondary">@color/app_text_secondary</item>
+        <item name="colorPrimary">@color/icon_mint</item>
+        <item name="colorAccent">@color/icon_mint</item>
+        <item name="colorControlNormal">@color/icon_mint</item>
+    </style>
 </resources>

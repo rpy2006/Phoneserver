@@ -121,7 +121,8 @@ public class IconSystemResourceTest {
         String night = new String(Files.readAllBytes(resDir().resolve("values-night/themes.xml")), "UTF-8");
         String styles = new String(Files.readAllBytes(resDir().resolve("values/styles.xml")), "UTF-8");
         String dimens = new String(Files.readAllBytes(resDir().resolve("values/dimens.xml")), "UTF-8");
-        assertEquals(2, count(day, "<item name=\"colorControlNormal\">@color/icon_mint</item>"));
+        // Base theme, Home theme and the permission onboarding dialog theme.
+        assertEquals(3, count(day, "<item name=\"colorControlNormal\">@color/icon_mint</item>"));
         assertTrue(night.contains("<item name=\"colorControlNormal\">@color/icon_mint</item>"));
         assertTrue(styles.contains("<item name=\"colorControlNormal\">@color/icon_mint</item>"));
         assertTrue(dimens.contains("<dimen name=\"icon_size_standard\">24dp</dimen>"));

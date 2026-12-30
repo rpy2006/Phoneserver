@@ -19,6 +19,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import com.google.zxing.BarcodeFormat;
@@ -28,6 +29,7 @@ import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanIntentResult;
 import com.journeyapps.barcodescanner.ScanOptions;
 import com.yadaventerprise.phoneserver.R;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
 import com.yadaventerprise.phoneserver.data.servers.ServerProfileStore;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.model.ServerProfile;
@@ -42,6 +44,7 @@ import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.ui.files.RemoteBrowseActivity;
 import com.yadaventerprise.phoneserver.ui.main.MainActivity;
 import com.yadaventerprise.phoneserver.ui.main.MainPagerAdapter;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
 import com.yadaventerprise.phoneserver.util.NetworkUtils;
@@ -310,6 +313,13 @@ public class QrFragment extends Fragment {
     // ---- Scan QR ----
 
     private void launchScanner() {
+        Context context = getContext();
+        if (context == null || getActivity() == null) return;
+        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            PermissionUi.showFeatureWarning(getActivity(), PermissionInventory.ID_CAMERA, null);
+            return;
+        }
         ScanOptions options = new ScanOptions();
         options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
         options.setPrompt("Point the camera at another phone's QR code");

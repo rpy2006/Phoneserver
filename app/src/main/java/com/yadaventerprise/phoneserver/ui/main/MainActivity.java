@@ -54,6 +54,10 @@ import com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity;
 import com.yadaventerprise.phoneserver.ui.system.WatchdogDashboardActivity;
 import com.yadaventerprise.phoneserver.ui.system.ProcessManagerActivity;
 import com.yadaventerprise.phoneserver.ui.system.ResourceMonitorActivity;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionOnboardingDialog;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionChecker;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
 import com.yadaventerprise.phoneserver.util.StartupTrace;
 
 public class MainActivity extends AppCompatActivity {
@@ -83,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean drawerSystemBarsDark = true;
     private int currentPage = MainPagerAdapter.PAGE_HOME;
     private boolean suppressNavCallback = false;
+    private boolean permissionOnboardingChecked = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -381,6 +386,20 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, AppLockActivity.class));
         } else {
             AppLockManager.noteInteraction();
+        }
+        if (isFinishing()) return;
+        checkPermissionOnboarding();
+    }
+
+    /** First-launch popup once, plus a non-blocking recheck when returning from Settings. */
+    private void checkPermissionOnboarding() {
+        java.util.Set<String> revoked = PermissionChecker.recheck(this);
+        if (!permissionOnboardingChecked) {
+            permissionOnboardingChecked = true;
+            if (PermissionOnboardingDialog.showIfNeeded(this)) return;
+        }
+        if (revoked.contains(PermissionInventory.ID_NOTIFICATIONS)) {
+            PermissionUi.showFeatureWarning(this, PermissionInventory.ID_NOTIFICATIONS, null);
         }
     }
 

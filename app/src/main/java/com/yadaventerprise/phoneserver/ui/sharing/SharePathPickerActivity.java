@@ -13,8 +13,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.yadaventerprise.phoneserver.R;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionChecker;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
 import com.yadaventerprise.phoneserver.data.sharing.ShareLink;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 import com.yadaventerprise.phoneserver.security.PathGuard;
 import java.io.File;
 import java.util.ArrayList;
@@ -73,20 +76,14 @@ public class SharePathPickerActivity extends AppCompatActivity {
         upButton.setOnClickListener(v -> navigateUp());
         useFolderButton.setOnClickListener(v -> chooseCurrentFolder());
         grantAccessButton.setOnClickListener(v ->
-                ContentStore.requestFullStorageAccess(this));
+                PermissionUi.start(this, PermissionInventory.storageItem().id()));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        PermissionChecker.recheck(this);
         load(relative);
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                                           int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 200) load(relative);
     }
 
     private void load(String newRelative) {

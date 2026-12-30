@@ -1,25 +1,25 @@
 package com.yadaventerprise.phoneserver.ui.main;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.ads.AdNetworkActivity;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionChecker;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
+import com.yadaventerprise.phoneserver.data.permissions.PermissionStore;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.service.ServerService;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.BiometricAppLockActivity;
@@ -33,14 +33,15 @@ import com.yadaventerprise.phoneserver.ui.servers.AccountSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AdvancedSettingsActivity;
 import com.yadaventerprise.phoneserver.ui.system.WatchdogDashboardActivity;
 import com.yadaventerprise.phoneserver.ui.system.ProcessManagerActivity;
+import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 
 /** Server Settings: General info, live-toggle server controls, security, permission status, and advanced actions. */
 public class SettingsFragment extends Fragment {
 
-    private static final int REQUEST_NOTIFICATION_PERMISSION = 501;
-
     private View rootView;
     private TextView authSubtitle;
+    private TextView permissionLastCheckedText;
+    private LinearLayout permissionManagerRows;
     private ImageView storageStatusIcon, bootStatusIcon, notificationStatusIcon;
     private Switch switchStartOnBoot, switchRemoteAccess, switchHiddenFiles;
 
@@ -64,6 +65,8 @@ public class SettingsFragment extends Fragment {
         });
 
         authSubtitle = view.findViewById(R.id.auth_subtitle);
+        permissionLastCheckedText = view.findViewById(R.id.permission_last_checked);
+        permissionManagerRows = view.findViewById(R.id.permission_manager_rows);
         storageStatusIcon = view.findViewById(R.id.storage_status_icon);
         bootStatusIcon = view.findViewById(R.id.boot_status_icon);
         notificationStatusIcon = view.findViewById(R.id.notification_status_icon);
@@ -90,27 +93,26 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.row_edit_accounts).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), AccountSettingsActivity.class)));
 
-        view.findViewById(R.id.row_storage_permission).setOnClickListener(v -> {
-            if (ContentStore.hasFullStorageAccess(getContext())) {
-                Toast.makeText(getContext(), "Already granted", Toast.LENGTH_SHORT).show();
-            } else if (getActivity() != null) {
-                ContentStore.requestFullStorageAccess(getActivity());
+        view.findViewById(R.id.row_storage_permission).setOnClickListener(v ->
+                PermissionUi.start(requireContext(), PermissionInventory.storageItem().id()));
+
+        view.findViewById(R.id.row_notification_permission).setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                PermissionUi.start(requireContext(), PermissionInventory.ID_NOTIFICATIONS);
+            } else {
+                Toast.makeText(getContext(),
+                        "Notifications don't need a separate permission on this Android version",
+                        Toast.LENGTH_SHORT).show();
             }
         });
 
-        view.findViewById(R.id.row_notification_permission).setOnClickListener(v -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && getActivity() != null) {
-                if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    ActivityCompat.requestPermissions(getActivity(),
-                            new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATION_PERMISSION);
-                } else {
-                    Toast.makeText(getContext(), "Already granted", Toast.LENGTH_SHORT).show();
-                }
-            } else {
-                Toast.makeText(getContext(), "Notifications don't need a separate permission on this Android version", Toast.LENGTH_SHORT).show();
-            }
+        view.findViewById(R.id.button_check_permissions_again).setOnClickListener(v -> {
+            PermissionChecker.recheck(requireContext());
+            refreshPermissionStatuses();
+            Toast.makeText(getContext(), "Permission status refreshed", Toast.LENGTH_SHORT).show();
         });
+        view.findViewById(R.id.button_open_permission_setup).setOnClickListener(v ->
+                PermissionUi.startWithOptions(requireContext(), null, true));
 
         view.findViewById(R.id.row_device_admin).setOnClickListener(v ->
                 Toast.makeText(getContext(),
@@ -189,13 +191,29 @@ public class SettingsFragment extends Fragment {
         Context context = getContext();
         if (context == null) return;
 
-        setStatusIcon(storageStatusIcon, ContentStore.hasFullStorageAccess(context));
+        PermissionChecker.recheck(context);
+        setStatusIcon(storageStatusIcon, PermissionChecker.isGranted(context,
+                PermissionInventory.storageItem().id()));
         setStatusIcon(bootStatusIcon, ContentStore.getStartOnBoot(context));
+        setStatusIcon(notificationStatusIcon, PermissionChecker.isGranted(context,
+                PermissionInventory.ID_NOTIFICATIONS));
 
-        boolean notificationsGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-                || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-                == PackageManager.PERMISSION_GRANTED;
-        setStatusIcon(notificationStatusIcon, notificationsGranted);
+        if (permissionLastCheckedText != null) {
+            permissionLastCheckedText.setText(PermissionUi.formatLastChecked(
+                    context, PermissionStore.lastCheckedMillis(context)));
+        }
+        if (permissionManagerRows != null) {
+            permissionManagerRows.removeAllViews();
+            for (PermissionChecker.Evaluation evaluation : PermissionChecker.evaluateAll(context)) {
+                permissionManagerRows.addView(PermissionUi.managerRow(context, evaluation, v ->
+                        startConfigurableStep(evaluation.item)));
+            }
+        }
+    }
+
+    private void startConfigurableStep(com.yadaventerprise.phoneserver.data.permissions.PermissionItem item) {
+        if (!item.isConfigurable()) return;
+        PermissionUi.start(requireContext(), item.id());
     }
 
     private void setStatusIcon(ImageView icon, boolean granted) {
