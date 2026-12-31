@@ -8,10 +8,9 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        >
+        android:orientation="vertical">
 
-        <!-- Top bar -->
+        <!-- Toolbar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -53,17 +52,21 @@
                     android:id="@+id/dashboard_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Device and server status"
+                    android:text="Real device and PhoneServer metrics"
                     android:textColor="@color/drawer_group_text"
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <ImageView
+            <ImageButton
                 android:id="@+id/refresh_button"
-                android:layout_width="@dimen/icon_size_standard"
-                android:layout_height="@dimen/icon_size_standard"
-                android:src="@drawable/ic_search"
-                app:tint="@color/icon_mint" android:tag="ui_icon" />
+                android:layout_width="@dimen/touch_target_standard"
+                android:layout_height="@dimen/touch_target_standard"
+                android:layout_marginEnd="-12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/dashboard_refresh"
+                android:padding="@dimen/icon_toolbar_padding"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_refresh" app:tint="@color/icon_mint" android:tag="ui_icon" />
         </LinearLayout>
 
         <ScrollView
@@ -76,429 +79,589 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="16dp"
                 android:paddingBottom="24dp">
 
+                <!-- Quick system metrics -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Overview"
+                    android:text="System metrics"
                     android:textColor="@color/home_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:paddingStart="20dp"
                     android:layout_marginBottom="10dp" />
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:scrollbars="none"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="12dp"
-                    android:layout_marginBottom="24dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <include android:id="@+id/stat_servers" layout="@layout/item_overview_stat" />
-                        <include android:id="@+id/stat_clients" layout="@layout/item_overview_stat" />
-                        <include android:id="@+id/stat_traffic" layout="@layout/item_overview_stat" />
-                        <include android:id="@+id/stat_api" layout="@layout/item_overview_stat" />
-                    </LinearLayout>
-                </HorizontalScrollView>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="10dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_home_card"
+                        android:padding="14dp"
+                        android:layout_marginEnd="8dp">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:src="@drawable/ic_dashboard_grid" app:tint="@color/icon_mint" android:tag="ui_icon" />
+                        <TextView android:id="@+id/metric_cpu_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="8dp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CPU" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/metric_cpu_detail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Device/app" android:textColor="@color/home_text_secondary" android:textSize="10sp" android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_home_card"
+                        android:padding="14dp"
+                        android:layout_marginEnd="8dp">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
+                        <TextView android:id="@+id/metric_ram_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="8dp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RAM" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/metric_ram_detail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Device used" android:textColor="@color/home_text_secondary" android:textSize="10sp" android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_home_card"
+                        android:padding="14dp"
+                        android:layout_marginEnd="8dp">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
+                        <TextView android:id="@+id/metric_storage_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="8dp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Storage" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/metric_storage_detail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Internal free" android:textColor="@color/home_text_secondary" android:textSize="10sp" android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_home_card"
+                        android:padding="14dp"
+                        android:layout_marginEnd="8dp">
+                        <ImageView android:layout_width="@dimen/icon_size_standard" android:layout_height="@dimen/icon_size_standard" android:src="@drawable/ic_power" app:tint="@color/icon_mint" android:tag="ui_icon" />
+                        <TextView android:id="@+id/metric_battery_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="@color/home_text_primary" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="8dp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Battery" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/metric_battery_detail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Status" android:textColor="@color/home_text_secondary" android:textSize="10sp" android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- CPU performance graph -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="20dp">
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="CPU performance"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/cpu_graph_scope"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Device"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/cpu_graph_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="--"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/cpu_graph_detail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Real CPU sample history from this device"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:layout_marginBottom="10dp" />
+
+                    <com.yadaventerprise.phoneserver.ui.dashboard.SparklineView
+                        android:id="@+id/cpu_history_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp" />
+
+                    <TextView
+                        android:id="@+id/cpu_history_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No CPU history samples yet. Open Resource Monitor or keep Dashboard open to collect real samples."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Traffic overview -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Traffic overview"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/traffic_scope_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="PhoneServer"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/traffic_total_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 B"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:id="@+id/traffic_subtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="PhoneServer request traffic (actual measured bytes)"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:layout_marginBottom="10dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="8dp">
+                        <TextView android:id="@+id/traffic_up_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="↑ 0 B upload" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/traffic_down_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="↓ 0 B download" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="10dp">
+                        <TextView android:id="@+id/traffic_speed_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Speed: unavailable" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/traffic_device_total_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Device total: unavailable" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="10dp">
+                        <TextView android:id="@+id/traffic_filter_1h" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1h" android:textColor="@color/home_accent" android:textStyle="bold" android:gravity="center" android:minWidth="@dimen/touch_target_standard" android:minHeight="@dimen/touch_target_standard" android:background="@drawable/bg_home_icon_circle" />
+                        <TextView android:id="@+id/traffic_filter_6h" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="6h" android:textColor="@color/home_text_secondary" android:gravity="center" android:minWidth="@dimen/touch_target_standard" android:minHeight="@dimen/touch_target_standard" android:layout_marginStart="4dp" />
+                        <TextView android:id="@+id/traffic_filter_24h" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="24h" android:textColor="@color/home_text_secondary" android:gravity="center" android:minWidth="@dimen/touch_target_standard" android:minHeight="@dimen/touch_target_standard" android:layout_marginStart="4dp" />
+                        <TextView android:id="@+id/traffic_filter_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:text="Last 1 hour" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.yadaventerprise.phoneserver.ui.dashboard.TrafficChartView
+                        android:id="@+id/traffic_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="160dp" />
+
+                    <TextView
+                        android:id="@+id/traffic_chart_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No traffic history in selected window yet."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center"
+                        android:layout_marginTop="10dp">
+                        <View android:layout_width="14dp" android:layout_height="4dp" android:background="@color/home_accent" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Upload" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginStart="6dp" android:layout_marginEnd="20dp" />
+                        <View android:layout_width="14dp" android:layout_height="4dp" android:background="#A5D6A7" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Download" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginStart="6dp" />
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginTop="12dp" android:layout_marginBottom="10dp" />
+
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Breakdown (supported)" android:textColor="@color/home_text_primary" android:textSize="13sp" android:textStyle="bold" android:layout_marginBottom="6dp" />
+                    <TextView android:id="@+id/traffic_breakdown_api" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="API requests: 0 B" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    <TextView android:id="@+id/traffic_breakdown_files" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="File transfers: 0 B" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="2dp" />
+                    <TextView android:id="@+id/traffic_breakdown_other" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Other services: 0 B" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="2dp" />
+                    <TextView android:id="@+id/traffic_breakdown_note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Breakdown is based on measured request/response bytes by route category. Device totals come from Android TrafficStats when available." android:textColor="@color/home_text_secondary" android:textSize="11sp" android:layout_marginTop="6dp" />
+                </LinearLayout>
+
+                <!-- API calls / request analytics -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="API calls and request analytics"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/api_total_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="8dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Total requests (PhoneServer)"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:layout_marginBottom="12dp" />
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <TextView android:id="@+id/api_success_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Success: 0" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/api_failures_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Failures: 0" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp">
+                        <TextView android:id="@+id/api_4xx_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="4xx: 0" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/api_5xx_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="5xx: 0" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp" android:layout_marginBottom="12dp">
+                        <TextView android:id="@+id/api_avg_latency_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Avg response: 0 ms" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/api_rpm_value" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Requests/min: 0" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Top endpoints"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="4dp" />
+
+                    <LinearLayout
+                        android:id="@+id/endpoints_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/endpoints_empty_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No API calls recorded yet."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="13sp"
+                        android:paddingTop="6dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Connected clients -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="12dp">
+                        android:layout_marginBottom="6dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Connected clients"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/clients_view_all"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="View all"
+                            android:textColor="@color/home_accent"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/touch_target_standard"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="0dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/clients_scope_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Shows real active/recent PhoneServer clients. No fake identities."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="11sp"
+                        android:layout_marginBottom="6dp" />
+
+                    <LinearLayout
+                        android:id="@+id/clients_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/clients_empty_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No clients connected."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="13sp"
+                        android:paddingTop="6dp"
+                        android:visibility="gone" />
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/home_divider" android:layout_marginTop="6dp" android:layout_marginBottom="10dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <TextView android:id="@+id/clients_total_text" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Total 0 clients" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                        <TextView android:id="@+id/clients_active_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 active" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Device health and storage details -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Device health and storage"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="10dp" />
+
+                    <TextView android:id="@+id/health_cpu_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CPU: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    <TextView android:id="@+id/health_ram_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="RAM: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/health_storage_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Internal storage: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/health_storage_external_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Shared external storage: not available" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/health_battery_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Battery: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/health_temp_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Temperature / thermal: unavailable" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/health_network_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Network: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="4dp" />
+                    <TextView android:id="@+id/health_scope_note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CPU/RAM/battery/storage are device-level readings. PhoneServer process CPU/network bytes are shown separately where labeled." android:textColor="@color/home_text_secondary" android:textSize="11sp" android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <!-- Recent activity -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="6dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Recent activity"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/activity_view_all"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="View all activity"
+                            android:textColor="@color/home_accent"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/touch_target_standard"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="0dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/activity_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/activity_empty_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No recent activity yet."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="13sp"
+                        android:paddingTop="6dp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Servers (existing useful behavior) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Servers"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/manage_all_button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Manage all"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/servers_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <!-- Existing production readiness summary (kept, compact) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Servers"
+                            android:text="Production readiness"
                             android:textColor="@color/home_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/manage_all_button"
+                            android:id="@+id/production_status_pill"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Manage all"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/servers_container"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="14dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Production Readiness"
-                                android:textColor="@color/home_text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/production_status_pill"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Offline"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/production_health_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="-- / 100"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="24sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="8dp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginTop="8dp">
-
-                            <TextView
-                                android:id="@+id/production_errors_value"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Requests: 0 · Errors: 0"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/production_network_value"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Network: unavailable"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/production_security_value"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Security events (1h): 0"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/production_backup_value"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Backup integrity: not checked"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/production_warnings_text"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="No warnings"
+                            android:text="Offline"
                             android:textColor="@color/home_text_secondary"
                             android:textSize="12sp"
-                            android:layout_marginTop="8dp" />
-                    </LinearLayout>
-
-                    <!-- Traffic Overview -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="14dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Traffic Overview"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="15sp"
                             android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/traffic_total_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0 MB"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="24sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="8dp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginTop="4dp"
-                            android:layout_marginBottom="14dp">
-
-                            <TextView
-                                android:id="@+id/traffic_up_value"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="↑ 0 MB Upload"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/traffic_down_value"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="↓ 0 MB Download"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <com.yadaventerprise.phoneserver.ui.dashboard.TrafficChartView
-                            android:id="@+id/traffic_chart"
-                            android:layout_width="match_parent"
-                            android:layout_height="160dp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center"
-                            android:layout_marginTop="10dp">
-
-                            <View
-                                android:layout_width="14dp"
-                                android:layout_height="4dp"
-                                android:background="@color/home_accent" />
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Upload"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp"
-                                android:layout_marginStart="6dp"
-                                android:layout_marginEnd="20dp" />
-
-                            <View
-                                android:layout_width="14dp"
-                                android:layout_height="4dp"
-                                android:background="#A5D6A7" />
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Download"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp"
-                                android:layout_marginStart="6dp" />
-                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- API Calls -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:id="@+id/production_health_value"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginBottom="14dp">
+                        android:text="-- / 100"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="8dp" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="API Calls"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/api_total_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="24sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="8dp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Total Calls"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="12sp"
-                            android:layout_marginBottom="14dp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Top Endpoints"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="4dp" />
-
-                        <LinearLayout
-                            android:id="@+id/endpoints_container"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-
-                        <TextView
-                            android:id="@+id/endpoints_empty_text"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="No API calls yet"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="13sp"
-                            android:paddingTop="6dp"
-                            android:visibility="gone" />
-                    </LinearLayout>
-
-                    <!-- Connected Clients -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginBottom="14dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Connected Clients"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="6dp" />
-
-                        <LinearLayout
-                            android:id="@+id/clients_container"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-
-                        <TextView
-                            android:id="@+id/clients_empty_text"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="No clients have connected yet"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="13sp"
-                            android:paddingTop="6dp"
-                            android:visibility="gone" />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:background="@color/home_divider"
-                            android:layout_marginTop="6dp"
-                            android:layout_marginBottom="10dp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:id="@+id/clients_total_text"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Total 0 clients"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/clients_active_text"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0 active"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Recent Activity -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginBottom="10dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Recent Activity"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:layout_marginBottom="6dp" />
-
-                        <LinearLayout
-                            android:id="@+id/activity_container"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-
-                        <TextView
-                            android:id="@+id/activity_empty_text"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="No activity yet"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="13sp"
-                            android:paddingTop="6dp"
-                            android:visibility="gone" />
-                    </LinearLayout>
-
+                    <TextView android:id="@+id/production_errors_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Server uptime: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="8dp" />
+                    <TextView android:id="@+id/production_network_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="HTTPS transport: --" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    <TextView android:id="@+id/production_security_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Security events (1h): 0" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:visibility="gone" />
+                    <TextView android:id="@+id/production_backup_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Backup integrity: unavailable" android:textColor="@color/home_text_secondary" android:textSize="12sp" />
+                    <TextView android:id="@+id/production_warnings_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="No warnings" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginTop="8dp" />
                 </LinearLayout>
+
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
 
-    <!-- FAB -->
     <FrameLayout
         android:id="@+id/fab_add"
         android:layout_width="56dp"
@@ -514,6 +677,5 @@
             android:layout_gravity="center"
             android:src="@drawable/ic_add" app:tint="@color/icon_mint" android:tag="ui_icon" />
     </FrameLayout>
-
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

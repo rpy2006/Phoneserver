@@ -208,6 +208,7 @@ public class SimpleHttpServer {
             String remoteIp = client.getInetAddress() != null
                     ? client.getInetAddress().getHostAddress() : "unknown";
             ConnectionRecord record = ConnectionMonitor.begin(remoteIp);
+            record.secure = isSecure();
             if (!clientSlots.tryAcquire()) {
                 // Too many clients already being served: shed load instead of spawning unbounded threads.
                 try {

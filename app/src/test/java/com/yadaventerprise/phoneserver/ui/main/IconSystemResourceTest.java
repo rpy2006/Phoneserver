@@ -63,7 +63,7 @@ public class IconSystemResourceTest {
                 checked++;
             }
         }
-        assertEquals(53, checked);
+        assertEquals(55, checked);
     }
 
     @Test

@@ -15,4 +15,9 @@
     <string name="nav_drawer_group_api_docs">API &amp; DOCS</string>
     <string name="nav_drawer_group_account">ACCOUNT</string>
     <string name="nav_drawer_search_empty">No menu matches your search.\nTry “security”, “files”, or “QR”.</string>
+
+    <string name="dashboard_refresh">Refresh dashboard</string>
+    <string name="qr_access_history">QR access history</string>
+    <string name="qr_quick_actions">QR quick actions</string>
+    <string name="server_settings_help">Open developer documentation</string>
 </resources>

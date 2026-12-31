@@ -12,10 +12,12 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Debug;
 import android.os.PowerManager;
+import android.os.Process;
 import android.os.SystemClock;
 import com.yadaventerprise.phoneserver.data.stats.DeviceStats;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
+import com.yadaventerprise.phoneserver.service.ServerService;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -29,6 +31,12 @@ public final class ResourceMonitor {
     private static long lastRxBytes = -1;
     private static long lastTxBytes = -1;
     private static long lastNetSampleAt = 0;
+    private static long lastAppCpuTime = -1;
+    private static long lastAppCpuAt = 0;
+    private static long lastServerBytesUp = -1;
+    private static long lastServerBytesDown = -1;
+    private static long lastServerRequestCount = -1;
+    private static long lastServerSampleAt = 0;
 
     private ResourceMonitor() {
     }
@@ -42,6 +50,7 @@ public final class ResourceMonitor {
         readStorage(app, s);
         readBattery(app, s);
         readNetwork(app, s);
+        readServerMetrics(s);
         return s;
     }
 
@@ -57,11 +66,68 @@ public final class ResourceMonitor {
             s.cpuLoad1m = -1f;
         }
 
+        s.appCpuPercent = Math.max(0, Math.min(100, readAppCpuPercent()));
         int percent = readSystemCpuPercent();
-        if (percent < 0) {
-            percent = DeviceStats.getAppCpuPercent();
+        if (percent >= 0) {
+            s.cpuSource = "Device (measured /proc/stat)";
+        } else {
+            percent = s.appCpuPercent;
+            s.cpuSource = "PhoneServer process (device CPU blocked)";
         }
         s.cpuPercent = Math.max(0, Math.min(100, percent));
+    }
+
+    /** CPU percent of this app's process only, since the previous sample. */
+    private static int readAppCpuPercent() {
+        try {
+            long now = SystemClock.elapsedRealtime();
+            long cpuTime = Process.getElapsedCpuTime();
+            int percent = 0;
+            if (lastAppCpuTime >= 0 && now > lastAppCpuAt) {
+                long deltaCpu = Math.max(0, cpuTime - lastAppCpuTime);
+                long deltaWall = now - lastAppCpuAt;
+                int cores = Math.max(Runtime.getRuntime().availableProcessors(), 1);
+                percent = (int) ((deltaCpu * 100L) / (deltaWall * cores));
+            }
+            lastAppCpuTime = cpuTime;
+            lastAppCpuAt = now;
+            return percent;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static void readServerMetrics(ResourceSample s) {
+        ServerStats stats = ServerStats.get();
+        s.serverRunning = ServerService.isServerRunning();
+        s.serverBytesUp = Math.max(0, stats.getBytesUp());
+        s.serverBytesDown = Math.max(0, stats.getBytesDown());
+        s.serverApiBytes = Math.max(0, stats.getApiBytesUp() + stats.getApiBytesDown());
+        s.serverFileBytes = Math.max(0, stats.getFileBytesUp() + stats.getFileBytesDown());
+        s.serverOtherBytes = Math.max(0, stats.getOtherBytesUp() + stats.getOtherBytesDown());
+        s.serverRequestCount = Math.max(0, stats.getRequestCount());
+        s.serverSuccessCount = Math.max(0, stats.getSuccessCount());
+        s.serverErrorCount = Math.max(0, stats.getErrorCount());
+        s.server4xxCount = Math.max(0, stats.getClientErrorCount());
+        s.server5xxCount = Math.max(0, stats.getServerErrorCount());
+        s.serverBlockedCount = Math.max(0, stats.getBlockedCount());
+        s.serverAvgLatencyMillis = Math.max(0, stats.getAverageLatencyMillis());
+
+        long now = SystemClock.elapsedRealtime();
+        if (s.serverRunning && lastServerBytesUp >= 0 && lastServerBytesDown >= 0
+                && s.serverBytesUp >= lastServerBytesUp && s.serverBytesDown >= lastServerBytesDown) {
+            s.serverBytesUpDelta = s.serverBytesUp - lastServerBytesUp;
+            s.serverBytesDownDelta = s.serverBytesDown - lastServerBytesDown;
+            if (lastServerRequestCount >= 0 && lastServerSampleAt > 0 && now > lastServerSampleAt) {
+                long requestDelta = Math.max(0, s.serverRequestCount - lastServerRequestCount);
+                s.serverRequestsPerMinute = (requestDelta * 60000.0) / (now - lastServerSampleAt);
+            }
+        }
+        // A server restart resets the counters; dropping the baseline avoids bogus deltas.
+        lastServerBytesUp = s.serverRunning ? s.serverBytesUp : -1;
+        lastServerBytesDown = s.serverRunning ? s.serverBytesDown : -1;
+        lastServerRequestCount = s.serverRunning ? s.serverRequestCount : -1;
+        lastServerSampleAt = s.serverRunning ? now : 0;
     }
 
     private static int readSystemCpuPercent() {
@@ -287,5 +353,12 @@ public final class ResourceMonitor {
         lastRxBytes = -1;
         lastTxBytes = -1;
         lastNetSampleAt = 0;
+    }
+
+    public static synchronized void resetServerBaseline() {
+        lastServerBytesUp = -1;
+        lastServerBytesDown = -1;
+        lastServerRequestCount = -1;
+        lastServerSampleAt = 0;
     }
 }

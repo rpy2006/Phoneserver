@@ -11,6 +11,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class ResourceHistoryStore {
+    public static final int MAX_ENTRIES = 1440; // ~1 sample/minute for 24 hours
+    public static final long MAX_RETENTION_MS = 24L * 60L * 60L * 1000L;
+
     private static volatile ResourceHistoryStore instance;
     private final File file;
     private final Object lock = new Object();
@@ -50,19 +53,36 @@ public final class ResourceHistoryStore {
         }
     }
 
+    /** Samples in the given time window, oldest first (no fabricated points). */
+    public List<ResourceSample> listSince(long sinceMillis, int limit) {
+        List<ResourceSample> all = list(MAX_ENTRIES);
+        List<ResourceSample> out = new ArrayList<>();
+        for (ResourceSample s : all) {
+            if (s.time >= sinceMillis) out.add(s);
+        }
+        int max = Math.max(0, limit);
+        if (max > 0 && out.size() > max) {
+            out = new ArrayList<>(out.subList(out.size() - max, out.size()));
+        }
+        return out;
+    }
+
     public void append(ResourceSample sample, int max) {
         if (sample == null) return;
         synchronized (lock) {
             try {
                 JSONArray arr = JsonStorage.readJsonArray(file);
                 arr.put(sample.toJson());
-                while (arr.length() > max) {
-                    JSONArray trimmed = new JSONArray();
-                    for (int i = arr.length() - max; i < arr.length(); i++) trimmed.put(arr.opt(i));
-                    arr = trimmed;
-                    break;
+                int cap = Math.max(1, Math.min(max <= 0 ? MAX_ENTRIES : max, MAX_ENTRIES));
+                long cutoff = sample.time - MAX_RETENTION_MS;
+                JSONArray trimmed = new JSONArray();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    if (o.optLong("time", 0) >= cutoff) trimmed.put(o);
                 }
-                JsonStorage.writeJsonArrayAtomic(file, arr, true);
+                while (trimmed.length() > cap) trimmed.remove(0);
+                JsonStorage.writeJsonArrayAtomic(file, trimmed, true);
                 SecurityPaths.restrict(file);
             } catch (Exception e) {
                 Log.e("ResourceHistoryStore", "append failed", e);

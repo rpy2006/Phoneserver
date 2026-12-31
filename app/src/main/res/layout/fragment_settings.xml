@@ -29,13 +29,25 @@
             android:src="@drawable/ic_menu" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:layout_marginStart="12dp"
             android:text="Server Settings"
             android:textColor="@color/drawer_text_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/help_button"
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/server_settings_help"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_help" app:tint="@color/icon_mint" android:tag="ui_icon" />
     </LinearLayout>
 
     <ScrollView

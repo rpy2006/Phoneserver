@@ -52,20 +52,26 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <ImageView
+        <ImageButton
             android:id="@+id/history_button"
-            android:layout_width="@dimen/icon_size_standard"
-            android:layout_height="@dimen/icon_size_standard"
-            android:layout_marginEnd="18dp"
-            android:src="@drawable/ic_history"
-            app:tint="@color/icon_mint" android:tag="ui_icon" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/qr_access_history"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_history" app:tint="@color/icon_mint" android:tag="ui_icon" />
 
-        <ImageView
+        <ImageButton
             android:id="@+id/overflow_button"
-            android:layout_width="@dimen/icon_size_standard"
-            android:layout_height="@dimen/icon_size_standard"
-            android:src="@drawable/ic_more_vert"
-            app:tint="@color/icon_mint" android:tag="ui_icon" />
+            android:layout_width="@dimen/touch_target_standard"
+            android:layout_height="@dimen/touch_target_standard"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/qr_quick_actions"
+            android:padding="@dimen/icon_toolbar_padding"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_more_vert" app:tint="@color/icon_mint" android:tag="ui_icon" />
     </LinearLayout>
 
     <!-- Tab switcher -->

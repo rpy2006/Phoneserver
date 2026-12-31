@@ -1,6 +1,8 @@
 package com.yadaventerprise.phoneserver.ui.qr;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -9,10 +11,14 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -47,6 +53,7 @@ import com.yadaventerprise.phoneserver.ui.main.MainPagerAdapter;
 import com.yadaventerprise.phoneserver.ui.permissions.PermissionUi;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
+import com.yadaventerprise.phoneserver.ui.sharing.ShareAccessHistoryActivity;
 import com.yadaventerprise.phoneserver.util.NetworkUtils;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -55,7 +62,15 @@ import java.util.List;
 
 public class QrFragment extends Fragment {
 
+    private static final int ACTION_GENERATE_QR = 1;
+    private static final int ACTION_COPY_URL = 2;
+    private static final int ACTION_SHARE_URL = 3;
+    private static final int ACTION_SAVE_QR = 4;
+    private static final int ACTION_VIEW_HISTORY = 5;
+    private static final int ACTION_REGENERATE_QR = 6;
+
     private View rootView;
+    private PopupMenu quickActionsMenu;
     private ImageView qrImage;
     private TextView qrCaption, qrAddressSmall, qrStatusText, qrAddressValue, qrSecurityValue;
     private View qrStatusDot;
@@ -121,11 +136,7 @@ public class QrFragment extends Fragment {
         view.findViewById(R.id.start_scan_button).setOnClickListener(v -> launchScanner());
 
         view.findViewById(R.id.history_button).setOnClickListener(v -> scrollToRecentScans());
-        view.findViewById(R.id.overflow_button).setOnClickListener(v -> {
-            if (getContext() != null) {
-                startActivity(new Intent(getContext(), ServersListActivity.class));
-            }
-        });
+        view.findViewById(R.id.overflow_button).setOnClickListener(this::showQuickActions);
         view.findViewById(R.id.see_all_scans_button).setOnClickListener(v -> {
             if (getContext() != null) {
                 startActivity(new Intent(getContext(), ServersListActivity.class));
@@ -149,6 +160,7 @@ public class QrFragment extends Fragment {
     @Override
     public void onDestroyView() {
         handler.removeCallbacksAndMessages(null);
+        dismissQuickActions();
         rootView = null;
         super.onDestroyView();
     }
@@ -174,6 +186,134 @@ public class QrFragment extends Fragment {
             parent = parent.getParent();
         }
         return null;
+    }
+
+    // ---- Quick actions ----
+
+    /**
+     * Shows only the actions valid for the current server state. QR, URL and
+     * clipboard operations use the real running server address; no placeholder
+     * URL, password, token or pairing code is ever placed on the clipboard or
+     * in a plain-text share.
+     */
+    private void showQuickActions(View anchor) {
+        Context context = getContext();
+        if (context == null) return;
+        dismissQuickActions();
+        PopupMenu menu = new PopupMenu(context, anchor, Gravity.END);
+        quickActionsMenu = menu;
+        menu.setOnDismissListener(popup -> quickActionsMenu = null);
+
+        boolean online = ServerService.isServerRunning() && currentServerUrl != null;
+        boolean hasQr = online && currentQrBitmap != null;
+        Menu items = menu.getMenu();
+        if (!online) {
+            Toast.makeText(context, "Server offline - start the server to generate or share a QR code",
+                    Toast.LENGTH_LONG).show();
+        }
+        if (online && !hasQr) {
+            items.add(Menu.NONE, ACTION_GENERATE_QR, Menu.NONE, "Generate QR code");
+        }
+        if (online) {
+            items.add(Menu.NONE, ACTION_COPY_URL, Menu.NONE, "Copy access URL");
+            items.add(Menu.NONE, ACTION_SHARE_URL, Menu.NONE, "Share access URL");
+            if (hasQr) items.add(Menu.NONE, ACTION_SAVE_QR, Menu.NONE, "Save QR code");
+            items.add(Menu.NONE, ACTION_REGENERATE_QR, Menu.NONE, "Regenerate QR code");
+        }
+        items.add(Menu.NONE, ACTION_VIEW_HISTORY, Menu.NONE, "View QR access history");
+        menu.setOnMenuItemClickListener(this::handleQuickAction);
+        menu.show();
+    }
+
+    private boolean handleQuickAction(MenuItem item) {
+        Context context = getContext();
+        if (context == null) return false;
+        switch (item.getItemId()) {
+            case ACTION_GENERATE_QR:
+                refreshMyQr();
+                Toast.makeText(context, currentQrBitmap != null
+                        ? "QR code generated" : "Could not generate a QR code",
+                        currentQrBitmap != null ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+                return true;
+            case ACTION_COPY_URL:
+                copyAccessUrl();
+                return true;
+            case ACTION_SHARE_URL:
+                shareAccessUrl();
+                return true;
+            case ACTION_SAVE_QR:
+                saveQr();
+                return true;
+            case ACTION_REGENERATE_QR:
+                regenerateQr();
+                return true;
+            case ACTION_VIEW_HISTORY:
+                startActivity(new Intent(context, ShareAccessHistoryActivity.class));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void dismissQuickActions() {
+        if (quickActionsMenu != null) {
+            quickActionsMenu.dismiss();
+            quickActionsMenu = null;
+        }
+    }
+
+    private void copyAccessUrl() {
+        Context context = getContext();
+        if (context == null) return;
+        if (!ServerService.isServerRunning() || currentServerUrl == null) {
+            Toast.makeText(context, "Start the server first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) throw new IllegalStateException("Clipboard unavailable");
+            clipboard.setPrimaryClip(ClipData.newPlainText("PhoneServer access URL", currentServerUrl));
+            Toast.makeText(context, "Access URL copied", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(context, "Could not copy access URL", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void shareAccessUrl() {
+        Context context = getContext();
+        if (context == null) return;
+        if (!ServerService.isServerRunning() || currentServerUrl == null) {
+            Toast.makeText(context, "Start the server first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT, "Connect to my PhoneServer: " + currentServerUrl);
+            startActivity(Intent.createChooser(intent, "Share access URL"));
+        } catch (Exception e) {
+            Toast.makeText(context, "Could not share access URL", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void regenerateQr() {
+        Context context = getContext();
+        if (context == null) return;
+        if (!ServerService.isServerRunning() || currentServerUrl == null) {
+            Toast.makeText(context, "Start the server first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean httpsPinned = HttpsConfigStore.get(context).get().enabled;
+        if (httpsPinned) {
+            currentPairingCode = "";
+            currentPairingExpires = 0;
+        }
+        currentQrBitmap = null;
+        refreshMyQr();
+        Toast.makeText(context, currentQrBitmap != null
+                        ? (httpsPinned ? "QR code regenerated with a new one-time pairing code" : "QR code regenerated")
+                        : "Could not regenerate QR code",
+                currentQrBitmap != null ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
     }
 
     private void selectTab(boolean myQr) {
@@ -216,6 +356,14 @@ public class QrFragment extends Fragment {
 
         String ip = NetworkUtils.getLocalIpAddress();
         if (ip == null) {
+            currentServerUrl = null;
+            currentQrBitmap = null;
+            qrImage.setImageBitmap(null);
+            qrAddressSmall.setText("No network address");
+            qrStatusDot.setBackgroundTintList(getContext().getColorStateList(R.color.offline_red));
+            qrStatusText.setText("No address");
+            qrStatusText.setTextColor(getContext().getColor(R.color.home_text_secondary));
+            qrAddressValue.setText("--");
             qrCaption.setText("Connect to Wi-Fi to get an address");
             return;
         }

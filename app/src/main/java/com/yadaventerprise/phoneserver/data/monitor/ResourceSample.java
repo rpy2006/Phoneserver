@@ -5,6 +5,8 @@ import org.json.JSONObject;
 public class ResourceSample {
     public long time;
     public int cpuPercent;
+    public int appCpuPercent;
+    public String cpuSource = "";
     public float cpuLoad1m;
     public long ramTotalBytes;
     public long ramUsedBytes;
@@ -28,10 +30,30 @@ public class ResourceSample {
     public String networkType;
     public boolean connected;
 
+    // PhoneServer-specific measured counters (device-wide traffic is above).
+    public boolean serverRunning;
+    public long serverBytesUp;
+    public long serverBytesDown;
+    public long serverBytesUpDelta;
+    public long serverBytesDownDelta;
+    public long serverApiBytes;
+    public long serverFileBytes;
+    public long serverOtherBytes;
+    public long serverRequestCount;
+    public long serverSuccessCount;
+    public long serverErrorCount;
+    public long server4xxCount;
+    public long server5xxCount;
+    public long serverBlockedCount;
+    public long serverAvgLatencyMillis;
+    public double serverRequestsPerMinute;
+
     public JSONObject toJson() throws Exception {
         JSONObject j = new JSONObject();
         j.put("time", time);
         j.put("cpuPercent", cpuPercent);
+        j.put("appCpuPercent", appCpuPercent);
+        j.put("cpuSource", cpuSource == null ? "" : cpuSource);
         j.put("cpuLoad1m", (double) cpuLoad1m);
         j.put("ramTotalBytes", ramTotalBytes);
         j.put("ramUsedBytes", ramUsedBytes);
@@ -54,6 +76,22 @@ public class ResourceSample {
         j.put("activeConnections", activeConnections);
         j.put("networkType", networkType == null ? "" : networkType);
         j.put("connected", connected);
+        j.put("serverRunning", serverRunning);
+        j.put("serverBytesUp", serverBytesUp);
+        j.put("serverBytesDown", serverBytesDown);
+        j.put("serverBytesUpDelta", serverBytesUpDelta);
+        j.put("serverBytesDownDelta", serverBytesDownDelta);
+        j.put("serverApiBytes", serverApiBytes);
+        j.put("serverFileBytes", serverFileBytes);
+        j.put("serverOtherBytes", serverOtherBytes);
+        j.put("serverRequestCount", serverRequestCount);
+        j.put("serverSuccessCount", serverSuccessCount);
+        j.put("serverErrorCount", serverErrorCount);
+        j.put("server4xxCount", server4xxCount);
+        j.put("server5xxCount", server5xxCount);
+        j.put("serverBlockedCount", serverBlockedCount);
+        j.put("serverAvgLatencyMillis", serverAvgLatencyMillis);
+        j.put("serverRequestsPerMinute", serverRequestsPerMinute);
         return j;
     }
 
@@ -62,6 +100,8 @@ public class ResourceSample {
         if (j == null) return s;
         s.time = j.optLong("time");
         s.cpuPercent = j.optInt("cpuPercent");
+        s.appCpuPercent = j.optInt("appCpuPercent");
+        s.cpuSource = j.optString("cpuSource", "");
         s.cpuLoad1m = (float) j.optDouble("cpuLoad1m", -1);
         s.ramTotalBytes = j.optLong("ramTotalBytes");
         s.ramUsedBytes = j.optLong("ramUsedBytes");
@@ -84,6 +124,22 @@ public class ResourceSample {
         s.activeConnections = j.optInt("activeConnections", -1);
         s.networkType = j.optString("networkType", "");
         s.connected = j.optBoolean("connected");
+        s.serverRunning = j.optBoolean("serverRunning");
+        s.serverBytesUp = j.optLong("serverBytesUp");
+        s.serverBytesDown = j.optLong("serverBytesDown");
+        s.serverBytesUpDelta = j.optLong("serverBytesUpDelta");
+        s.serverBytesDownDelta = j.optLong("serverBytesDownDelta");
+        s.serverApiBytes = j.optLong("serverApiBytes");
+        s.serverFileBytes = j.optLong("serverFileBytes");
+        s.serverOtherBytes = j.optLong("serverOtherBytes");
+        s.serverRequestCount = j.optLong("serverRequestCount");
+        s.serverSuccessCount = j.optLong("serverSuccessCount");
+        s.serverErrorCount = j.optLong("serverErrorCount");
+        s.server4xxCount = j.optLong("server4xxCount");
+        s.server5xxCount = j.optLong("server5xxCount");
+        s.serverBlockedCount = j.optLong("serverBlockedCount");
+        s.serverAvgLatencyMillis = j.optLong("serverAvgLatencyMillis");
+        s.serverRequestsPerMinute = j.optDouble("serverRequestsPerMinute");
         return s;
     }
 }

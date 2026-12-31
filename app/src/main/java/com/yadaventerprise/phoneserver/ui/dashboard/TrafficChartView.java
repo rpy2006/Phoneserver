@@ -39,10 +39,10 @@ public class TrafficChartView extends View {
         downloadPaint.setStrokeWidth(4f);
         downloadPaint.setStrokeJoin(Paint.Join.ROUND);
 
-        gridPaint.setColor(0xFFEDEFED);
+        gridPaint.setColor(getResources().getColor(R.color.app_divider));
         gridPaint.setStrokeWidth(1.5f);
 
-        labelPaint.setColor(0xFF6E756E);
+        labelPaint.setColor(getResources().getColor(R.color.app_text_secondary));
         labelPaint.setTextSize(24f);
     }
 

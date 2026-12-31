@@ -175,6 +175,7 @@ public class ServerService extends Service {
                 stateStore.save(state);
                 startTimeMillis = System.currentTimeMillis();
                 ServerStats.get().reset();
+                com.yadaventerprise.phoneserver.data.monitor.ResourceMonitor.resetServerBaseline();
                 com.yadaventerprise.phoneserver.network.http.ConnectionMonitor.reset();
                 ServerStats.get().logServerStarted();
                 IconSwitcher.setOnline(this, true);

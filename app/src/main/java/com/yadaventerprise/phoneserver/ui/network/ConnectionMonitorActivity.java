@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.network.ConnectionHistoryStore;
+import com.yadaventerprise.phoneserver.data.reliability.DiagnosticRedactor;
 import com.yadaventerprise.phoneserver.data.stats.ServerStats;
 import com.yadaventerprise.phoneserver.network.http.NetworkApi;
 import java.text.SimpleDateFormat;
@@ -192,18 +193,20 @@ public class ConnectionMonitorActivity extends AppCompatActivity {
 
     static String connectionDetail(JSONObject record, boolean active) {
         String method = record.optString("method", "");
-        String path = record.optString("path", "");
+        String path = DiagnosticRedactor.sanitize(record.optString("path", ""));
         String request = method.isEmpty() && path.isEmpty() ? "awaiting request"
                 : (method + " " + path).trim();
         StringBuilder text = new StringBuilder();
         text.append(request).append(" · ")
+                .append(record.optBoolean("secure") ? "HTTPS" : "HTTP")
+                .append(" · ")
                 .append(Math.max(0, record.optLong("durationMillis"))).append(" ms\n");
         text.append("read ").append(ServerStats.formatBytes(Math.max(0, record.optLong("bytesIn"))))
                 .append(" · wrote ").append(ServerStats.formatBytes(Math.max(0, record.optLong("bytesOut"))));
         if (!active) {
             int status = record.optInt("status");
             if (status > 0) text.append(" · HTTP ").append(status);
-            String reason = record.optString("closeReason", "");
+            String reason = DiagnosticRedactor.sanitize(record.optString("closeReason", ""));
             if (!reason.isEmpty()) text.append('\n').append(reason);
         }
         return text.toString();

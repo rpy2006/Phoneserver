@@ -22,6 +22,7 @@ public final class ConnectionRecord {
     public volatile long endedAtMillis;
     public volatile int status;
     public volatile boolean blocked;
+    public volatile boolean secure;
     public volatile String state = STATE_ACTIVE;
     public volatile String closeReason = "";
 
@@ -50,6 +51,7 @@ public final class ConnectionRecord {
             json.put("bytesOut", bytesOut);
             json.put("status", status);
             json.put("blocked", blocked);
+            json.put("secure", secure);
             json.put("state", state);
             json.put("closeReason", closeReason);
         } catch (Exception ignored) {

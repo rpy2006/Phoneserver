@@ -1,5 +1,7 @@
 package com.yadaventerprise.phoneserver.ui.dashboard;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -9,7 +11,9 @@ import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +21,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.yadaventerprise.phoneserver.R;
+import com.yadaventerprise.phoneserver.data.monitor.DashboardAnalytics;
+import com.yadaventerprise.phoneserver.data.monitor.ResourceHistoryStore;
+import com.yadaventerprise.phoneserver.data.monitor.ResourceMonitor;
+import com.yadaventerprise.phoneserver.data.monitor.ResourceSample;
+import com.yadaventerprise.phoneserver.data.reliability.DiagnosticRedactor;
 import com.yadaventerprise.phoneserver.data.reliability.ReliabilityStatus;
 import com.yadaventerprise.phoneserver.data.servers.ServerProfileStore;
 import com.yadaventerprise.phoneserver.data.stats.DeviceStats;
@@ -29,19 +38,26 @@ import com.yadaventerprise.phoneserver.model.ServerProfile;
 import com.yadaventerprise.phoneserver.network.remote.RemoteApiClient;
 import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
+import com.yadaventerprise.phoneserver.network.http.ConnectionRecord;
 import com.yadaventerprise.phoneserver.ui.files.FilesActivity;
 import com.yadaventerprise.phoneserver.ui.files.RemoteBrowseActivity;
 import com.yadaventerprise.phoneserver.ui.main.MainActivity;
+import com.yadaventerprise.phoneserver.ui.network.ConnectionMonitorActivity;
+import com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
 import com.yadaventerprise.phoneserver.util.NetworkUtils;
 import java.text.DateFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Live monitoring view: real CPU/RAM/traffic per server, real API call counts
@@ -56,7 +72,12 @@ public class DashboardFragment extends Fragment {
 
     private static final int POLL_INTERVAL_MS = 4000;
     private static final int MAX_HISTORY_POINTS = 20;
-    private static final int MAX_CHART_POINTS = 30;
+    private static final long REFRESH_ANIMATION_DURATION_MS = 900L;
+    private static final long MIN_REFRESH_SPIN_MS = 400L;
+    private static final long HISTORY_SAMPLE_INTERVAL_MS = 30_000L;
+    private static final long WINDOW_1H = 60L * 60L * 1000L;
+    private static final long WINDOW_6H = 6L * WINDOW_1H;
+    private static final long WINDOW_24H = 24L * WINDOW_1H;
 
     private static class ServerCardHolder {
         View root;
@@ -88,18 +109,35 @@ public class DashboardFragment extends Fragment {
     }
 
     private final List<ServerCardHolder> cardHolders = new ArrayList<>();
-    private final List<Float> chartUploadMb = new ArrayList<>();
-    private final List<Float> chartDownloadMb = new ArrayList<>();
 
     private LinearLayoutRefs refs;
+    private ImageButton refreshButton;
+    private ObjectAnimator refreshAnimator;
+    private boolean manualRefreshActive;
+    private int manualRefreshPending;
+    private long manualRefreshStartedAt;
+    private final List<String> manualRefreshErrors = new ArrayList<>();
+    private int viewGeneration;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable pollRunnable = new Runnable() {
         @Override
         public void run() {
             pollAllServers();
+            refreshAdvancedAnalytics(false);
             handler.postDelayed(this, POLL_INTERVAL_MS);
         }
     };
+
+    private final ExecutorService analyticsExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "DashboardAnalytics");
+        t.setDaemon(true);
+        return t;
+    });
+    private boolean analyticsBusy;
+    private long lastHistorySampleAt;
+    private DashboardAnalytics.Snapshot analyticsSnapshot;
+    private long selectedWindowMillis = WINDOW_1H;
 
     // simple holder for the many top-level view refs, to keep onCreate readable
     private static class LinearLayoutRefs {
@@ -111,11 +149,25 @@ public class DashboardFragment extends Fragment {
         TextView dashboardSubtitle;
         TextView productionStatus, productionHealth, productionErrors, productionNetwork;
         TextView productionSecurity, productionBackup, productionWarnings;
+
+        TextView metricCpu, metricCpuDetail, metricRam, metricRamDetail;
+        TextView metricStorage, metricStorageDetail, metricBattery, metricBatteryDetail;
+        TextView cpuGraphScope, cpuGraphValue, cpuGraphDetail, cpuHistoryEmpty;
+        SparklineView cpuHistoryChart;
+        TextView trafficScope, trafficSubtitle, trafficSpeed, trafficDeviceTotal;
+        TextView trafficFilter1h, trafficFilter6h, trafficFilter24h, trafficFilterLabel, trafficChartEmpty;
+        TextView trafficBreakdownApi, trafficBreakdownFiles, trafficBreakdownOther, trafficBreakdownNote;
+        TextView apiSuccess, apiFailures, api4xx, api5xx, apiAvgLatency, apiRpm;
+        TextView clientsViewAll, clientsScopeNote;
+        TextView activityViewAll;
+        TextView healthCpu, healthRam, healthStorage, healthStorageExternal;
+        TextView healthBattery, healthTemp, healthNetwork, healthScopeNote;
     }
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        viewGeneration++;
         rootView = inflater.inflate(R.layout.fragment_dashboard, container, false);
         return rootView;
     }
@@ -148,11 +200,64 @@ public class DashboardFragment extends Fragment {
         refs.productionBackup = view.findViewById(R.id.production_backup_value);
         refs.productionWarnings = view.findViewById(R.id.production_warnings_text);
 
+        refs.metricCpu = view.findViewById(R.id.metric_cpu_value);
+        refs.metricCpuDetail = view.findViewById(R.id.metric_cpu_detail);
+        refs.metricRam = view.findViewById(R.id.metric_ram_value);
+        refs.metricRamDetail = view.findViewById(R.id.metric_ram_detail);
+        refs.metricStorage = view.findViewById(R.id.metric_storage_value);
+        refs.metricStorageDetail = view.findViewById(R.id.metric_storage_detail);
+        refs.metricBattery = view.findViewById(R.id.metric_battery_value);
+        refs.metricBatteryDetail = view.findViewById(R.id.metric_battery_detail);
+        refs.cpuGraphScope = view.findViewById(R.id.cpu_graph_scope);
+        refs.cpuGraphValue = view.findViewById(R.id.cpu_graph_value);
+        refs.cpuGraphDetail = view.findViewById(R.id.cpu_graph_detail);
+        refs.cpuHistoryChart = view.findViewById(R.id.cpu_history_chart);
+        refs.cpuHistoryEmpty = view.findViewById(R.id.cpu_history_empty);
+        refs.trafficScope = view.findViewById(R.id.traffic_scope_value);
+        refs.trafficSubtitle = view.findViewById(R.id.traffic_subtitle);
+        refs.trafficSpeed = view.findViewById(R.id.traffic_speed_value);
+        refs.trafficDeviceTotal = view.findViewById(R.id.traffic_device_total_value);
+        refs.trafficFilter1h = view.findViewById(R.id.traffic_filter_1h);
+        refs.trafficFilter6h = view.findViewById(R.id.traffic_filter_6h);
+        refs.trafficFilter24h = view.findViewById(R.id.traffic_filter_24h);
+        refs.trafficFilterLabel = view.findViewById(R.id.traffic_filter_label);
+        refs.trafficChartEmpty = view.findViewById(R.id.traffic_chart_empty);
+        refs.trafficBreakdownApi = view.findViewById(R.id.traffic_breakdown_api);
+        refs.trafficBreakdownFiles = view.findViewById(R.id.traffic_breakdown_files);
+        refs.trafficBreakdownOther = view.findViewById(R.id.traffic_breakdown_other);
+        refs.trafficBreakdownNote = view.findViewById(R.id.traffic_breakdown_note);
+        refs.apiSuccess = view.findViewById(R.id.api_success_value);
+        refs.apiFailures = view.findViewById(R.id.api_failures_value);
+        refs.api4xx = view.findViewById(R.id.api_4xx_value);
+        refs.api5xx = view.findViewById(R.id.api_5xx_value);
+        refs.apiAvgLatency = view.findViewById(R.id.api_avg_latency_value);
+        refs.apiRpm = view.findViewById(R.id.api_rpm_value);
+        refs.clientsViewAll = view.findViewById(R.id.clients_view_all);
+        refs.clientsScopeNote = view.findViewById(R.id.clients_scope_note);
+        refs.activityViewAll = view.findViewById(R.id.activity_view_all);
+        refs.healthCpu = view.findViewById(R.id.health_cpu_value);
+        refs.healthRam = view.findViewById(R.id.health_ram_value);
+        refs.healthStorage = view.findViewById(R.id.health_storage_value);
+        refs.healthStorageExternal = view.findViewById(R.id.health_storage_external_value);
+        refs.healthBattery = view.findViewById(R.id.health_battery_value);
+        refs.healthTemp = view.findViewById(R.id.health_temp_value);
+        refs.healthNetwork = view.findViewById(R.id.health_network_value);
+        refs.healthScopeNote = view.findViewById(R.id.health_scope_note);
+
+        refreshButton = view.findViewById(R.id.refresh_button);
         view.findViewById(R.id.menu_button).setOnClickListener(v -> toggleDrawer());
         view.findViewById(R.id.manage_all_button).setOnClickListener(v ->
                 startActivity(new Intent(getContext(), ServersListActivity.class)));
-        view.findViewById(R.id.refresh_button).setOnClickListener(v -> pollAllServers());
+        refreshButton.setOnClickListener(v -> refreshManually());
         view.findViewById(R.id.fab_add).setOnClickListener(v -> showAddServerDialog());
+        refs.clientsViewAll.setOnClickListener(v ->
+                startActivity(new Intent(getContext(), ConnectionMonitorActivity.class)));
+        refs.activityViewAll.setOnClickListener(v ->
+                startActivity(new Intent(getContext(), SystemManagementActivity.class)));
+        refs.trafficFilter1h.setOnClickListener(v -> selectWindow(WINDOW_1H));
+        refs.trafficFilter6h.setOnClickListener(v -> selectWindow(WINDOW_6H));
+        refs.trafficFilter24h.setOnClickListener(v -> selectWindow(WINDOW_24H));
+        updateWindowFilters();
 
         buildServerCards();
     }
@@ -167,6 +272,7 @@ public class DashboardFragment extends Fragment {
     public void onResume() {
         super.onResume();
         buildServerCards(); // rebuild in case servers were added/removed elsewhere
+        refreshAdvancedAnalytics(true);
         handler.post(pollRunnable);
     }
 
@@ -174,15 +280,30 @@ public class DashboardFragment extends Fragment {
     public void onPause() {
         super.onPause();
         handler.removeCallbacks(pollRunnable);
+        stopRefreshAnimation();
     }
 
     @Override
     public void onDestroyView() {
+        viewGeneration++;
         handler.removeCallbacksAndMessages(null);
+        stopRefreshAnimation();
+        manualRefreshActive = false;
+        manualRefreshPending = 0;
+        manualRefreshErrors.clear();
+        analyticsBusy = false;
+        analyticsSnapshot = null;
+        refreshButton = null;
         refs = null;
         cardHolders.clear();
         rootView = null;
         super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        analyticsExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     private void buildServerCards() {
@@ -268,9 +389,206 @@ public class DashboardFragment extends Fragment {
             if (holder.isLocal) {
                 pollLocal(holder);
             } else {
-                pollRemote(holder);
+                pollRemote(holder, null);
             }
         }
+    }
+
+    /**
+     * Manual toolbar refresh: re-reads live local and remote metrics through the
+     * same sources as automatic polling, without restarting any server. A single
+     * refresh runs at a time; any remote failures are surfaced to the user.
+     */
+    private void refreshManually() {
+        Context context = getContext();
+        if (context == null || refs == null || refreshButton == null) return;
+        if (manualRefreshActive) {
+            Toast.makeText(context, "Refresh already in progress", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        manualRefreshActive = true;
+        manualRefreshStartedAt = System.currentTimeMillis();
+        manualRefreshErrors.clear();
+        startRefreshAnimation();
+        lastHistorySampleAt = 0;
+        refreshAdvancedAnalytics(true);
+
+        int pending = 0;
+        for (ServerCardHolder holder : cardHolders) {
+            if (holder.isLocal) {
+                try {
+                    pollLocal(holder);
+                } catch (Throwable e) {
+                    manualRefreshErrors.add("Local Server: " + describeRefreshError(e));
+                }
+            } else {
+                pending++;
+            }
+        }
+        manualRefreshPending = pending;
+        if (pending == 0) {
+            scheduleManualRefreshComplete();
+            return;
+        }
+        final int generation = viewGeneration;
+        for (ServerCardHolder holder : cardHolders) {
+            if (holder.isLocal) continue;
+            pollRemote(holder, error -> {
+                if (generation != viewGeneration || !manualRefreshActive) return;
+                if (error != null) manualRefreshErrors.add(error);
+                manualRefreshPending--;
+                if (manualRefreshPending <= 0) scheduleManualRefreshComplete();
+            });
+        }
+    }
+
+    private void startRefreshAnimation() {
+        if (refreshButton == null) return;
+        stopRefreshAnimation();
+        refreshButton.setRotation(0f);
+        refreshAnimator = ObjectAnimator.ofFloat(refreshButton, "rotation", 0f, 360f);
+        refreshAnimator.setDuration(REFRESH_ANIMATION_DURATION_MS);
+        refreshAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        refreshAnimator.setInterpolator(new LinearInterpolator());
+        refreshAnimator.start();
+    }
+
+    private void stopRefreshAnimation() {
+        if (refreshAnimator != null) {
+            refreshAnimator.cancel();
+            refreshAnimator = null;
+        }
+        if (refreshButton != null) {
+            refreshButton.setRotation(0f);
+        }
+    }
+
+    private void scheduleManualRefreshComplete() {
+        if (!manualRefreshActive) return;
+        long remaining = MIN_REFRESH_SPIN_MS - (System.currentTimeMillis() - manualRefreshStartedAt);
+        if (remaining > 0 && isAdded() && getView() != null) {
+            handler.postDelayed(this::completeManualRefresh, remaining);
+        } else {
+            completeManualRefresh();
+        }
+    }
+
+    private void completeManualRefresh() {
+        if (!manualRefreshActive) return;
+        manualRefreshActive = false;
+        manualRefreshPending = 0;
+        stopRefreshAnimation();
+        Context context = getContext();
+        if (context == null || !isAdded() || !isResumed()) {
+            manualRefreshErrors.clear();
+            return;
+        }
+        if (manualRefreshErrors.isEmpty()) {
+            Toast.makeText(context, "Dashboard refreshed", Toast.LENGTH_SHORT).show();
+        } else {
+            StringBuilder message = new StringBuilder("Could not refresh ")
+                    .append(manualRefreshErrors.size())
+                    .append(" server").append(manualRefreshErrors.size() == 1 ? "" : "s")
+                    .append(": ").append(manualRefreshErrors.get(0));
+            if (manualRefreshErrors.size() > 1) {
+                message.append(" (+").append(manualRefreshErrors.size() - 1).append(" more)");
+            }
+            Toast.makeText(context, message.toString(), Toast.LENGTH_LONG).show();
+        }
+        manualRefreshErrors.clear();
+    }
+
+    private static String describeRefreshError(Throwable e) {
+        String message = e == null ? null : e.getMessage();
+        if (message == null || message.trim().isEmpty()) {
+            message = e == null ? "unknown error" : e.getClass().getSimpleName();
+        }
+        message = message.replaceAll("[\\r\\n\\t]+", " ").trim();
+        return message.length() > 160 ? message.substring(0, 160) : message;
+    }
+
+    /**
+     * Reads real monitoring history and activity off the UI thread. A bounded
+     * sample is persisted at most once every 30 seconds while Dashboard is open,
+     * so there is no extra background polling or battery drain.
+     */
+    private void refreshAdvancedAnalytics(boolean forceSample) {
+        Context uiContext = getContext();
+        if (uiContext == null || refs == null || analyticsBusy) return;
+        final Context app = uiContext.getApplicationContext();
+        final long now = System.currentTimeMillis();
+        final boolean recordSample = forceSample || now - lastHistorySampleAt >= HISTORY_SAMPLE_INTERVAL_MS;
+        final long window = selectedWindowMillis;
+        final int generation = viewGeneration;
+
+        analyticsBusy = true;
+        if (analyticsSnapshot == null) {
+            refs.dashboardSubtitle.setText("Loading real metrics…");
+        }
+        analyticsExecutor.execute(() -> {
+            DashboardAnalytics.Snapshot snapshot;
+            if (recordSample) {
+                snapshot = DashboardAnalytics.collect(app, window);
+            } else {
+                // Build a fresh snapshot off-thread; never mutate the one being rendered.
+                snapshot = new DashboardAnalytics.Snapshot();
+                DashboardAnalytics.refreshLive(app, window, snapshot);
+                try {
+                    ResourceHistoryStore store = ResourceHistoryStore.get(app);
+                    snapshot.window = store.listSince(now - window, ResourceHistoryStore.MAX_ENTRIES);
+                    if (!snapshot.window.isEmpty()) snapshot.latest = snapshot.window.get(snapshot.window.size() - 1);
+                } catch (Exception e) {
+                    snapshot.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                }
+            }
+            try {
+                Context context = app;
+                snapshot.reliability = DiagnosticsCenter.collectStatus(context);
+            } catch (Exception e) {
+                if (snapshot.error.isEmpty()) snapshot.error = describeRefreshError(e);
+            }
+            final long sampledAt = now;
+            handler.post(() -> {
+                if (generation != viewGeneration || !isAdded() || getView() == null || refs == null) return;
+                analyticsBusy = false;
+                if (recordSample) lastHistorySampleAt = sampledAt;
+                analyticsSnapshot = snapshot;
+                renderAdvancedAnalytics(snapshot);
+            });
+        });
+    }
+
+    private void selectWindow(long windowMillis) {
+        selectedWindowMillis = windowMillis;
+        updateWindowFilters();
+        refreshAdvancedAnalytics(true);
+    }
+
+    private void updateWindowFilters() {
+        if (refs == null) return;
+        Context context = getContext();
+        if (context == null) return;
+        int activeId = selectedWindowMillis == WINDOW_6H ? R.id.traffic_filter_6h
+                : selectedWindowMillis == WINDOW_24H ? R.id.traffic_filter_24h : R.id.traffic_filter_1h;
+        int[] filterIds = {R.id.traffic_filter_1h, R.id.traffic_filter_6h, R.id.traffic_filter_24h};
+        for (int id : filterIds) {
+            TextView view = rootView.findViewById(id);
+            boolean active = id == activeId;
+            view.setTextColor(context.getColor(active ? R.color.home_accent : R.color.home_text_secondary));
+            view.setBackgroundResource(active ? R.drawable.bg_home_icon_circle : 0);
+            view.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+        refs.trafficFilterLabel.setText(selectedWindowMillis == WINDOW_6H ? "Last 6 hours"
+                : selectedWindowMillis == WINDOW_24H ? "Last 24 hours" : "Last 1 hour");
+    }
+
+    private String serverLabel(ServerCardHolder holder) {
+        if (holder == null) return "Server";
+        if (holder.profile != null && holder.profile.name != null && !holder.profile.name.isEmpty()) {
+            return holder.profile.name;
+        }
+        return holder.isLocal ? "Local Server" : "Remote Server";
     }
 
     private void pollLocal(ServerCardHolder holder) {
@@ -348,12 +666,14 @@ public class DashboardFragment extends Fragment {
         renderAggregates();
     }
 
-    private void pollRemote(ServerCardHolder holder) {
+    private void pollRemote(ServerCardHolder holder, Consumer<String> onComplete) {
         ServerProfile profile = holder.profile;
+        final int generation = viewGeneration;
         new Thread(() -> {
             try {
                 StatsSnapshot snap = RemoteApiClient.getStats(profile);
                 handler.post(() -> {
+                    if (generation == viewGeneration && onComplete != null) onComplete.accept(null);
                     if (!isAdded() || getView() == null || refs == null) return;
                     Context context = getContext();
                     if (context == null) return;
@@ -378,7 +698,9 @@ public class DashboardFragment extends Fragment {
                     renderAggregates();
                 });
             } catch (RemoteApiClient.ApiException e) {
+                String error = serverLabel(holder) + ": " + describeRefreshError(e);
                 handler.post(() -> {
+                    if (generation == viewGeneration && onComplete != null) onComplete.accept(error);
                     if (!isAdded() || getView() == null || refs == null) return;
                     Context context = getContext();
                     if (context == null) return;
@@ -390,7 +712,11 @@ public class DashboardFragment extends Fragment {
                     }
                     renderAggregates();
                 });
-            } catch (Throwable ignored) {
+            } catch (Throwable e) {
+                String error = serverLabel(holder) + ": " + describeRefreshError(e);
+                handler.post(() -> {
+                    if (generation == viewGeneration && onComplete != null) onComplete.accept(error);
+                });
             }
         }).start();
     }
@@ -406,13 +732,6 @@ public class DashboardFragment extends Fragment {
         float deltaMb = (deltaUp + deltaDown) / (1024f * 1024f);
         holder.trafficHistory.add(deltaMb);
         while (holder.trafficHistory.size() > MAX_HISTORY_POINTS) holder.trafficHistory.remove(0);
-
-        float upMb = holder.lastBytesUp < 0 ? 0 : deltaUp / (1024f * 1024f);
-        float downMb = holder.lastBytesDown < 0 ? 0 : deltaDown / (1024f * 1024f);
-        chartUploadMb.add(upMb);
-        while (chartUploadMb.size() > MAX_CHART_POINTS) chartUploadMb.remove(0);
-        chartDownloadMb.add(downMb);
-        while (chartDownloadMb.size() > MAX_CHART_POINTS) chartDownloadMb.remove(0);
 
         holder.lastBytesUp = holder.snapshotBytesUp;
         holder.lastBytesDown = holder.snapshotBytesDown;
@@ -446,88 +765,282 @@ public class DashboardFragment extends Fragment {
 
     private void renderAggregates() {
         int onlineServers = 0;
-        long totalRequests = 0, totalUp = 0, totalDown = 0;
-        int totalActiveClients = 0;
         Map<String, Integer> mergedEndpoints = new HashMap<>();
-        List<StatsSnapshot.ClientEntry> mergedClients = new ArrayList<>();
-        List<StatsSnapshot.ActivityEntry> mergedActivity = new ArrayList<>();
 
         for (ServerCardHolder holder : cardHolders) {
             if (!holder.online) continue;
             onlineServers++;
-            totalRequests += holder.snapshotRequestCount;
-            totalUp += holder.snapshotBytesUp;
-            totalDown += holder.snapshotBytesDown;
-            totalActiveClients += holder.snapshotActiveClients;
             for (StatsSnapshot.EndpointEntry e : holder.snapshotEndpoints) {
                 mergedEndpoints.merge(e.path, e.count, Integer::sum);
             }
-            mergedClients.addAll(holder.snapshotClients);
-            mergedActivity.addAll(holder.snapshotActivity);
         }
 
-        // Overview stat cards
-        bindStatCard(R.id.stat_servers, R.drawable.ic_server_stack, String.valueOf(cardHolders.size()),
-                "Servers", onlineServers + " Running");
-        bindStatCard(R.id.stat_clients, R.drawable.ic_globe, String.valueOf(totalActiveClients),
-                "Connected", totalActiveClients + " Active");
-        bindStatCard(R.id.stat_traffic, R.drawable.ic_upload, ServerStats.formatBytes(totalUp + totalDown),
-                "Total Traffic", "↑" + ServerStats.formatBytes(totalUp) + " ↓" + ServerStats.formatBytes(totalDown));
-        bindStatCard(R.id.stat_api, R.drawable.ic_dashboard_grid, String.valueOf(totalRequests),
-                "API Calls", onlineServers + " server" + (onlineServers == 1 ? "" : "s"));
-
         refs.dashboardSubtitle.setText(onlineServers + " of " + cardHolders.size() + " servers online");
-        renderProductionStatus();
 
-        // Traffic Overview card
-        refs.trafficTotal.setText(ServerStats.formatBytes(totalUp + totalDown));
-        refs.trafficUp.setText("↑ " + ServerStats.formatBytes(totalUp) + " Upload");
-        refs.trafficDown.setText("↓ " + ServerStats.formatBytes(totalDown) + " Download");
-        refs.trafficChart.setData(chartUploadMb, chartDownloadMb);
-
-        // API Calls card
-        refs.apiTotal.setText(String.valueOf(totalRequests));
+        // API Calls top endpoints; traffic and other analytics are rendered from
+        // real measured device/PhoneServer samples by renderAdvancedAnalytics.
         renderEndpoints(mergedEndpoints);
-
-        // Connected Clients card
-        renderClients(mergedClients);
-
-        // Recent Activity card
-        renderActivity(mergedActivity);
     }
 
-    private void renderProductionStatus() {
+    private void renderAdvancedAnalytics(DashboardAnalytics.Snapshot snapshot) {
+        Context context = getContext();
+        if (context == null || refs == null || snapshot == null) return;
+        ResourceSample latest = snapshot.latest;
+        updateWindowFilters();
+        if (!snapshot.error.isEmpty()) {
+            refs.dashboardSubtitle.setText("Some monitoring data unavailable: " + snapshot.error);
+        } else {
+            int online = 0;
+            for (ServerCardHolder holder : cardHolders) if (holder.online) online++;
+            refs.dashboardSubtitle.setText(online + " of " + cardHolders.size()
+                    + " servers online · live device metrics");
+        }
+
+        // Quick system metrics + CPU performance graph
+        String cpuScope = latest == null || latest.cpuSource.isEmpty()
+                ? "Real CPU measurement" : latest.cpuSource;
+        refs.metricCpu.setText(latest == null ? "--" : latest.cpuPercent + "%");
+        refs.metricCpuDetail.setText(cpuScope);
+        refs.metricRam.setText(latest == null ? "--" : latest.ramPercent + "%");
+        refs.metricRamDetail.setText(latest == null ? "Unavailable" : "Device RAM used");
+        refs.metricStorage.setText(latest == null ? "--" : latest.storagePercent + "%");
+        refs.metricStorageDetail.setText(latest == null ? "Unavailable"
+                : ResourceMonitor.formatBytes(latest.storageAvailableBytes) + " free");
+        refs.metricBattery.setText(latest == null || latest.batteryPercent < 0
+                ? "--" : latest.batteryPercent + "%");
+        refs.metricBatteryDetail.setText(latest == null || latest.batteryPercent < 0
+                ? "Unavailable" : latest.charging ? "Charging" : "On battery");
+
+        List<Float> cpuPoints = new ArrayList<>();
+        for (ResourceSample s : snapshot.window) cpuPoints.add((float) Math.max(0, s.cpuPercent));
+        refs.cpuHistoryChart.setValues(cpuPoints);
+        refs.cpuGraphScope.setText(cpuScope);
+        refs.cpuGraphValue.setText(latest == null ? "--" : latest.cpuPercent + "%");
+        refs.cpuGraphDetail.setText(latest == null
+                ? "Waiting for first real CPU sample"
+                : "App process: " + latest.appCpuPercent + "%"
+                + (Float.isNaN(latest.cpuLoad1m) || latest.cpuLoad1m < 0
+                        ? "" : String.format(Locale.US, " · Load (1m): %.2f", latest.cpuLoad1m)));
+        refs.cpuHistoryEmpty.setVisibility(cpuPoints.size() < 2 ? View.VISIBLE : View.GONE);
+
+        // Traffic overview: PhoneServer totals + real device-wide TrafficStats
+        ServerStats stats = ServerStats.get();
+        long serverUp = Math.max(0, stats.getBytesUp());
+        long serverDown = Math.max(0, stats.getBytesDown());
+        long serverTotal = serverUp + serverDown;
+        refs.trafficScope.setText("PhoneServer");
+        refs.trafficTotal.setText(ServerStats.formatBytes(serverTotal));
+        refs.trafficUp.setText("↑ " + ServerStats.formatBytes(serverUp) + " upload");
+        refs.trafficDown.setText("↓ " + ServerStats.formatBytes(serverDown) + " download");
+
+        long serverUpRate = 0, serverDownRate = 0;
+        boolean serverRateSupported = false;
+        if (latest != null && latest.serverRunning && snapshot.window.size() >= 2) {
+            ResourceSample prev = snapshot.window.get(snapshot.window.size() - 2);
+            long dt = Math.max(1, latest.time - prev.time);
+            serverUpRate = (Math.max(0, latest.serverBytesUp - prev.serverBytesUp) * 1000L) / dt;
+            serverDownRate = (Math.max(0, latest.serverBytesDown - prev.serverBytesDown) * 1000L) / dt;
+            serverRateSupported = true;
+        }
+        refs.trafficSubtitle.setText("PhoneServer speed: "
+                + (serverRateSupported
+                        ? "↓ " + ResourceMonitor.formatRate(serverDownRate)
+                        + " ↑ " + ResourceMonitor.formatRate(serverUpRate)
+                        : "unavailable (needs running server samples)"));
+
+        boolean deviceSupported = latest != null && latest.rxBytes >= 0 && latest.txBytes >= 0;
+        refs.trafficSpeed.setText("Device speed: "
+                + (deviceSupported
+                        ? "↓ " + ResourceMonitor.formatRate(latest.rxBps)
+                        + " ↑ " + ResourceMonitor.formatRate(latest.txBps)
+                        : "unavailable"));
+        refs.trafficDeviceTotal.setText("Device total: "
+                + (deviceSupported
+                        ? "↓ " + ResourceMonitor.formatBytes(latest.rxBytes)
+                        + " ↑ " + ResourceMonitor.formatBytes(latest.txBytes)
+                        : "unavailable"));
+
+        List<Float> uploadMb = new ArrayList<>();
+        List<Float> downloadMb = new ArrayList<>();
+        for (ResourceSample s : snapshot.window) {
+            uploadMb.add(Math.max(0, s.serverBytesUpDelta) / (1024f * 1024f));
+            downloadMb.add(Math.max(0, s.serverBytesDownDelta) / (1024f * 1024f));
+        }
+        refs.trafficChart.setData(uploadMb, downloadMb);
+        refs.trafficChartEmpty.setVisibility(uploadMb.size() < 2 ? View.VISIBLE : View.GONE);
+
+        long apiBytes = Math.max(0, stats.getApiBytesUp() + stats.getApiBytesDown());
+        long fileBytes = Math.max(0, stats.getFileBytesUp() + stats.getFileBytesDown());
+        long otherBytes = Math.max(0, stats.getOtherBytesUp() + stats.getOtherBytesDown());
+        refs.trafficBreakdownApi.setText("API requests: " + ServerStats.formatBytes(apiBytes));
+        refs.trafficBreakdownFiles.setText("File uploads & downloads: " + ServerStats.formatBytes(fileBytes));
+        refs.trafficBreakdownOther.setText("Other services: " + ServerStats.formatBytes(otherBytes));
+        refs.trafficBreakdownNote.setText("PhoneServer breakdown is measured HTTP bytes since server start. "
+                + "Device totals/speeds are whole-phone Android TrafficStats counters.");
+
+        // API analytics (actual ServerStats counters from this device)
+        long requests = Math.max(0, stats.getRequestCount());
+        long failures = Math.max(0, stats.getErrorCount());
+        long successes = Math.max(0, stats.getSuccessCount());
+        refs.apiTotal.setText(String.valueOf(requests));
+        refs.apiSuccess.setText("Success: " + successes);
+        refs.apiFailures.setText("Failures: " + failures);
+        refs.api4xx.setText("4xx: " + Math.max(0, stats.getClientErrorCount()));
+        refs.api5xx.setText("5xx: " + Math.max(0, stats.getServerErrorCount()));
+        refs.apiAvgLatency.setText("Avg response: " + Math.max(0, stats.getAverageLatencyMillis()) + " ms");
+        refs.apiRpm.setText("Requests/min: " + (latest == null ? "0"
+                : String.format(Locale.US, "%.1f", Math.max(0, latest.serverRequestsPerMinute)))
+                + (stats.getBlockedCount() > 0 ? " · Blocked: " + stats.getBlockedCount() : ""));
+
+        // Device health & storage details
+        refs.healthCpu.setText("CPU: " + (latest == null ? "--" : latest.cpuPercent + "% ("
+                + cpuScope + ") · PhoneServer process: " + latest.appCpuPercent + "%"));
+        refs.healthRam.setText("RAM: " + (latest == null ? "--"
+                : latest.ramPercent + "% used (" + ResourceMonitor.formatBytes(latest.ramUsedBytes)
+                + " / " + ResourceMonitor.formatBytes(latest.ramTotalBytes) + ") · App PSS: "
+                + ResourceMonitor.formatBytes(latest.appMemoryBytes)));
+        refs.healthStorage.setText("Internal storage: " + (latest == null ? "--"
+                : latest.storagePercent + "% used (" + ResourceMonitor.formatBytes(latest.storageUsedBytes)
+                + " / " + ResourceMonitor.formatBytes(latest.storageTotalBytes) + ") · Free: "
+                + ResourceMonitor.formatBytes(latest.storageAvailableBytes)
+                + " · PhoneServer data: " + ResourceMonitor.formatBytes(latest.phoneServerBytes)));
+        refs.healthStorageExternal.setText(DashboardAnalytics.externalStorageDetail(context));
+        refs.healthBattery.setText("Battery: " + (latest == null || latest.batteryPercent < 0
+                ? "unavailable" : latest.batteryPercent + "% · "
+                + (latest.charging ? "charging" : "not charging")));
+        String temp = latest == null || Float.isNaN(latest.batteryTempC)
+                ? "unavailable" : String.format(Locale.US, "%.1f°C", latest.batteryTempC);
+        String thermal = latest == null || latest.thermalStatus == null || latest.thermalStatus.isEmpty()
+                ? "unavailable" : latest.thermalStatus;
+        refs.healthTemp.setText("Temperature / thermal state: " + temp + " · " + thermal);
+        refs.healthNetwork.setText("Network: " + (latest == null || latest.networkType == null
+                || latest.networkType.isEmpty() ? "unavailable" : latest.networkType)
+                + (latest != null && latest.connected ? " (connected)" : ""));
+        refs.healthScopeNote.setText("CPU/RAM/battery/storage are device-level readings; "
+                + "PhoneServer process CPU and request counters are labeled separately.");
+
+        // Connected clients + recent activity from real events (replaces merged remote lists)
+        renderConnectedClients(snapshot.recentClients, snapshot.activeConnections);
+        renderRecentActivity(snapshot.activity);
+        if (snapshot.reliability != null) renderProductionStatus(snapshot.reliability);
+    }
+
+    private void renderConnectedClients(List<ServerStats.ClientInfo> recent,
+                                        List<ConnectionRecord> activeConnections) {
         Context context = getContext();
         if (context == null || refs == null) return;
-        ReliabilityStatus status = DiagnosticsCenter.collectStatus(context);
+        refs.clientsContainer.removeAllViews();
+        long now = System.currentTimeMillis();
+        refs.clientsScopeNote.setText("Local PhoneServer clients from real HTTP requests and active sockets. "
+                + "Device labels are only shown when the client's User-Agent provides them.");
+
+        int activeNow = activeConnections.size();
+        refs.clientsTotalText.setText("Total recent IPs: " + recent.size());
+        refs.clientsActiveText.setText(activeNow + " active connection" + (activeNow == 1 ? "" : "s"));
+
+        SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss", Locale.US);
+        java.util.Set<String> shownIps = new java.util.HashSet<>();
+        int shown = 0;
+        for (ConnectionRecord record : activeConnections) {
+            if (shown >= 4) break;
+            if (!shownIps.add(record.ip)) continue;
+            shown++;
+            View row = LayoutInflater.from(context).inflate(R.layout.item_dashboard_client,
+                    refs.clientsContainer, false);
+            ((TextView) row.findViewById(R.id.client_ip)).setText(record.ip);
+            ((TextView) row.findViewById(R.id.client_device)).setText(
+                    (record.secure ? "HTTPS" : "HTTP")
+                    + (record.method.isEmpty() ? " · awaiting request"
+                            : " · " + DiagnosticRedactor.sanitize(record.method + " " + record.path)));
+            ((TextView) row.findViewById(R.id.client_time)).setText(
+                    timeFormat.format(new Date(record.startedAtMillis)));
+            ((TextView) row.findViewById(R.id.client_os_initial)).setText("L");
+            TextView label = row.findViewById(R.id.client_active_label);
+            label.setText("Active " + DashboardAnalytics.formatDuration(record.durationMillis()));
+            label.setTextColor(context.getColor(R.color.home_accent));
+            refs.clientsContainer.addView(row);
+        }
+
+        for (ServerStats.ClientInfo c : recent) {
+            if (shown >= 6) break;
+            if (!shownIps.add(c.ip)) continue;
+            shown++;
+            boolean active = now - c.lastSeenMillis <= 5 * 60 * 1000;
+            String identity = DiagnosticRedactor.sanitize(
+                    ((c.os == null || "Unknown".equals(c.os)) ? "" : c.os)
+                    + (((c.browser == null || "Unknown".equals(c.browser)) ? "" :
+                            (c.os == null || "Unknown".equals(c.os) ? "" : " - ") + c.browser)));
+            View row = LayoutInflater.from(context).inflate(R.layout.item_dashboard_client,
+                    refs.clientsContainer, false);
+            ((TextView) row.findViewById(R.id.client_ip)).setText(c.ip);
+            ((TextView) row.findViewById(R.id.client_device)).setText(
+                    identity.isEmpty() ? "Identity unavailable" : identity);
+            ((TextView) row.findViewById(R.id.client_time)).setText(
+                    timeFormat.format(new Date(c.lastSeenMillis)));
+            String initial = identity.isEmpty() ? "?" : identity.substring(0, 1);
+            ((TextView) row.findViewById(R.id.client_os_initial)).setText(initial);
+            TextView label = row.findViewById(R.id.client_active_label);
+            label.setText(active ? "Active (5m)" : "Idle");
+            label.setTextColor(context.getColor(active ? R.color.home_accent : R.color.home_text_secondary));
+            refs.clientsContainer.addView(row);
+        }
+        refs.clientsEmpty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderRecentActivity(List<DashboardAnalytics.ActivityRow> events) {
+        if (refs == null) return;
+        refs.activityContainer.removeAllViews();
+        int shown = Math.min(events.size(), 8);
+        refs.activityEmpty.setVisibility(events.isEmpty() ? View.VISIBLE : View.GONE);
+        SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm:ss", Locale.US);
+        for (int i = 0; i < shown; i++) {
+            DashboardAnalytics.ActivityRow event = events.get(i);
+            View row = LayoutInflater.from(getContext()).inflate(
+                    R.layout.item_activity_log, refs.activityContainer, false);
+            ((TextView) row.findViewById(R.id.activity_title)).setText(event.title);
+            ((TextView) row.findViewById(R.id.activity_detail)).setText(
+                    event.detail.isEmpty() ? event.type : event.detail);
+            ((TextView) row.findViewById(R.id.activity_time)).setText(
+                    timeFormat.format(new Date(event.time)));
+            ((ImageView) row.findViewById(R.id.activity_icon)).setImageResource(iconForActivity(event.type));
+            refs.activityContainer.addView(row);
+        }
+    }
+
+    private static int iconForActivity(String type) {
+        if (type == null) return R.drawable.ic_folder;
+        if ("upload".equals(type)) return R.drawable.ic_upload;
+        if ("client".equals(type) || "disconnect".equals(type)) return R.drawable.ic_globe;
+        if ("start".equals(type) || type.startsWith("system:")) return R.drawable.ic_server_stack;
+        if ("security".equals(type)) return R.drawable.ic_shield;
+        if ("api_error".equals(type)) return R.drawable.ic_wifi;
+        return R.drawable.ic_folder;
+    }
+
+    private void renderProductionStatus(ReliabilityStatus status) {
+        Context context = getContext();
+        if (context == null || refs == null || status == null) return;
         refs.productionStatus.setText(status.status.toUpperCase(Locale.US));
         int statusColor = "healthy".equals(status.status) ? R.color.home_accent
                 : "offline".equals(status.status) ? R.color.home_text_secondary : R.color.offline_red;
         refs.productionStatus.setTextColor(context.getColor(statusColor));
         refs.productionHealth.setText(status.healthScore + " / 100 · " + status.status);
-        refs.productionErrors.setText("Requests: " + status.requestCount
-                + " · Errors: " + status.errorCount
-                + " · Avg: " + status.averageLatencyMillis + " ms");
-        refs.productionNetwork.setText(status.networkSupported
-                ? "Network: ↑" + ServerStats.formatBytes(status.networkTxBytes)
-                + " ↓" + ServerStats.formatBytes(status.networkRxBytes)
-                : "Network: unavailable");
-        refs.productionSecurity.setText("Security events (1h): " + status.securityEventsLastHour);
-        refs.productionBackup.setText("Backup integrity: see diagnostics report");
+        refs.productionErrors.setText(status.serverRunning
+                ? "Server uptime: " + DashboardAnalytics.formatDuration(status.uptimeMillis)
+                : "Server uptime: 0s (stopped)");
+        refs.productionNetwork.setText("HTTPS transport: "
+                + (status.httpsRunning ? "running" : "not running"));
+        refs.productionSecurity.setVisibility(View.GONE);
+        refs.productionBackup.setText(status.backupStatusAvailable
+                ? "Backup integrity: " + status.validBackups + " valid · "
+                        + status.invalidBackups + " invalid"
+                : "Backup integrity: unavailable");
         StringBuilder warnings = new StringBuilder();
         for (String warning : status.warnings) {
             if (warnings.length() > 0) warnings.append(" · ");
             warnings.append(warning);
         }
         refs.productionWarnings.setText(warnings.length() == 0 ? "No warnings" : warnings.toString());
-    }
-
-    private void bindStatCard(int includeId, int iconRes, String value, String label, String sub) {
-        View card = rootView.findViewById(includeId);
-        ((ImageView) card.findViewById(R.id.stat_icon)).setImageResource(iconRes);
-        ((TextView) card.findViewById(R.id.stat_value)).setText(value);
-        ((TextView) card.findViewById(R.id.stat_label)).setText(label);
-        ((TextView) card.findViewById(R.id.stat_sub)).setText(sub);
     }
 
     private void renderEndpoints(Map<String, Integer> merged) {
@@ -543,7 +1056,8 @@ public class DashboardFragment extends Fragment {
 
         for (Map.Entry<String, Integer> e : entries) {
             View row = LayoutInflater.from(getContext()).inflate(R.layout.item_endpoint_bar, refs.endpointsContainer, false);
-            ((TextView) row.findViewById(R.id.endpoint_path)).setText(e.getKey());
+            ((TextView) row.findViewById(R.id.endpoint_path)).setText(
+                    DiagnosticRedactor.sanitize(e.getKey()));
             int percent = total > 0 ? (e.getValue() * 100 / total) : 0;
             ((TextView) row.findViewById(R.id.endpoint_count)).setText(e.getValue() + " (" + percent + "%)");
 
@@ -556,80 +1070,6 @@ public class DashboardFragment extends Fragment {
             });
 
             refs.endpointsContainer.addView(row);
-        }
-    }
-
-    private void renderClients(List<StatsSnapshot.ClientEntry> clients) {
-        refs.clientsContainer.removeAllViews();
-        clients.sort((a, b) -> Long.compare(b.lastSeen, a.lastSeen));
-        int shown = Math.min(clients.size(), 8);
-
-        refs.clientsEmpty.setVisibility(clients.isEmpty() ? View.VISIBLE : View.GONE);
-
-        long now = System.currentTimeMillis();
-        int activeCount = 0;
-        for (StatsSnapshot.ClientEntry c : clients) {
-            if (now - c.lastSeen <= 5 * 60 * 1000) activeCount++;
-        }
-        refs.clientsTotalText.setText("Total " + clients.size() + " client" + (clients.size() == 1 ? "" : "s"));
-        refs.clientsActiveText.setText(activeCount + " Active");
-
-        java.text.SimpleDateFormat timeFormat = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US);
-        for (int i = 0; i < shown; i++) {
-            StatsSnapshot.ClientEntry c = clients.get(i);
-            View row = LayoutInflater.from(getContext()).inflate(R.layout.item_dashboard_client, refs.clientsContainer, false);
-            ((TextView) row.findViewById(R.id.client_ip)).setText(c.ip);
-            ((TextView) row.findViewById(R.id.client_device)).setText(c.os + " - " + c.browser);
-            ((TextView) row.findViewById(R.id.client_time)).setText(timeFormat.format(new java.util.Date(c.lastSeen)));
-            String initial = c.os != null && !c.os.isEmpty() ? c.os.substring(0, 1) : "?";
-            ((TextView) row.findViewById(R.id.client_os_initial)).setText(initial);
-
-            boolean active = now - c.lastSeen <= 5 * 60 * 1000;
-            TextView activeLabel = row.findViewById(R.id.client_active_label);
-            activeLabel.setText(active ? "Active" : "Idle");
-            activeLabel.setTextColor(requireContext().getColor(active ? R.color.home_accent : R.color.home_text_secondary));
-
-            refs.clientsContainer.addView(row);
-        }
-    }
-
-    private void renderActivity(List<StatsSnapshot.ActivityEntry> activity) {
-        refs.activityContainer.removeAllViews();
-        activity.sort((a, b) -> Long.compare(b.time, a.time));
-        int shown = Math.min(activity.size(), 10);
-
-        refs.activityEmpty.setVisibility(activity.isEmpty() ? View.VISIBLE : View.GONE);
-
-        java.text.SimpleDateFormat timeFormat = new java.text.SimpleDateFormat("h:mm a", Locale.US);
-        for (int i = 0; i < shown; i++) {
-            StatsSnapshot.ActivityEntry event = activity.get(i);
-            View row = LayoutInflater.from(getContext()).inflate(R.layout.item_activity_log, refs.activityContainer, false);
-
-            String title;
-            int icon;
-            switch (event.type) {
-                case "upload":
-                    title = "File uploaded";
-                    icon = R.drawable.ic_upload;
-                    break;
-                case "client":
-                    title = "New client connected";
-                    icon = R.drawable.ic_globe;
-                    break;
-                case "start":
-                    title = "Server started";
-                    icon = R.drawable.ic_server_stack;
-                    break;
-                default:
-                    title = "Activity";
-                    icon = R.drawable.ic_folder;
-            }
-            ((TextView) row.findViewById(R.id.activity_title)).setText(title);
-            ((TextView) row.findViewById(R.id.activity_detail)).setText(event.message);
-            ((TextView) row.findViewById(R.id.activity_time)).setText(timeFormat.format(new java.util.Date(event.time)));
-            ((ImageView) row.findViewById(R.id.activity_icon)).setImageResource(icon);
-
-            refs.activityContainer.addView(row);
         }
     }
 
@@ -764,7 +1204,7 @@ public class DashboardFragment extends Fragment {
                             completedAt, true, "");
                     Toast.makeText(getContext(),
                             profile.name + " restarted and reconnected", Toast.LENGTH_SHORT).show();
-                    pollRemote(holder);
+                    pollRemote(holder, null);
                 });
             } catch (RemoteApiClient.ApiException e) {
                 String msg = e.getMessage() == null ? "Remote restart failed" : e.getMessage();
@@ -809,7 +1249,7 @@ public class DashboardFragment extends Fragment {
                     holder.lastRestartAtMillis = completedAt;
                     updateRestartStatusView(holder, false, "Reconnected", completedAt, true, "");
                     Toast.makeText(getContext(), profile.name + " is back online", Toast.LENGTH_SHORT).show();
-                    pollRemote(holder);
+                    pollRemote(holder, null);
                 });
             } catch (RemoteApiClient.ApiException e) {
                 String msg = e.getMessage() == null ? "Could not reconnect" : e.getMessage();

@@ -168,7 +168,7 @@ public class ResourceMonitorActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 final ResourceSample sample = ResourceMonitor.sample(getApplicationContext());
-                ResourceHistoryStore.get(getApplicationContext()).append(sample, ResourceMonitorSettings.MAX_HISTORY);
+                ResourceHistoryStore.get(getApplicationContext()).append(sample, ResourceHistoryStore.MAX_ENTRIES);
                 final List<ResourceSample> history = ResourceHistoryStore.get(getApplicationContext()).list(60);
                 maybeWarn(sample, s);
                 runOnUiThread(() -> {

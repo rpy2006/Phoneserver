@@ -21,16 +21,19 @@
       <input id="searchInput" type="search" placeholder="auth, mail, backups, tokens...">
       <nav>
         <a href="#overview">Overview</a>
+        <a href="#getting-started">Getting started</a>
+        <a href="#configuration">Server configuration</a>
         <a href="#quickstart">Quickstart</a>
         <a href="#email-setup">Email setup</a>
-        <a href="#authentication">Authentication</a>
-        <a href="#endpoints">API reference</a>
+        <a href="#authentication">Authentication and security</a>
+        <a href="#endpoints">API documentation</a>
         <a href="#mail">Mail API</a>
-        <a href="#remote">Remote access and management</a>
+        <a href="#remote">Network and remote access</a>
         <a href="#mcp">MCP server</a>
-        <a href="admin.md" target="_blank" rel="noopener">Admin Panel</a>
+        <a href="http-api.md" target="_blank" rel="noopener">HTTP API</a>
         <a href="#explorer">Try API</a>
         <a href="#openapi">OpenAPI</a>
+        <a href="#github">GitHub &amp; contributing</a>
         <a href="#changelog">Changelog</a>
       </nav>
     </aside>
@@ -53,6 +56,35 @@
             <tr><td>Ad dashboard</td><td><code>http://127.0.0.1:8090/</code></td><td>Device-local ad network dashboard</td></tr>
           </tbody>
         </table>
+      </section>
+
+      <section id="getting-started" class="doc-section">
+        <h2>Getting started</h2>
+        <ol>
+          <li>Install the PhoneServer APK on Android API 24 or newer.</li>
+          <li>Grant storage access only for the shared-storage browsing and upload features you intend to use.</li>
+          <li>Start the server from the app, then open <code>http://&lt;device-ip&gt;:8080/status</code> on the same Wi-Fi.</li>
+          <li>Set an access password or issue a bearer token before exposing protected routes.</li>
+          <li>Configure HTTPS and a public HTTPS origin before creating public share links or remote management users.</li>
+        </ol>
+        <p>The server runs in-process inside the Android app; there is no external backend service. See the <a href="installation.md" target="_blank" rel="noopener">installation guide</a> for device setup details.</p>
+      </section>
+
+      <section id="configuration" class="doc-section">
+        <h2>Server configuration</h2>
+        <p>Settings are stored app-private and edited from the app's Server Settings, Account Settings, Advanced Networking and Security Center screens.</p>
+        <table>
+          <thead><tr><th>Setting</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td>Access password / username</td><td>Protects file, admin and data routes unless a bearer token is used; with no password set, anonymous admin API access is refused.</td></tr>
+            <tr><td>Start on boot</td><td>Restores the desired running state after device reboot.</td></tr>
+            <tr><td>Allow remote access</td><td>Permits connections from non-loopback interfaces.</td></tr>
+            <tr><td>HTTPS listener</td><td>Optional TLS listener on port <code>8443</code> with a generated self-signed certificate or a CA-signed certificate; used for pinned QR pairing and remote management.</td></tr>
+            <tr><td>Remote management</td><td>Opt-in under <code>/api/v1/remote</code>; <code>requireHttps</code> is on by default, <code>allowRemoteFiles</code> and <code>allowServerControl</code> are off by default.</td></tr>
+            <tr><td>Allowed origins / rate limit</td><td>Comma-separated CORS origins and requests-per-minute limits enforced on protected API traffic.</td></tr>
+          </tbody>
+        </table>
+        <p>Default ports: HTTP <code>8080</code>, HTTPS <code>8443</code>, and the opt-in Ad Network Manager <code>8090</code>. See the full <a href="configuration.md" target="_blank" rel="noopener">configuration reference</a>.</p>
       </section>
 
       <section id="quickstart" class="doc-section">
@@ -98,7 +130,7 @@ curl -H "Authorization: Bearer $TOKEN" \
       </section>
 
       <section id="authentication" class="doc-section">
-        <h2>Authentication</h2>
+        <h2>Authentication and security</h2>
         <p>A bearer token is the recommended credential:</p>
         <pre><code class="language-http">Authorization: Bearer pst_...</code></pre>
         <p>Admin password access is also accepted for compatible clients:</p>
@@ -108,10 +140,11 @@ curl -H "Authorization: Bearer $TOKEN" \
         <p>Token policies support <code>projects.read</code>, <code>projects.write</code>, <code>databases.read</code>, <code>databases.write</code>, <code>files.read</code>, <code>files.write</code>, <code>backups.read</code>, <code>backups.write</code>, <code>system.read</code>, <code>tokens.manage</code>, <code>mail.read</code>, and <code>mail.write</code>. Admin tokens have every permission; editor tokens include mail read and write.</p>
         <h3>Errors and limits</h3>
         <p>Errors are JSON: <code>{"error":"message","status":code}</code>. Common statuses are <code>401</code>, <code>403</code>, <code>404</code>, <code>405</code>, <code>413</code>, and <code>429</code>. Requests are rate limited per client IP and, for tokens, per token id.</p>
+        <p>Passwords, bearer tokens and pairing codes are never written to logs or returned by list endpoints. With HTTPS enabled, QR pairing embeds the certificate fingerprint and a one-time pairing code so clients can pin the certificate before exchanging credentials. See the <a href="audit.md" target="_blank" rel="noopener">security audit</a>.</p>
       </section>
 
       <section id="endpoints" class="doc-section">
-        <h2>API reference</h2>
+        <h2>API documentation</h2>
         <p>Paths below are relative to <code>/api/v1</code>. They are derived from the implemented dispatchers.</p>
         <div id="endpointTable"></div>
       </section>
@@ -152,8 +185,8 @@ curl -H "Authorization: Bearer $TOKEN" \
       </section>
 
       <section id="remote" class="doc-section">
-        <h2>Remote access and management</h2>
-        <p>Remote management is opt-in under <code>/api/v1/remote</code>. Turn on the enable switch in the app, then choose the safety settings: <code>requireHttps</code> (on by default), <code>allowPairing</code>, <code>allowRemoteFiles</code> (off by default) and <code>allowServerControl</code> (off by default). Non-loopback requests without HTTPS are rejected with <code>403</code>; loopback is allowed for local diagnostics.</p>
+        <h2>Network and remote access</h2>
+        <p>Remote access and management is opt-in under <code>/api/v1/remote</code>. Turn on the enable switch in the app, then choose the safety settings: <code>requireHttps</code> (on by default), <code>allowPairing</code>, <code>allowRemoteFiles</code> (off by default) and <code>allowServerControl</code> (off by default). Non-loopback requests without HTTPS are rejected with <code>403</code>; loopback is allowed for local diagnostics.</p>
         <h3>Login and roles</h3>
         <pre><code class="language-bash">curl -X POST https://&lt;device-ip&gt;:8443/api/v1/remote/auth/login \
   -H 'Content-Type: application/json' \
@@ -167,7 +200,8 @@ curl -H "Authorization: Bearer $TOKEN" \
         </ol>
         <p>Devices send heartbeats to <code>/api/v1/remote/devices/{id}/heartbeat</code> and can only report their own id. The dashboard marks a device offline after the configured threshold and flags metrics as available or stale using real heartbeat reports only.</p>
         <p>File routes require <code>allowRemoteFiles</code> and reject paths that escape the public files root. Every login, pairing, device, user, file and settings action is recorded in <code>GET /api/v1/remote/audit</code>, which requires <code>remote.audit.read</code> and redacts secrets. Logout, user session revocation, device disconnect and device deletion revoke the corresponding sessions.</p>
-        <p>No static IP or cloud relay is assumed: use the host that currently reaches the HTTPS listener. See the <a href="remote-access.md" target="_blank" rel="noopener">remote access guide</a> and the <a href="remote-api.md" target="_blank" rel="noopener">remote API reference</a>.</p>
+        <p>No static IP or cloud relay is assumed: use the host that currently reaches the HTTPS listener. For remote access away from home, Tailscale is the recommended option: install the official Tailscale app on the phone and use the in-app Tailscale screen to detect the tailnet address and build verified MagicDNS links. PhoneServer does not embed a VPN engine or manage Tailscale login.</p>
+        <p>See the <a href="remote-access.md" target="_blank" rel="noopener">remote access guide</a> and the <a href="remote-api.md" target="_blank" rel="noopener">remote API reference</a>.</p>
       </section>
 
       <section id="mcp" class="doc-section">
@@ -212,6 +246,18 @@ curl -H "Authorization: Bearer $TOKEN" \
         <h2>OpenAPI</h2>
         <p>The machine-readable specification is bundled with the app and with the web docs as <code>openapi.json</code>. It describes the implemented data API, mail endpoints and the full <code>/api/v1/remote/*</code> management surface.</p>
         <a class="link-button" href="openapi.json" target="_blank" rel="noopener">Open OpenAPI JSON</a>
+      </section>
+
+      <section id="github" class="doc-section">
+        <h2>GitHub repository and contributing</h2>
+        <p>PhoneServer is open source. Browse the source, report issues, or propose changes on GitHub:</p>
+        <ul>
+          <li><a href="https://github.com/rpy2006/Phoneserver" target="_blank" rel="noopener">GitHub repository: rpy2006/Phoneserver</a></li>
+          <li><a href="https://rpy2006.github.io/Phoneserver/" target="_blank" rel="noopener">Published documentation site</a></li>
+        </ul>
+        <p>The app is a single Gradle module (<code>:app</code>) targeting Android API 24+ in Java and XML. Canonical Markdown documentation lives under <code>docs/</code>; the published site bundle is generated with <code>python3 scripts/build_docs_bundle.py</code> and verified with <code>python3 scripts/check_docs.py</code>.</p>
+        <pre><code class="language-bash">ANDROID_HOME=/tmp/android-sdk sh gradlew testDebugUnitTest lintDebug assembleDebug</code></pre>
+        <p>Contributions should keep existing resource IDs and navigation intact, add tests for new behaviour, avoid new dependencies, and never place passwords, bearer tokens or pairing codes in logs, URLs or the UI. See <a href="testing.md" target="_blank" rel="noopener">testing guidance</a> and the <a href="changelog.md" target="_blank" rel="noopener">changelog</a>.</p>
       </section>
 
       <section id="changelog" class="doc-section">

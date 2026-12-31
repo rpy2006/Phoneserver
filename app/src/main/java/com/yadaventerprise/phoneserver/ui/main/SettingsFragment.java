@@ -20,6 +20,7 @@ import com.yadaventerprise.phoneserver.data.permissions.PermissionChecker;
 import com.yadaventerprise.phoneserver.data.permissions.PermissionInventory;
 import com.yadaventerprise.phoneserver.data.storage.ContentStore;
 import com.yadaventerprise.phoneserver.service.ServerService;
+import com.yadaventerprise.phoneserver.ui.docs.DeveloperDocsActivity;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.BiometricAppLockActivity;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.HomeScreenWidgetsActivity;
 import com.yadaventerprise.phoneserver.ui.androidfeatures.QuickSettingsTileActivity;
@@ -60,6 +61,8 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.menu_button).setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).toggleDrawer();
         });
+        view.findViewById(R.id.help_button).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), DeveloperDocsActivity.class)));
 
         authSubtitle = view.findViewById(R.id.auth_subtitle);
         storageStatusIcon = view.findViewById(R.id.storage_status_icon);

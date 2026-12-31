@@ -43,6 +43,12 @@ public class ServerStats {
 
     private final AtomicLong bytesUp = new AtomicLong(0);   // received from clients (uploads, request bodies)
     private final AtomicLong bytesDown = new AtomicLong(0); // sent to clients (downloads, response bodies)
+    private final AtomicLong apiBytesUp = new AtomicLong(0);
+    private final AtomicLong apiBytesDown = new AtomicLong(0);
+    private final AtomicLong fileBytesUp = new AtomicLong(0);
+    private final AtomicLong fileBytesDown = new AtomicLong(0);
+    private final AtomicLong otherBytesUp = new AtomicLong(0);
+    private final AtomicLong otherBytesDown = new AtomicLong(0);
     private final AtomicLong requestCount = new AtomicLong(0);
     private final AtomicLong errorCount = new AtomicLong(0);
     private final AtomicLong clientErrorCount = new AtomicLong(0);
@@ -63,6 +69,12 @@ public class ServerStats {
     public void reset() {
         bytesUp.set(0);
         bytesDown.set(0);
+        apiBytesUp.set(0);
+        apiBytesDown.set(0);
+        fileBytesUp.set(0);
+        fileBytesDown.set(0);
+        otherBytesUp.set(0);
+        otherBytesDown.set(0);
         requestCount.set(0);
         errorCount.set(0);
         clientErrorCount.set(0);
@@ -78,8 +90,24 @@ public class ServerStats {
     }
 
     public void recordRequest(String ip, String userAgent, String path, int requestBodyBytes, int responseBodyBytes) {
-        bytesUp.addAndGet(requestBodyBytes);
-        bytesDown.addAndGet(responseBodyBytes);
+        long up = Math.max(0, requestBodyBytes);
+        long down = Math.max(0, responseBodyBytes);
+        bytesUp.addAndGet(up);
+        bytesDown.addAndGet(down);
+        switch (classifyTraffic(path)) {
+            case 1:
+                fileBytesUp.addAndGet(up);
+                fileBytesDown.addAndGet(down);
+                break;
+            case 2:
+                apiBytesUp.addAndGet(up);
+                apiBytesDown.addAndGet(down);
+                break;
+            default:
+                otherBytesUp.addAndGet(up);
+                otherBytesDown.addAndGet(down);
+                break;
+        }
         requestCount.incrementAndGet();
 
         String bucket = bucketPath(path);
@@ -115,6 +143,34 @@ public class ServerStats {
                 if (latency <= previous) break;
             } while (!maxLatencyMillis.compareAndSet(previous, latency));
         }
+    }
+
+    /** 1 = file uploads/downloads, 2 = API/data calls, 0 = other services. */
+    public static int classifyTraffic(String path) {
+        if (path == null || path.isEmpty()) return 0;
+        String lower = path.toLowerCase(Locale.US);
+        if (lower.startsWith("/files") || lower.startsWith("/dav") || lower.startsWith("/webdav")
+                || lower.startsWith("/share/") || lower.startsWith("/media/stream")
+                || lower.startsWith("/api/upload") || lower.contains("/files/")
+                || lower.contains("/remote/files/upload") || lower.startsWith("/api/v1/files")
+                || lower.equals("/api/v1/files")) {
+            return 1;
+        }
+        if (lower.startsWith("/api/") || lower.startsWith("/admin/api/") || lower.equals("/status")) {
+            return 2;
+        }
+        return 0;
+    }
+
+    public long getApiBytesUp() { return apiBytesUp.get(); }
+    public long getApiBytesDown() { return apiBytesDown.get(); }
+    public long getFileBytesUp() { return fileBytesUp.get(); }
+    public long getFileBytesDown() { return fileBytesDown.get(); }
+    public long getOtherBytesUp() { return otherBytesUp.get(); }
+    public long getOtherBytesDown() { return otherBytesDown.get(); }
+
+    public long getSuccessCount() {
+        return Math.max(0, requestCount.get() - errorCount.get());
     }
 
     public long getErrorCount() {
