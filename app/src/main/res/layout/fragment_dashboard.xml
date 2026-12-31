@@ -574,6 +574,115 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
+                <!-- Load Balancer (real gateway and registered node telemetry) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="18dp"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="6dp">
+
+                        <ImageView
+                            android:layout_width="@dimen/icon_size_standard"
+                            android:layout_height="@dimen/icon_size_standard"
+                            android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="10dp"
+                            android:text="Load Balancer"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/lb_dashboard_manage"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Manage nodes"
+                            android:textColor="@color/home_accent"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/touch_target_standard"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="0dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/lb_dashboard_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Gateway stopped"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/lb_dashboard_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="0 nodes · 0 requests · 0 active · 0 B in / 0 B out"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:layout_marginTop="4dp" />
+
+                    <TextView
+                        android:id="@+id/lb_dashboard_hosts_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No allowed hosts configured."
+                        android:textColor="@color/status_amber"
+                        android:textSize="11sp"
+                        android:layout_marginTop="4dp" />
+
+                    <Button
+                        android:id="@+id/lb_dashboard_toggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Start gateway"
+                        android:textAllCaps="false" />
+
+                    <com.yadaventerprise.phoneserver.ui.dashboard.LoadBalancerDistributionChart
+                        android:id="@+id/lb_dashboard_distribution_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:layout_marginTop="10dp" />
+
+                    <LinearLayout
+                        android:id="@+id/lb_dashboard_nodes_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="6dp" />
+
+                    <LinearLayout
+                        android:id="@+id/lb_dashboard_alerts_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/lb_dashboard_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No nodes registered. Open Manage nodes to add LAN or Tailscale PhoneServers."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:paddingTop="4dp" />
+                </LinearLayout>
+
                 <!-- Servers (existing useful behavior) -->
                 <LinearLayout
                     android:layout_width="match_parent"

@@ -183,6 +183,13 @@ public final class DataApi {
             AdminApi.handle(context, req, out, parts);
             return null;
         }
+        // Authenticated by a shared node secret; never reachable anonymously.
+        if (head.equals("cluster") && parts.size() >= 3
+                && "node".equals(parts.get(1)) && "health".equals(parts.get(2))) {
+            if (!enforceRateLimit(context, req, out)) return null;
+            ClusterNodeApi.handleNodeHealth(context, req, out, parts);
+            return null;
+        }
 
         // Public, non-sensitive liveness probe.
         if (head.equals("health")) {
@@ -201,6 +208,10 @@ public final class DataApi {
         }
         Auth auth = outcome.auth;
         if (auth.tokenId != null && !enforceTokenRateLimit(context, req, out, auth)) return null;
+        if (head.equals("cluster")) {
+            ClusterNodeApi.handleGateway(context, req, out, auth, parts);
+            return null;
+        }
         String concurrentTokenId = null;
         if (auth.tokenId != null) {
             if (!acquireConcurrent(context, req, out, auth)) return null;
@@ -588,7 +599,7 @@ public final class DataApi {
         throw DataException.forbidden("system write permission required");
     }
 
-    private static void requireAdmin(Auth auth) throws DataException {
+    static void requireAdmin(Auth auth) throws DataException {
         if (!auth.admin) throw DataException.forbidden("administrator access required");
     }
 

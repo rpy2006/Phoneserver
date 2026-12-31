@@ -178,6 +178,20 @@ public class ServerService extends Service {
                 com.yadaventerprise.phoneserver.data.monitor.ResourceMonitor.resetServerBaseline();
                 com.yadaventerprise.phoneserver.network.http.ConnectionMonitor.reset();
                 ServerStats.get().logServerStarted();
+                try {
+                    com.yadaventerprise.phoneserver.data.network.lb.LoadBalancerStore lbStore =
+                            com.yadaventerprise.phoneserver.data.network.lb.LoadBalancerStore.get(this);
+                    com.yadaventerprise.phoneserver.data.network.lb.LoadBalancerConfig lbConfig =
+                            lbStore.config();
+                    if (lbConfig.nodeId.isEmpty()) {
+                        lbConfig.nodeId = "phone-"
+                                + com.yadaventerprise.phoneserver.data.storage.StorageLayout.generateId();
+                        lbStore.saveConfig(lbConfig);
+                    }
+                    com.yadaventerprise.phoneserver.network.http.LoadBalancerGateway.get()
+                            .syncConfig(lbStore);
+                } catch (Exception ignored) {
+                }
                 IconSwitcher.setOnline(this, true);
                 JSONObject data = new JSONObject();
                 try {
@@ -317,6 +331,10 @@ public class ServerService extends Service {
                     .manager().processes().stopAll();
         } catch (Exception ignored) {}
         AdNetworkManager.stop(this);
+        try {
+            com.yadaventerprise.phoneserver.network.http.LoadBalancerGateway.get().stop();
+        } catch (Exception ignored) {
+        }
         if (server != null) server.stopGracefully(gracefulWaitMs);
         if (secureServer != null) {
             secureServer.stopGracefully(gracefulWaitMs);

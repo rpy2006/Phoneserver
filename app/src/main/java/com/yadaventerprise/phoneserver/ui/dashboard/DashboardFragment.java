@@ -22,6 +22,9 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.yadaventerprise.phoneserver.R;
 import com.yadaventerprise.phoneserver.data.monitor.DashboardAnalytics;
+import com.yadaventerprise.phoneserver.data.network.lb.LoadBalancerConfig;
+import com.yadaventerprise.phoneserver.data.network.lb.LoadBalancerNode;
+import com.yadaventerprise.phoneserver.data.network.lb.LoadBalancerStore;
 import com.yadaventerprise.phoneserver.data.monitor.ResourceHistoryStore;
 import com.yadaventerprise.phoneserver.data.monitor.ResourceMonitor;
 import com.yadaventerprise.phoneserver.data.monitor.ResourceSample;
@@ -35,6 +38,7 @@ import com.yadaventerprise.phoneserver.data.system.ServerRestartState;
 import com.yadaventerprise.phoneserver.data.system.ServerRestartStore;
 import com.yadaventerprise.phoneserver.data.stats.StatsSnapshot;
 import com.yadaventerprise.phoneserver.model.ServerProfile;
+import com.yadaventerprise.phoneserver.network.http.LoadBalancerGateway;
 import com.yadaventerprise.phoneserver.network.remote.RemoteApiClient;
 import com.yadaventerprise.phoneserver.service.ServerRestartManager;
 import com.yadaventerprise.phoneserver.service.ServerService;
@@ -43,6 +47,7 @@ import com.yadaventerprise.phoneserver.ui.files.FilesActivity;
 import com.yadaventerprise.phoneserver.ui.files.RemoteBrowseActivity;
 import com.yadaventerprise.phoneserver.ui.main.MainActivity;
 import com.yadaventerprise.phoneserver.ui.network.ConnectionMonitorActivity;
+import com.yadaventerprise.phoneserver.ui.network.LoadBalancerActivity;
 import com.yadaventerprise.phoneserver.ui.system.SystemManagementActivity;
 import com.yadaventerprise.phoneserver.ui.servers.AddServerActivity;
 import com.yadaventerprise.phoneserver.ui.servers.ServersListActivity;
@@ -55,6 +60,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -125,6 +132,7 @@ public class DashboardFragment extends Fragment {
         public void run() {
             pollAllServers();
             refreshAdvancedAnalytics(false);
+            refreshLoadBalancer();
             handler.postDelayed(this, POLL_INTERVAL_MS);
         }
     };
@@ -162,6 +170,10 @@ public class DashboardFragment extends Fragment {
         TextView activityViewAll;
         TextView healthCpu, healthRam, healthStorage, healthStorageExternal;
         TextView healthBattery, healthTemp, healthNetwork, healthScopeNote;
+        TextView lbStatus, lbSummary, lbHostsHint, lbEmpty;
+        Button lbToggle;
+        LoadBalancerDistributionChart lbChart;
+        android.widget.LinearLayout lbNodesContainer, lbAlertsContainer;
     }
 
     @Nullable
@@ -243,6 +255,14 @@ public class DashboardFragment extends Fragment {
         refs.healthTemp = view.findViewById(R.id.health_temp_value);
         refs.healthNetwork = view.findViewById(R.id.health_network_value);
         refs.healthScopeNote = view.findViewById(R.id.health_scope_note);
+        refs.lbStatus = view.findViewById(R.id.lb_dashboard_status);
+        refs.lbSummary = view.findViewById(R.id.lb_dashboard_summary);
+        refs.lbHostsHint = view.findViewById(R.id.lb_dashboard_hosts_hint);
+        refs.lbEmpty = view.findViewById(R.id.lb_dashboard_empty);
+        refs.lbToggle = view.findViewById(R.id.lb_dashboard_toggle);
+        refs.lbChart = view.findViewById(R.id.lb_dashboard_distribution_chart);
+        refs.lbNodesContainer = view.findViewById(R.id.lb_dashboard_nodes_container);
+        refs.lbAlertsContainer = view.findViewById(R.id.lb_dashboard_alerts_container);
 
         refreshButton = view.findViewById(R.id.refresh_button);
         view.findViewById(R.id.menu_button).setOnClickListener(v -> toggleDrawer());
@@ -254,6 +274,9 @@ public class DashboardFragment extends Fragment {
                 startActivity(new Intent(getContext(), ConnectionMonitorActivity.class)));
         refs.activityViewAll.setOnClickListener(v ->
                 startActivity(new Intent(getContext(), SystemManagementActivity.class)));
+        view.findViewById(R.id.lb_dashboard_manage).setOnClickListener(v ->
+                startActivity(new Intent(getContext(), LoadBalancerActivity.class)));
+        refs.lbToggle.setOnClickListener(v -> toggleLoadBalancerGateway());
         refs.trafficFilter1h.setOnClickListener(v -> selectWindow(WINDOW_1H));
         refs.trafficFilter6h.setOnClickListener(v -> selectWindow(WINDOW_6H));
         refs.trafficFilter24h.setOnClickListener(v -> selectWindow(WINDOW_24H));
@@ -273,6 +296,7 @@ public class DashboardFragment extends Fragment {
         super.onResume();
         buildServerCards(); // rebuild in case servers were added/removed elsewhere
         refreshAdvancedAnalytics(true);
+        refreshLoadBalancer();
         handler.post(pollRunnable);
     }
 
@@ -413,6 +437,7 @@ public class DashboardFragment extends Fragment {
         startRefreshAnimation();
         lastHistorySampleAt = 0;
         refreshAdvancedAnalytics(true);
+        refreshLoadBalancer();
 
         int pending = 0;
         for (ServerCardHolder holder : cardHolders) {
@@ -506,6 +531,111 @@ public class DashboardFragment extends Fragment {
         }
         message = message.replaceAll("[\\r\\n\\t]+", " ").trim();
         return message.length() > 160 ? message.substring(0, 160) : message;
+    }
+
+    /** Renders live gateway status, real per-node traffic and health alerts. */
+    private void refreshLoadBalancer() {
+        Context context = getContext();
+        if (context == null || refs == null || refs.lbStatus == null) return;
+        LoadBalancerStore store = LoadBalancerStore.get(context.getApplicationContext());
+        LoadBalancerGateway gateway = LoadBalancerGateway.get();
+        gateway.syncConfig(store);
+        JSONObject snapshot = gateway.snapshot(store);
+        boolean enabled = snapshot.optBoolean("gatewayEnabled", false);
+        boolean running = snapshot.optBoolean("gatewayRunning", false);
+        refs.lbStatus.setText(running
+                ? "Gateway running · " + snapshot.optString("policy", "")
+                : (enabled ? "Gateway enabled, server offline" : "Gateway stopped"));
+        refs.lbToggle.setText(enabled ? "Stop gateway" : "Start gateway");
+
+        JSONObject totals = snapshot.optJSONObject("stats");
+        int hosts = snapshot.optJSONArray("allowedHosts") == null
+                ? 0 : snapshot.optJSONArray("allowedHosts").length();
+        long requests = totals == null ? 0 : totals.optLong("requestsTotal", 0);
+        long bytesIn = totals == null ? 0 : totals.optLong("bytesIn", 0);
+        long bytesOut = totals == null ? 0 : totals.optLong("bytesOut", 0);
+        refs.lbSummary.setText(String.format(Locale.US,
+                "%d nodes (%d healthy, %d unhealthy) · %d requests · %d active · %.1f MB in / %.1f MB out",
+                snapshot.optInt("totalNodes", 0), snapshot.optInt("healthyNodes", 0),
+                snapshot.optInt("unhealthyNodes", 0), requests,
+                totals == null ? 0 : totals.optInt("activeConnections", 0),
+                bytesIn / (1024d * 1024d), bytesOut / (1024d * 1024d)));
+        refs.lbHostsHint.setText(hosts == 0
+                ? "No allowed hosts configured — traffic is not proxied until a LAN/Tailscale host is added."
+                : hosts + " allowed host(s) configured");
+
+        JSONArray nodes = snapshot.optJSONArray("nodes");
+        JSONArray distribution = totals == null ? null : totals.optJSONArray("distribution");
+        List<LoadBalancerDistributionChart.Entry> entries = new ArrayList<>();
+        refs.lbNodesContainer.removeAllViews();
+        if (nodes != null) {
+            for (int i = 0; i < nodes.length(); i++) {
+                JSONObject node = nodes.optJSONObject(i);
+                if (node == null) continue;
+                String id = node.optString("id", "");
+                long nodeRequests = 0;
+                if (distribution != null) {
+                    for (int j = 0; j < distribution.length(); j++) {
+                        JSONObject d = distribution.optJSONObject(j);
+                        if (d != null && id.equals(d.optString("id", ""))) {
+                            nodeRequests = d.optLong("requests", 0);
+                            break;
+                        }
+                    }
+                }
+                entries.add(LoadBalancerDistributionChart.fromNode(
+                        LoadBalancerNode.fromJson(node), nodeRequests));
+                TextView row = new TextView(context);
+                row.setText(String.format(Locale.US, "%s · %s · %s:%d · CPU %d%% · RAM %d%% · %d ms · %d req",
+                        node.optString("name", "Node"), node.optString("healthStatus", "checking"),
+                        node.optString("host", ""), node.optInt("port", 8080),
+                        node.optInt("cpuPercent", -1), node.optInt("ramPercent", -1),
+                        node.optInt("responseTimeMs", -1), nodeRequests));
+                row.setTextColor(androidx.core.content.ContextCompat.getColor(context,
+                        LoadBalancerNode.HEALTHY.equals(node.optString("healthStatus"))
+                                ? R.color.home_text_primary : R.color.status_amber));
+                row.setTextSize(12f);
+                row.setPadding(0, 4, 0, 4);
+                refs.lbNodesContainer.addView(row);
+            }
+        }
+        refs.lbEmpty.setVisibility(nodes != null && nodes.length() > 0
+                ? View.GONE : View.VISIBLE);
+        refs.lbChart.setEntries(entries);
+
+        refs.lbAlertsContainer.removeAllViews();
+        JSONArray alerts = totals == null ? null : totals.optJSONArray("alerts");
+        int shownAlerts = 0;
+        if (alerts != null) {
+            for (int i = 0; i < alerts.length() && shownAlerts < 3; i++) {
+                JSONObject alert = alerts.optJSONObject(i);
+                if (alert == null) continue;
+                TextView row = new TextView(context);
+                row.setText(alert.optString("level", "info").toUpperCase(Locale.US)
+                        + " · " + alert.optString("message", ""));
+                row.setTextColor(androidx.core.content.ContextCompat.getColor(context,
+                        "error".equals(alert.optString("level"))
+                                ? R.color.offline_red : R.color.home_text_secondary));
+                row.setTextSize(11f);
+                row.setPadding(0, 3, 0, 3);
+                refs.lbAlertsContainer.addView(row);
+                shownAlerts++;
+            }
+        }
+    }
+
+    private void toggleLoadBalancerGateway() {
+        Context context = getContext();
+        if (context == null) return;
+        LoadBalancerStore store = LoadBalancerStore.get(context.getApplicationContext());
+        LoadBalancerConfig config = store.config();
+        config.gatewayEnabled = !config.gatewayEnabled;
+        store.saveConfig(config);
+        LoadBalancerGateway.get().syncConfig(store);
+        refreshLoadBalancer();
+        Toast.makeText(context, config.gatewayEnabled
+                        ? "Gateway enabled (add allowed hosts if none configured)"
+                        : "Gateway stopped", Toast.LENGTH_SHORT).show();
     }
 
     /**

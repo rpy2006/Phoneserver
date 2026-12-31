@@ -1,0 +1,548 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/home_bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="28dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="14dp">
+
+            <ImageButton
+                android:id="@+id/back_button"
+                android:layout_width="@dimen/touch_target_standard"
+                android:layout_height="@dimen/touch_target_standard"
+                android:layout_marginStart="-12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:padding="@dimen/icon_toolbar_padding"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_back_arrow" app:tint="@color/icon_mint" android:tag="ui_icon" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="Load Balancer"
+                android:textColor="@color/drawer_text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/refresh_button"
+                android:layout_width="@dimen/touch_target_standard"
+                android:layout_height="@dimen/touch_target_standard"
+                android:layout_marginEnd="-12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/dashboard_refresh"
+                android:padding="@dimen/icon_toolbar_padding"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_refresh" app:tint="@color/icon_mint" android:tag="ui_icon" />
+        </LinearLayout>
+
+        <!-- Gateway status and measured totals -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_home_card"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:id="@+id/lb_gateway_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Gateway stopped"
+                android:textColor="@color/home_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/lb_summary_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="0 nodes · 0 requests · 0 active"
+                android:textColor="@color/home_text_secondary"
+                android:textSize="12sp"
+                android:layout_marginTop="4dp" />
+
+            <TextView
+                android:id="@+id/lb_allowed_hosts_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Allowed hosts: none. Add this device's LAN address below before enabling traffic."
+                android:textColor="@color/status_amber"
+                android:textSize="12sp"
+                android:layout_marginTop="6dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="12dp">
+
+                <Button
+                    android:id="@+id/lb_toggle_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Start gateway"
+                    android:textAllCaps="false" />
+
+                <Button
+                    android:id="@+id/lb_use_lan_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Allow this LAN address"
+                    android:textAllCaps="false" />
+            </LinearLayout>
+
+            <com.yadaventerprise.phoneserver.ui.dashboard.LoadBalancerDistributionChart
+                android:id="@+id/lb_distribution_chart"
+                android:layout_width="match_parent"
+                android:layout_height="160dp"
+                android:layout_marginTop="12dp" />
+        </LinearLayout>
+
+        <!-- Gateway configuration -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_home_card"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Routing policy"
+                android:textColor="@color/home_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <Spinner
+                android:id="@+id/lb_policy_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_standard" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Allowed Host headers (comma-separated LAN IPs or *.ts.net names)"
+                android:textColor="@color/home_text_secondary"
+                android:textSize="12sp"
+                android:layout_marginTop="12dp" />
+
+            <EditText
+                android:id="@+id/lb_allowed_hosts_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="192.168.1.8"
+                android:inputType="text"
+                android:maxLines="2"
+                android:textColor="@color/home_text_primary"
+                android:textColorHint="@color/home_text_secondary"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="6dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Health interval (s)"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/lb_health_interval_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="10"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="6dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Failure threshold"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/lb_failure_threshold_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="3"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="6dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Connect timeout (ms)"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/lb_connect_timeout_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="3000"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="6dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Request timeout (ms)"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/lb_read_timeout_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="20000"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="6dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Safe retries (0-2)"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/lb_max_retries_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="1"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="6dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Max active connections"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/lb_max_connections_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="32"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/lb_save_config_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Save routing settings"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <!-- Add a registered node -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_home_card"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Add remote PhoneServer node"
+                android:textColor="@color/home_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <EditText
+                android:id="@+id/lb_node_name_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Node name (e.g. Bedroom Phone)"
+                android:inputType="textCapWords"
+                android:textColor="@color/home_text_primary"
+                android:textColorHint="@color/home_text_secondary" />
+
+            <EditText
+                android:id="@+id/lb_node_host_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="LAN IPv4 or Tailscale MagicDNS (*.ts.net)"
+                android:inputType="textUri"
+                android:textColor="@color/home_text_primary"
+                android:textColorHint="@color/home_text_secondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="6dp">
+
+                <EditText
+                    android:id="@+id/lb_node_port_input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Port"
+                    android:inputType="number"
+                    android:text="8080"
+                    android:textColor="@color/home_text_primary"
+                    android:layout_marginEnd="8dp" />
+
+                <EditText
+                    android:id="@+id/lb_node_weight_input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Weight 1-10"
+                    android:inputType="number"
+                    android:text="1"
+                    android:textColor="@color/home_text_primary" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/lb_node_secure_check"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Node uses HTTPS (TLS)"
+                android:textColor="@color/home_text_primary" />
+
+            <EditText
+                android:id="@+id/lb_node_fingerprint_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Optional SHA-256 certificate fingerprint"
+                android:inputType="text"
+                android:textColor="@color/home_text_primary"
+                android:textColorHint="@color/home_text_secondary"
+                android:visibility="gone" />
+
+            <EditText
+                android:id="@+id/lb_node_secret_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Shared secret (generate or paste from remote node)"
+                android:inputType="textPassword"
+                android:textColor="@color/home_text_primary"
+                android:textColorHint="@color/home_text_secondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp">
+
+                <Button
+                    android:id="@+id/lb_generate_secret_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Generate secret"
+                    android:textAllCaps="false" />
+
+                <Button
+                    android:id="@+id/lb_add_node_button"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:text="Register node"
+                    android:textAllCaps="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Local node role -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_home_card"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="This device as a cluster node"
+                android:textColor="@color/home_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Only a gateway holding the matching secret can read this device's telemetry. The secret is stored as a SHA-256 hash here."
+                android:textColor="@color/home_text_secondary"
+                android:textSize="12sp"
+                android:layout_marginTop="4dp" />
+
+            <CheckBox
+                android:id="@+id/lb_local_enabled_check"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Accept authenticated gateway probes"
+                android:textColor="@color/home_text_primary" />
+
+            <Button
+                android:id="@+id/lb_local_secret_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Configure local node secret"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <!-- Registered nodes -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_home_card"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Registered nodes"
+                android:textColor="@color/home_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <LinearLayout
+                android:id="@+id/lb_nodes_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/lb_nodes_empty_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No nodes registered yet."
+                android:textColor="@color/home_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Health alerts -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_home_card"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Health &amp; failover alerts"
+                android:textColor="@color/home_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp" />
+
+            <LinearLayout
+                android:id="@+id/lb_alerts_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/lb_alerts_empty_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No health events recorded."
+                android:textColor="@color/home_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -12,6 +12,7 @@
 - [Stage 6: Tunnel Manager (Tailscale and WireGuard)](stage6-tailscale-wireguard.md)
 - [Stage 7: Final status, API contract and tests](stage7-final-status.md)
 - [Tailscale Remote Access](tailscale-links.md)
+- [Load Balancer and Multi-Node Traffic Distribution](load-balancer.md)
 - [API reference](api-reference.md)
 
 This section tracks the incremental Advanced Networking module. It is an
@@ -33,6 +34,7 @@ network dependency is introduced.
 | IP Access Rules | Implemented | Allow/block exact IPs and IPv4 CIDRs, temporary/permanent, enforced before protected routes. |
 | Device Pairing | Implemented (existing remote pairing) | `/api/v1/remote/pairing/*` hashed short-lived codes, approval/consume flow; QR contains no reusable secret. |
 | Network Profiles | Implemented | Encrypted snapshots with validation and rollback on failed apply. |
+| Load Balancer | Implemented | Single-listener gateway with authenticated node probes, four routing policies, failover, streaming and WebSocket relay; see the [load balancer guide](load-balancer.md). |
 
 Detailed reports: [Stage 1](stage1-network-overview-remote-access.md),
 [Stage 2](stage2-diagnostics-connection-monitor.md),

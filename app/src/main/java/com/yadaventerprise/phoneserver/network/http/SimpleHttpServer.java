@@ -270,6 +270,9 @@ public class SimpleHttpServer {
         String tokenId = "";
         boolean blocked;
         boolean quotaReserved;
+        /** Set for live client connections so the load balancer can tunnel WebSockets. */
+        java.net.Socket socket;
+        java.io.InputStream rawInput;
     }
 
     private static final ThreadLocal<Request> CURRENT_REQUEST = new ThreadLocal<>();
@@ -410,8 +413,13 @@ public class SimpleHttpServer {
 
     // ---- connection handling ----
 
+    /** Common byte counter exposed to the load-balancer forwarder. */
+    interface CountingStream {
+        long count();
+    }
+
     /** Wraps the socket's InputStream just to count bytes actually read from a client. */
-    private static class CountingInputStream extends InputStream {
+    private static class CountingInputStream extends InputStream implements CountingStream {
         private final InputStream delegate;
         private long count = 0;
 
@@ -439,13 +447,14 @@ public class SimpleHttpServer {
             return read;
         }
 
-        long count() {
+        @Override
+        public long count() {
             return count;
         }
     }
 
     /** Wraps the socket's OutputStream just to count bytes written, for real traffic stats. */
-    private static class CountingOutputStream extends OutputStream {
+    private static class CountingOutputStream extends OutputStream implements CountingStream {
         private final OutputStream delegate;
         private long count = 0;
 
@@ -472,7 +481,8 @@ public class SimpleHttpServer {
             delegate.flush();
         }
 
-        long count() {
+        @Override
+        public long count() {
             return count;
         }
     }
@@ -492,6 +502,8 @@ public class SimpleHttpServer {
             req.startedAtMillis = started;
             out = new CountingOutputStream(s.getOutputStream());
             req.remoteIp = s.getInetAddress() != null ? s.getInetAddress().getHostAddress() : "unknown";
+            req.socket = s;
+            req.rawInput = in;
             ConnectionMonitor.update(record, req.method, req.path, in.count());
             CURRENT_REQUEST.set(req);
 
@@ -687,6 +699,14 @@ public class SimpleHttpServer {
         if (!zeroTrust.allowed) {
             writeResponse(out, zeroTrust.status, "application/json",
                     ZeroTrustPipeline.denialJson(zeroTrust).getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        // Load-balancing gateway: only for explicitly allowed hosts, never for
+        // local management routes. Forwards real requests to authenticated
+        // PhoneServer nodes; unmatched hosts continue to local routes.
+        if (LoadBalancerGateway.get().handle(appContext, req, req.socket,
+                req.rawInput, out)) {
             return;
         }
 
