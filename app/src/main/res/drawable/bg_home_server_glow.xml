@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft emerald radial glow behind the illustrated Home server rack. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="54dp"
+        android:startColor="#332ECC71"
+        android:centerColor="#1A2ECC71"
+        android:endColor="#002ECC71" />
+</shape>

@@ -330,9 +330,9 @@
                         android:orientation="horizontal"
                         android:gravity="center"
                         android:layout_marginTop="10dp">
-                        <View android:layout_width="14dp" android:layout_height="4dp" android:background="@color/home_accent" />
+                        <View android:layout_width="14dp" android:layout_height="4dp" android:background="@color/gauge_green" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Upload" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginStart="6dp" android:layout_marginEnd="20dp" />
-                        <View android:layout_width="14dp" android:layout_height="4dp" android:background="#A5D6A7" />
+                        <View android:layout_width="14dp" android:layout_height="4dp" android:background="@color/gauge_teal" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Download" android:textColor="@color/home_text_secondary" android:textSize="12sp" android:layout_marginStart="6dp" />
                     </LinearLayout>
 

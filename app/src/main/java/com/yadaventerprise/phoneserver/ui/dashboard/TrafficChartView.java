@@ -29,12 +29,12 @@ public class TrafficChartView extends View {
     public TrafficChartView(Context context, AttributeSet attrs) {
         super(context, attrs);
 
-        uploadPaint.setColor(getResources().getColor(R.color.home_accent));
+        uploadPaint.setColor(getResources().getColor(R.color.gauge_green));
         uploadPaint.setStyle(Paint.Style.STROKE);
         uploadPaint.setStrokeWidth(4f);
         uploadPaint.setStrokeJoin(Paint.Join.ROUND);
 
-        downloadPaint.setColor(0xFFA5D6A7); // lighter green
+        downloadPaint.setColor(getResources().getColor(R.color.gauge_teal));
         downloadPaint.setStyle(Paint.Style.STROKE);
         downloadPaint.setStrokeWidth(4f);
         downloadPaint.setStrokeJoin(Paint.Join.ROUND);

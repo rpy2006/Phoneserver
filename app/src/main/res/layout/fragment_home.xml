@@ -144,154 +144,617 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="14dp"
                 android:paddingBottom="24dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Overview"
-                    android:textColor="@color/home_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="10dp" />
-
+                <!-- Local Server Card: illustrated rack + live server state -->
                 <LinearLayout
+                    android:id="@+id/local_server_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginBottom="24dp">
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/bg_home_server_card"
+                    android:elevation="4dp"
+                    android:padding="14dp"
+                    android:layout_marginBottom="14dp">
+
+                    <FrameLayout
+                        android:layout_width="100dp"
+                        android:layout_height="124dp"
+                        android:layout_marginEnd="10dp">
+
+                        <View
+                            android:id="@+id/home_server_glow"
+                            android:layout_width="108dp"
+                            android:layout_height="108dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_home_server_glow" />
+
+                        <ImageView
+                            android:layout_width="88dp"
+                            android:layout_height="104dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Server rack illustration"
+                            android:src="@drawable/home_server_rack" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginEnd="8dp">
+                        android:orientation="vertical">
 
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_home_icon_circle">
-                            <ImageView
-                                android:layout_width="@dimen/icon_size_standard"
-                                android:layout_height="@dimen/icon_size_standard"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:id="@+id/stat_servers_count"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="1"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:background="@drawable/bg_home_icon_circle"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="10dp"
+                            android:paddingTop="3dp"
+                            android:paddingBottom="3dp">
+
+                            <View
+                                android:id="@+id/local_status_dot"
+                                android:layout_width="9dp"
+                                android:layout_height="9dp"
+                                android:background="@drawable/bg_home_status_dot"
+                                android:backgroundTint="@color/offline_red" />
+
+                            <TextView
+                                android:id="@+id/local_status_text"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="Offline"
+                                android:textColor="@color/home_text_secondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Local Server"
                             android:textColor="@color/home_text_primary"
-                            android:textSize="26sp"
+                            android:textSize="18sp"
                             android:textStyle="bold"
-                            android:layout_marginTop="12dp" />
+                            android:layout_marginTop="8dp" />
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:id="@+id/local_address_text"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Servers"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/stat_servers_status"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="● Running"
-                            android:textColor="@color/home_text_primary"
+                            android:background="@drawable/bg_home_address_ripple"
+                            android:clickable="true"
+                            android:contentDescription="Open server address in browser"
+                            android:focusable="true"
+                            android:fontFamily="monospace"
+                            android:maxLines="1"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="Not running"
+                            android:textColor="@color/home_accent"
                             android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="4dp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:background="@drawable/bg_home_card"
-                        android:padding="18dp"
-                        android:layout_marginStart="8dp">
-
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_home_icon_circle">
-                            <ImageView
-                                android:layout_width="@dimen/icon_size_standard"
-                                android:layout_height="@dimen/icon_size_standard"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_folder" app:tint="@color/icon_mint" android:tag="ui_icon" />
-                        </FrameLayout>
+                            android:layout_marginTop="2dp" />
 
                         <TextView
-                            android:id="@+id/stat_files_count"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/local_uptime_text"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="26sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="12dp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Files shared"
-                            android:textColor="@color/home_text_primary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="This device"
+                            android:text=""
                             android:textColor="@color/home_text_secondary"
-                            android:textSize="12sp"
-                            android:layout_marginTop="4dp" />
+                            android:textSize="11sp"
+                            android:layout_marginTop="2dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginTop="10dp">
+
+                            <Button
+                                android:id="@+id/local_manage_button"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1.35"
+                                android:background="@drawable/bg_button_green"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:maxLines="1"
+                                android:minHeight="44dp"
+                                android:minWidth="0dp"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
+                                android:text="Manage Server"
+                                android:textAllCaps="false"
+                                android:textColor="@color/app_bg"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="13sp"
+                                app:autoSizeMinTextSize="10sp"
+                                app:autoSizeStepGranularity="1sp"
+                                app:autoSizeTextType="uniform" />
+
+                            <Button
+                                android:id="@+id/local_toggle_button"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                app:strokeColor="@color/home_accent"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="0.85"
+                                android:layout_marginStart="8dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:maxLines="1"
+                                android:minHeight="44dp"
+                                android:minWidth="0dp"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="Start"
+                                android:textAllCaps="false"
+                                android:textColor="@color/home_accent"
+                                android:textSize="13sp"
+                                app:autoSizeMaxTextSize="13sp"
+                                app:autoSizeMinTextSize="10sp"
+                                app:autoSizeStepGranularity="1sp"
+                                app:autoSizeTextType="uniform" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Digital Metric Cluster: four equal-width circular gauges -->
+                <LinearLayout
+                    android:id="@+id/home_metric_cluster"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:background="@drawable/bg_home_metric_card"
+                        android:elevation="2dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:layout_marginEnd="5dp">
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="86dp">
+
+                            <com.yadaventerprise.phoneserver.ui.main.CircularGaugeView
+                                android:id="@+id/gauge_cpu"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:gravity="center">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="CPU"
+                                    android:src="@drawable/gauge_cpu" />
+
+                                <TextView
+                                    android:id="@+id/home_cpu_percent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="--"
+                                    android:textColor="@color/home_text_primary"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold"
+                                    android:layout_marginTop="2dp" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="CPU"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:background="@drawable/bg_home_metric_card"
+                        android:elevation="2dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_marginEnd="3dp">
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="86dp">
+
+                            <com.yadaventerprise.phoneserver.ui.main.CircularGaugeView
+                                android:id="@+id/gauge_ram"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:gravity="center">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="RAM"
+                                    android:src="@drawable/gauge_ram" />
+
+                                <TextView
+                                    android:id="@+id/home_ram_percent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="--"
+                                    android:textColor="@color/home_text_primary"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold"
+                                    android:layout_marginTop="2dp" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="RAM"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:background="@drawable/bg_home_metric_card"
+                        android:elevation="2dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="2dp">
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="86dp">
+
+                            <com.yadaventerprise.phoneserver.ui.main.CircularGaugeView
+                                android:id="@+id/gauge_storage"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:gravity="center">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="Storage"
+                                    android:src="@drawable/gauge_storage" />
+
+                                <TextView
+                                    android:id="@+id/home_storage_percent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="--"
+                                    android:textColor="@color/home_text_primary"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold"
+                                    android:layout_marginTop="2dp" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Storage"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:background="@drawable/bg_home_metric_card"
+                        android:elevation="2dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:layout_marginStart="5dp">
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="86dp">
+
+                            <com.yadaventerprise.phoneserver.ui.main.CircularGaugeView
+                                android:id="@+id/gauge_battery"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:gravity="center">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="Battery"
+                                    android:src="@drawable/gauge_battery" />
+
+                                <TextView
+                                    android:id="@+id/home_battery_percent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="--"
+                                    android:textColor="@color/home_text_primary"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold"
+                                    android:layout_marginTop="2dp" />
+                            </LinearLayout>
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Battery"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Traffic Overview -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="16dp"
+                    android:layout_marginBottom="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Traffic Overview"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="10dp">
+
+                        <TextView
+                            android:id="@+id/home_traffic_down_speed"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="↓ --/s"
+                            android:textColor="@color/gauge_teal"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/home_traffic_up_speed"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="end"
+                            android:text="↑ --/s"
+                            android:textColor="@color/home_accent"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/home_traffic_total"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="PhoneServer total: 0 B"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:layout_marginTop="2dp" />
+
+                    <TextView
+                        android:id="@+id/home_traffic_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No traffic samples yet. Keep Home open to collect real history."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:paddingTop="12dp"
+                        android:gravity="center" />
+
+                    <com.yadaventerprise.phoneserver.ui.dashboard.TrafficChartView
+                        android:id="@+id/home_traffic_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="140dp"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+
+                <!-- API Activity -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="16dp"
+                    android:layout_marginBottom="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="API Activity"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="10dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/home_api_total"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/home_text_primary"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Total requests"
+                                android:textColor="@color/home_text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/home_api_success"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/gauge_green"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Successful"
+                                android:textColor="@color/home_text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/home_api_errors"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/offline_red"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Errors"
+                                android:textColor="@color/home_text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Connected Clients -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="12dp">
+                    android:background="@drawable/bg_home_card"
+                    android:padding="16dp"
+                    android:layout_marginBottom="14dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Servers"
-                        android:textColor="@color/home_text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Connected Clients"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/home_clients_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0 active"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="12sp"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/see_all_button"
+                        android:id="@+id/home_clients_view_all"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="See all"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/touch_target_standard"
+                        android:paddingStart="8dp"
+                        android:text="View all"
                         android:textColor="@color/home_accent"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <!-- Recent Activity -->
                 <LinearLayout
-                    android:id="@+id/local_server_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:background="@drawable/bg_home_card"
-                    android:padding="18dp"
+                    android:padding="16dp"
                     android:layout_marginBottom="14dp">
 
                     <LinearLayout
@@ -300,111 +763,47 @@
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
 
-                        <FrameLayout
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:background="@drawable/bg_home_icon_circle">
-                            <ImageView
-                                android:layout_width="28dp"
-                                android:layout_height="28dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_server_stack" app:tint="@color/icon_mint" android:tag="ui_icon" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:layout_marginStart="14dp">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Local Server"
-                                android:textColor="@color/home_text_primary"
-                                android:textSize="17sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/local_address_text"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="Not running"
-                                android:textColor="@color/home_text_secondary"
-                                android:textSize="13sp"
-                                android:layout_marginTop="2dp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="14dp">
-
-                        <View
-                            android:id="@+id/local_status_dot"
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:background="@drawable/bg_dot"
-                            android:backgroundTint="@color/offline_red" />
-
                         <TextView
-                            android:id="@+id/local_status_text"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:layout_marginStart="6dp"
-                            android:text="Offline"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="13sp"
+                            android:text="Recent Activity"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/local_uptime_text"
+                            android:id="@+id/home_activity_view_all"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text=""
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="12sp" />
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/touch_target_standard"
+                            android:paddingStart="8dp"
+                            android:text="View all"
+                            android:textColor="@color/home_accent"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
+                        android:id="@+id/home_activity_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="14dp">
+                        android:orientation="vertical"
+                        android:layout_marginTop="6dp" />
 
-                        <Button
-                            android:id="@+id/local_toggle_button"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            app:strokeColor="@color/home_accent"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="8dp"
-                            android:textColor="@color/home_accent"
-                            android:text="Start" />
-
-                        <Button
-                            android:id="@+id/local_manage_button"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:backgroundTint="@color/home_accent"
-                            android:textColor="@color/home_surface"
-                            android:text="Manage" />
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/home_activity_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No recent server events."
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp"
+                        android:paddingTop="8dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/remote_servers_container"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-
+                <!-- Quick Actions -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -412,8 +811,8 @@
                     android:textColor="@color/home_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginBottom="12dp" />
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="10dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -428,6 +827,7 @@
                         android:orientation="vertical"
                         android:gravity="center"
                         android:background="@drawable/bg_home_tile"
+                        android:minHeight="@dimen/touch_target_standard"
                         android:padding="12dp"
                         android:layout_marginEnd="6dp">
 
@@ -460,6 +860,7 @@
                         android:orientation="vertical"
                         android:gravity="center"
                         android:background="@drawable/bg_home_tile"
+                        android:minHeight="@dimen/touch_target_standard"
                         android:padding="12dp"
                         android:layout_marginStart="6dp"
                         android:layout_marginEnd="6dp">
@@ -494,6 +895,7 @@
                         android:orientation="vertical"
                         android:gravity="center"
                         android:background="@drawable/bg_home_tile"
+                        android:minHeight="@dimen/touch_target_standard"
                         android:padding="12dp"
                         android:layout_marginStart="6dp"
                         android:layout_marginEnd="6dp">
@@ -527,6 +929,7 @@
                         android:orientation="vertical"
                         android:gravity="center"
                         android:background="@drawable/bg_home_tile"
+                        android:minHeight="@dimen/touch_target_standard"
                         android:padding="12dp"
                         android:layout_marginStart="6dp">
 
@@ -551,6 +954,102 @@
                             android:layout_marginTop="8dp" />
                     </LinearLayout>
                 </LinearLayout>
+
+                <!-- Existing remote servers and library summary -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="10dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Remote servers"
+                        android:textColor="@color/home_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/see_all_button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/touch_target_standard"
+                        android:paddingStart="8dp"
+                        android:text="See all"
+                        android:textColor="@color/home_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_home_card"
+                    android:padding="12dp"
+                    android:layout_marginBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/stat_servers_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="1"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Servers"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp" />
+                        <TextView
+                            android:id="@+id/stat_servers_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="● Stopped"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/stat_files_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="@color/home_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Files shared"
+                            android:textColor="@color/home_text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/remote_servers_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
 
             </LinearLayout>
         </ScrollView>

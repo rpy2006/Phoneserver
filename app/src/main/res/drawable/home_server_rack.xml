@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Illustration: compact 2D server rack with emerald status lighting. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="112dp"
+    android:viewportWidth="96"
+    android:viewportHeight="112">
+
+    <!-- Rack shadow -->
+    <path
+        android:fillColor="#0A100C"
+        android:pathData="M18,102 L78,102 L82,107 L14,107 Z" />
+
+    <!-- Outer rack frame -->
+    <path
+        android:fillColor="#15231B"
+        android:strokeColor="#3A6B50"
+        android:strokeWidth="1.6"
+        android:pathData="M16,8 Q16,4 20,4 L76,4 Q80,4 80,8 L80,99 Q80,103 76,103 L20,103 Q16,103 16,99 Z" />
+
+    <!-- Inner mounting rails -->
+    <path
+        android:fillColor="#1E3327"
+        android:pathData="M21,11 L25,11 L25,96 L21,96 Z M71,11 L75,11 L75,96 L71,96 Z" />
+
+    <!-- Top unit -->
+    <path
+        android:fillColor="#1B2D22"
+        android:strokeColor="#2E513D"
+        android:strokeWidth="1"
+        android:pathData="M27,13 L69,13 Q71,13 71,15 L71,34 Q71,36 69,36 L27,36 Q25,36 25,34 L25,15 Q25,13 27,13 Z" />
+    <path android:fillColor="#0E1A13" android:pathData="M30,18 L52,18 L52,20 L30,20 Z M30,23 L48,23 L48,25 L30,25 Z M30,28 L52,28 L52,30 L30,30 Z" />
+    <path android:fillColor="#2ECC71" android:pathData="M61,18.5 a2.5,2.5 0,1 1,0 5 a2.5,2.5 0,1 1,0 -5 Z" />
+    <path android:fillColor="#2DD4BF" android:pathData="M65,18.5 a2.5,2.5 0,1 1,0 5 a2.5,2.5 0,1 1,0 -5 Z" />
+
+    <!-- Middle unit -->
+    <path
+        android:fillColor="#1B2D22"
+        android:strokeColor="#2E513D"
+        android:strokeWidth="1"
+        android:pathData="M27,41 L69,41 Q71,41 71,43 L71,62 Q71,64 69,64 L27,64 Q25,64 25,62 L25,43 Q25,41 27,41 Z" />
+    <path android:fillColor="#0E1A13" android:pathData="M30,46 L52,46 L52,48 L30,48 Z M30,51 L48,51 L48,53 L30,53 Z M30,56 L52,56 L52,58 L30,58 Z" />
+    <path android:fillColor="#2ECC71" android:pathData="M61,46.5 a2.5,2.5 0,1 1,0 5 a2.5,2.5 0,1 1,0 -5 Z" />
+    <path android:fillColor="#79C99D" android:pathData="M65,46.5 a2.5,2.5 0,1 1,0 5 a2.5,2.5 0,1 1,0 -5 Z" />
+
+    <!-- Bottom unit -->
+    <path
+        android:fillColor="#1B2D22"
+        android:strokeColor="#2E513D"
+        android:strokeWidth="1"
+        android:pathData="M27,69 L69,69 Q71,69 71,71 L71,90 Q71,92 69,92 L27,92 Q25,92 25,90 L25,71 Q25,69 27,69 Z" />
+    <path android:fillColor="#0E1A13" android:pathData="M30,74 L52,74 L52,76 L30,76 Z M30,79 L48,79 L48,81 L30,81 Z M30,84 L52,84 L52,86 L30,86 Z" />
+    <path android:fillColor="#2ECC71" android:pathData="M61,74.5 a2.5,2.5 0,1 1,0 5 a2.5,2.5 0,1 1,0 -5 Z" />
+    <path android:fillColor="#F2B544" android:pathData="M65,74.5 a2.5,2.5 0,1 1,0 5 a2.5,2.5 0,1 1,0 -5 Z" />
+
+    <!-- Soft emerald light strip across the rack -->
+    <path android:fillColor="#79C99D" android:pathData="M28,96 L68,96 L68,97.5 L28,97.5 Z" />
+</vector>

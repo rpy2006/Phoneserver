@@ -31,22 +31,52 @@ public class NetworkUtils {
         }
     }
 
-    /** Returns the phone's local IPv4 address on Wi-Fi/hotspot, or null if not found. */
+    /**
+     * Returns the phone's reachable LAN IPv4 address on Wi-Fi/hotspot, or null
+     * if none is available. Loopback, wildcard (0.0.0.0), link-local and
+     * multicast addresses are never returned for LAN access.
+     */
     public static String getLocalIpAddress() {
-        try {
-            for (NetworkInterface intf : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!intf.isUp() || intf.isLoopback()) continue;
-                Enumeration<InetAddress> addrs = intf.getInetAddresses();
-                while (addrs.hasMoreElements()) {
-                    InetAddress addr = addrs.nextElement();
-                    if (!addr.isLoopbackAddress() && addr instanceof Inet4Address) {
-                        return addr.getHostAddress();
-                    }
-                }
+        List<AddressInfo> addresses = getNetworkAddresses();
+        // Prefer Wi-Fi / hotspot / Ethernet LAN interfaces over cellular data.
+        for (AddressInfo info : addresses) {
+            if ("ipv4".equals(info.family) && isReachableLanAddress(info.address)
+                    && isLanInterface(info.interfaceName)) {
+                return info.address;
             }
-        } catch (Exception ignored) {
+        }
+        for (AddressInfo info : addresses) {
+            if ("ipv4".equals(info.family) && isReachableLanAddress(info.address)) {
+                return info.address;
+            }
         }
         return null;
+    }
+
+    private static boolean isLanInterface(String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase(java.util.Locale.US);
+        if (lower.contains("rmnet") || lower.contains("ccmni") || lower.contains("pdp_ip")
+                || lower.contains("mobile")) return false;
+        return lower.contains("wlan") || lower.contains("wifi") || lower.contains("ap")
+                || lower.contains("eth") || lower.contains("usb") || lower.contains("net");
+    }
+
+    /** True for a usable, reachable IPv4 LAN address suitable for browser URLs. */
+    public static boolean isReachableLanAddress(String address) {
+        if (address == null) return false;
+        String value = address.trim();
+        if (!value.matches("[0-9]+(\\.[0-9]+){3}")) return false;
+        try {
+            InetAddress parsed = InetAddress.getByName(value);
+            if (!(parsed instanceof Inet4Address)) return false;
+            if (parsed.isLoopbackAddress() || parsed.isLinkLocalAddress()
+                    || parsed.isAnyLocalAddress() || parsed.isMulticastAddress()) return false;
+            return !value.startsWith("0.") && !value.startsWith("127.")
+                    && !value.startsWith("169.254.");
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**

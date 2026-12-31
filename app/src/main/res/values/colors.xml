@@ -19,6 +19,17 @@
     <color name="offline_red">#FF5252</color>
     <color name="status_amber">#F2B544</color>
 
+    <!-- Home metric gauge accents (track, glow and per-metric arcs). -->
+    <color name="gauge_track">#26352C</color>
+    <color name="gauge_green">#2ECC71</color>
+    <color name="gauge_green_glow">#1B7E4A</color>
+    <color name="gauge_blue">#4DA3FF</color>
+    <color name="gauge_blue_glow">#2468B8</color>
+    <color name="gauge_orange">#F5A623</color>
+    <color name="gauge_orange_glow">#A86D14</color>
+    <color name="gauge_teal">#2DD4BF</color>
+    <color name="home_card_border_emerald">#2E5942</color>
+
     <!-- Legacy theme and home-screen tokens now alias the single dark forest
          palette so every screen shares one background, card, text and accent
          system without changing layout resource IDs. -->
